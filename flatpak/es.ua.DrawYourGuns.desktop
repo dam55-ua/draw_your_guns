@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Draw your guns!
+Comment=Turn-based 2D artillery game with destructible terrain
+Comment[es]=Juego de artillería 2D por turnos con terreno destructible
+Exec=draw_your_guns
+Icon=es.ua.DrawYourGuns
+Terminal=false
+Categories=Game;ActionGame;StrategyGame;
+Keywords=worms;artillery;turn-based;multiplayer;
+Keywords[es]=artillería;turnos;multijugador;

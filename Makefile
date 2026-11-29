@@ -27,6 +27,11 @@ FLATPAK_BUILD := build-flatpak
 FLATPAK_REPO := repo
 BUNDLE := $(APP_NAME).flatpak
 
+# Integración con el escritorio (.desktop, metainfo e icono)
+APPSDIR := $(PREFIX)/share/applications
+METAINFODIR := $(PREFIX)/share/metainfo
+ICONDIR := $(PREFIX)/share/icons/hicolor/256x256/apps
+
 # Usa ccache solo si está instalado (en el SDK de Flatpak no lo está).
 CCACHE := $(shell command -v ccache 2>/dev/null)
 CXX := $(CCACHE) g++
@@ -68,14 +73,22 @@ install: build
 	install -Dm755 $(TARGET) $(DESTDIR)$(BINDIR)/$(APP_NAME)
 	install -d $(DESTDIR)$(DATADIR)
 	cp -r assets $(DESTDIR)$(DATADIR)/
+	install -Dm644 $(FLATPAK_DIR)/$(APP_ID).desktop $(DESTDIR)$(APPSDIR)/$(APP_ID).desktop
+	install -Dm644 $(FLATPAK_DIR)/$(APP_ID).metainfo.xml $(DESTDIR)$(METAINFODIR)/$(APP_ID).metainfo.xml
+	install -Dm644 $(FLATPAK_DIR)/$(APP_ID).png $(DESTDIR)$(ICONDIR)/$(APP_ID).png
 
 uninstall:
 	$(RM) $(DESTDIR)$(BINDIR)/$(APP_NAME)
 	$(RM) -r $(DESTDIR)$(DATADIR)
+	$(RM) $(DESTDIR)$(APPSDIR)/$(APP_ID).desktop
+	$(RM) $(DESTDIR)$(METAINFODIR)/$(APP_ID).metainfo.xml
+	$(RM) $(DESTDIR)$(ICONDIR)/$(APP_ID).png
 
 # Construye el Flatpak con flatpak-builder y lo exporta a un único fichero instalable.
+# --disable-rofiles-fuse: rofiles-fuse no puede montarse sobre algunos sistemas de
+# ficheros (p. ej. /mnt/c en WSL); sin él la build funciona igual, solo sin esa protección.
 dist:
-	flatpak-builder --force-clean --repo=$(FLATPAK_REPO) $(FLATPAK_BUILD) $(MANIFEST)
+	flatpak-builder --force-clean --disable-rofiles-fuse --repo=$(FLATPAK_REPO) $(FLATPAK_BUILD) $(MANIFEST)
 	flatpak build-bundle $(FLATPAK_REPO) $(BUNDLE) $(APP_ID)
 
 clean:
