@@ -2,7 +2,7 @@
 
 **Asignatura:** Desarrollo Colaborativo de Aplicaciones 
 **Autores:** Daniel Alarcon Mena - Harjot Kaur - Jonathan Villacís Angamarca
-**Fecha:** `por ver`
+**Fecha entrega:** 09/12/2026
 
 ---
 
