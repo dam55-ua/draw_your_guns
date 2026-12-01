@@ -112,9 +112,27 @@ Para instalar el `.flatpak` ya generado (sin compilar) basta con añadir Flathub
 
 ---
 
-## 6. Problemas encontrados y soluciones
+## 6. Generación automática en cada release (GitHub Actions)
 
-### 6.1. Compilar desde WSL sobre el disco de Windows (`/mnt/c`)
+El workflow `.github/workflows/release.yml` construye el Flatpak y lo adjunta a la release sin intervención manual.
+
+* **Disparadores:** `release: types: [published]` y `workflow_dispatch` (para lanzarlo a mano desde la pestaña *Actions* y probarlo sin crear una release).
+* **Pasos (runner `ubuntu-24.04`):**
+  1. `actions/checkout` del repositorio.
+  2. Instalación de `flatpak` y `flatpak-builder` con `apt`.
+  3. Instalación del runtime y el SDK `org.freedesktop.*//25.08` desde Flathub. La carpeta `~/.local/share/flatpak` se guarda con `actions/cache`, así que solo se descargan la primera vez.
+  4. `make dist`: se reutiliza la misma regla que en local, por lo que el paquete de la release es idéntico al que construye cualquier miembro del equipo.
+  5. El fichero se renombra con la versión (`draw_your_guns-<tag>.flatpak`; con el SHA del commit si se lanza a mano).
+  6. Se guarda como artefacto del workflow y, si viene de una release, se sube como *asset* con `gh release upload --clobber`.
+* **Permisos:** `contents: write`, el mínimo para adjuntar ficheros a una release usando el `GITHUB_TOKEN` del propio workflow (no hace falta ningún secreto adicional).
+
+Para publicar una nueva versión basta con crear la release en GitHub (*Releases → Draft a new release*, con una etiqueta como `v1.0.0`). Unos minutos después el `.flatpak` aparece entre los ficheros de la release.
+
+---
+
+## 7. Problemas encontrados y soluciones
+
+### 7.1. Compilar desde WSL sobre el disco de Windows (`/mnt/c`)
 
 Al ejecutar `make dist` desde WSL con el proyecto en una carpeta de Windows aparecieron dos errores:
 
@@ -127,7 +145,7 @@ Al ejecutar `make dist` desde WSL con el proyecto en una carpeta de Windows apar
 
 Si el repositorio ya se clona dentro de WSL no hace falta hacer nada especial. Además, la build en `~` es bastante más rápida que en `/mnt/c`.
 
-### 6.2. Home en red (ordenadores de laboratorio)
+### 7.2. Home en red (ordenadores de laboratorio)
 
 Si el directorio personal está en un disco de red (NFS), pueden aparecer errores parecidos. En ese caso se compila en `/tmp`, que siempre es local:
 
@@ -135,6 +153,6 @@ Si el directorio personal está en un disco de red (NFS), pueden aparecer errore
 cp -r ~/draw_your_guns /tmp/ && cd /tmp/draw_your_guns && make dist
 ```
 
-### 6.3. Ejecutar en WSL
+### 7.3. Ejecutar en WSL
 
 Para que `flatpak run` abra la ventana desde WSL hace falta WSLg, que viene incluido en Windows 11.
