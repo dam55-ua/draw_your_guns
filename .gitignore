@@ -44,3 +44,12 @@
 *.dwo
 game
 .vscode/settings.json
+
+# Directorio de compilación
+/build/
+
+# Empaquetado Flatpak
+/build-flatpak/
+/repo/
+/.flatpak-builder/
+*.flatpak

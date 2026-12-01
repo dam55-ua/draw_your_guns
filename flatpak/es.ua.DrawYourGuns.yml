@@ -1,0 +1,32 @@
+# Manifiesto Flatpak de Draw your guns!
+# Se construye con: make dist  (desde la raíz del repositorio)
+
+id: es.ua.DrawYourGuns
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+command: draw_your_guns
+
+finish-args:
+  - --socket=x11          # Ventana (raylib usa X11; en Wayland funciona vía XWayland)
+  - --share=ipc           # Memoria compartida de X11 (MIT-SHM), necesaria para buen rendimiento
+  - --device=dri          # Aceleración gráfica OpenGL
+  - --socket=pulseaudio   # Sonido
+
+modules:
+  - name: draw_your_guns
+    buildsystem: simple
+    build-commands:
+      - make -j${FLATPAK_BUILDER_N_JOBS} PREFIX=${FLATPAK_DEST}
+      - make install PREFIX=${FLATPAK_DEST}
+    sources:
+      - type: dir
+        path: ..
+        # No copiar restos de compilaciones locales ni del propio empaquetado
+        skip:
+          - build
+          - build-flatpak
+          - repo
+          - .flatpak-builder
+          - game
+          - draw_your_guns.flatpak

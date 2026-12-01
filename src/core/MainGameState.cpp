@@ -1,5 +1,6 @@
 #include <MainGameState.hpp>
 #include <GameOverState.hpp>
+#include <PauseState.hpp>
 #include <StateMachine.hpp>
 #include <raylib.h>
 #include <memory>
@@ -71,6 +72,11 @@ void MainGameState::ClampPlayerBounds(Player& player, float& minX, float& maxX) 
 
 void MainGameState::handleInput()
 {
+    if (IsKeyPressed(KEY_ESCAPE))
+    {
+        state_machine->add_state(std::make_unique<PauseState>(*this), false);
+        return;
+    }
     if (projectile.IsActive()) return;
 
     Player& current = players[currentPlayerIndex];
@@ -90,6 +96,24 @@ void MainGameState::handleInput()
 
 void MainGameState::update(float deltaTime)
 {
+    if (restartRequested)
+    {
+        state_machine->add_state(std::make_unique<MainGameState>(), true);
+        return;
+    }
+
+    if (abandonRequested)
+    {
+        // Abandona el equipo del jugador actual: gana el rival.
+        const Player::Team currentTeam = players[currentPlayerIndex].GetTeam();
+        GameOverState::Result winner =  GameOverState::Result::LeftWins;
+        if (currentTeam == Player::Team::Left)
+            winner = GameOverState::Result::RightWins;
+
+        state_machine->add_state(std::make_unique<GameOverState>(winner), true);
+        return;
+    }
+
     Player& current = players[currentPlayerIndex];
 
     if (!projectile.IsActive())
@@ -122,6 +146,13 @@ void MainGameState::update(float deltaTime)
         );
 
         player.Update(deltaTime, groundY);
+
+        if (player.GetHp() > 0.0f &&
+            player.GetPosition().y >= static_cast<float>(map.getWaterTopY()))
+        {
+            player.ApplyDamage(GameConfig::PLAYER_MAX_HP);
+            CheckGameOver();
+        }
     }
 
     projectile.Update(deltaTime);
@@ -205,10 +236,10 @@ void MainGameState::ResolveImpact(Vector2 impactPosition)
         if (damage > 0) player.ApplyDamage(static_cast<float>(damage));
     }
 
-    CheckGameOver(leftHpBefore, rightHpBefore);
+    CheckGameOver();
 }
 
-void MainGameState::CheckGameOver(float leftHpBefore, float rightHpBefore)
+void MainGameState::CheckGameOver()
 {
     bool leftAlive = false;
     bool rightAlive = false;
@@ -232,29 +263,17 @@ void MainGameState::CheckGameOver(float leftHpBefore, float rightHpBefore)
         return;
     }
 
-    // Doble KO: gana el equipo que mas vida tenia antes de la explosion.
-    Player::Team winner = Player::Team::Left;
+    // Doble KO: empate 
     if (!leftAlive && !rightAlive)
     {
-        if(rightHpBefore > leftHpBefore)
-        {
-            winner = Player::Team::Right;
-        }
-        else
-        {
-            winner = Player::Team::Left;
-        }
+       state_machine->add_state(std::make_unique<GameOverState>(GameOverState::Result::Draw), true);
+       return;
     }
-    else
+
+    GameOverState::Result winner = GameOverState::Result::RightWins;
+    if (leftAlive)
     {
-        if(leftAlive)
-        {
-            winner = Player::Team::Left;
-        }
-        else
-        {
-            winner = Player::Team::Right;
-        }
+        winner = GameOverState::Result::LeftWins;
     }
 
     state_machine->add_state(std::make_unique<GameOverState>(winner), true);
@@ -275,6 +294,16 @@ void MainGameState::NextTurn()
         }
     }
 }
+void MainGameState::RequestAbandon()
+{
+    abandonRequested = true;
+}
+
+void MainGameState::RequestRestart()
+{
+    restartRequested = true;
+}
+
 
 void MainGameState::RenderHud() const
 {
@@ -304,8 +333,8 @@ void MainGameState::RenderHud() const
 
     DrawText("Raton: apuntar | Click: disparar | ENTER: pasar turno",
              20, GetScreenHeight() - 56, 18, GRAY);
-    DrawText("A/D o Flechas: mover | W: saltar | ESC: salir",
-             20, GetScreenHeight() - 30, 18, DARKGRAY);
+    DrawText("A/D o Flechas: mover | W: saltar | ESC: pausa",
+              20, GetScreenHeight() - 30, 18, DARKGRAY);
 }
 
 void MainGameState::render()

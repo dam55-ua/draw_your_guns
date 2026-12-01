@@ -1,0 +1,71 @@
+name: Empaquetado Flatpak en cada release
+
+# Se lanza al publicar una release. También se puede lanzar a mano desde la
+# pestaña Actions (workflow_dispatch) para probarlo: en ese caso el paquete
+# solo se guarda como artefacto del workflow, no se sube a ninguna release.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+# contents: write es necesario para adjuntar ficheros a la release.
+permissions:
+  contents: write
+
+env:
+  APP_ID: es.ua.DrawYourGuns
+  RUNTIME_VERSION: "25.08"
+
+jobs:
+  flatpak:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar flatpak y flatpak-builder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+
+      # El runtime y el SDK ocupan varios cientos de MB: se cachean entre ejecuciones.
+      - name: Caché del runtime y el SDK
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/flatpak
+          key: flatpak-freedesktop-${{ env.RUNTIME_VERSION }}
+
+      - name: Instalar runtime y SDK de Freedesktop
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub \
+            org.freedesktop.Platform//${RUNTIME_VERSION} \
+            org.freedesktop.Sdk//${RUNTIME_VERSION}
+
+      # Reutiliza la regla del Makefile: flatpak-builder + flatpak build-bundle.
+      - name: Construir el paquete (make dist)
+        run: make dist
+
+      - name: Poner la versión en el nombre del paquete
+        id: bundle
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            VERSION="${{ github.event.release.tag_name }}"
+          else
+            VERSION="${GITHUB_SHA::7}"
+          fi
+          NAME="draw_your_guns-${VERSION}.flatpak"
+          mv draw_your_guns.flatpak "$NAME"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      # Siempre se guarda como artefacto (útil al lanzarlo a mano).
+      - name: Guardar como artefacto del workflow
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.bundle.outputs.name }}
+          path: ${{ steps.bundle.outputs.name }}
+
+      - name: Adjuntar el paquete a la release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "${{ steps.bundle.outputs.name }}" --clobber
