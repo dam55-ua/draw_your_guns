@@ -1,5 +1,49 @@
 #include "ResourceManager.hpp"
 
+// DATA_DIR se define al compilar (p. ej. -DDATA_DIR=\"/app/share/draw_your_guns/\")
+// para que el juego instalado encuentre sus assets.
+#ifndef DATA_DIR
+#define DATA_DIR ""
+#endif
+
+// Elige el directorio base de los assets, en este orden:
+//   1. DATA_DIR (ruta de instalación definida al compilar).
+//   2. Directorio del ejecutable (ejecutar desde el repositorio).
+//   3. Directorio actual (comportamiento antiguo).
+ResourceManager::ResourceManager()
+{
+    const std::string candidates[] = {
+        DATA_DIR,
+        GetApplicationDirectory(),
+        ""
+    };
+
+    for (const std::string& candidate : candidates)
+    {
+        std::string dir = candidate;
+        if (!dir.empty() && dir.back() != '/')
+        {
+            dir += '/';
+        }
+
+        if (DirectoryExists((dir + "assets").c_str()))
+        {
+            basePath = dir;
+            TraceLog(LOG_INFO, "ResourceManager: assets en '%sassets'",
+                     basePath.c_str());
+            return;
+        }
+    }
+
+    TraceLog(LOG_WARNING,
+             "ResourceManager: no se encontró el directorio de assets");
+}
+
+std::string ResourceManager::Resolve(const std::string& path) const
+{
+    return basePath + path;
+}
+
 //Devuelve una instancia de Manager
 ResourceManager& ResourceManager::Get()
 {
@@ -16,7 +60,7 @@ Texture2D ResourceManager::GetTexture(const std::string& path)
     }
 
     //Si no encuentra, lo guarda
-    Texture2D texture = LoadTexture(path.c_str());
+    Texture2D texture = LoadTexture(Resolve(path).c_str());
 
     if (texture.id == 0)
     {
@@ -40,7 +84,7 @@ Font ResourceManager::GetFont(const std::string& path, int size)
         return it->second;
     }
 
-    Font font = LoadFontEx(path.c_str(), size, nullptr, 0);
+    Font font = LoadFontEx(Resolve(path).c_str(), size, nullptr, 0);
 
     if (font.texture.id == 0)
     {

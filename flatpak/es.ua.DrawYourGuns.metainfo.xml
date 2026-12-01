@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>es.ua.DrawYourGuns</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <name>Draw your guns!</name>
+  <summary>Turn-based 2D artillery game with destructible terrain</summary>
+  <summary xml:lang="es">Juego de artillería 2D por turnos con terreno destructible</summary>
+
+  <developer id="es.ua">
+    <name>Draw your guns! team (DCA, Universidad de Alicante)</name>
+  </developer>
+
+  <description>
+    <p>
+      Draw your guns! is a local multiplayer turn-based 2D strategy game.
+      Players move across a destructible map, aim and fire a variety of
+      weapons to defeat their opponents, earning credits for every hit.
+    </p>
+    <p xml:lang="es">
+      Draw your guns! es un juego de estrategia 2D por turnos multijugador local.
+      Los jugadores se mueven por un mapa destructible, apuntan y disparan
+      distintas armas para derrotar a sus oponentes, ganando créditos con cada impacto.
+    </p>
+    <p>Features:</p>
+    <p xml:lang="es">Características:</p>
+    <ul>
+      <li>Destructible terrain</li>
+      <li xml:lang="es">Terreno destructible</li>
+      <li>Grenades, bazooka, pistol, shotgun and more</li>
+      <li xml:lang="es">Granadas, bazoca, pistola, escopeta y más</li>
+      <li>Dynamic map events such as rising water</li>
+      <li xml:lang="es">Eventos dinámicos de mapa, como la subida del agua</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">es.ua.DrawYourGuns.desktop</launchable>
+
+  <url type="homepage">https://github.com/dam55-ua/draw_your_guns</url>
+  <url type="bugtracker">https://github.com/dam55-ua/draw_your_guns/issues</url>
+
+  <categories>
+    <category>Game</category>
+    <category>StrategyGame</category>
+  </categories>
+
+  <requires>
+    <control>pointing</control>
+  </requires>
+
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+
+  <content_rating type="oars-1.1">
+    <content_attribute id="violence-cartoon">moderate</content_attribute>
+  </content_rating>
+
+  <releases>
+    <release version="0.2.0" date="2026-12-09">
+      <description>
+        <p>First packaged release (Flatpak).</p>
+      </description>
+    </release>
+  </releases>
+</component>
