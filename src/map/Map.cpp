@@ -1,9 +1,11 @@
 #include "Map.hpp"
+#include <ResourceManager.hpp>
 #include <algorithm>
 #include <cmath>
-#include <cstring>
+#include <vector>
 
-Map::Map(int screenWidth, int screenHeight, MapConfig config){
+Map::Map(int screenWidth, int screenHeight, MapConfig config)
+{
     this->screenWidth = screenWidth;
     this->screenHeight = screenHeight;
     this->config = config;
@@ -36,7 +38,7 @@ TerrainProfile Map::buildTerrainProfile() const
 {
     TerrainProfile profile;
 
-    //SpawnBases
+    // Bases de spawn
     for (const SpawnBase& base : spawnBases)
     {
         const Rectangle rect = base.getBase();
@@ -46,10 +48,16 @@ TerrainProfile Map::buildTerrainProfile() const
     // Anclas aleatorias repartidas por el ancho, fuera de las bases.
     for (int i = 1; i < config.terrainAnchorCount - 1; ++i)
     {
-        const float x = static_cast<float>(i * screenWidth / (config.terrainAnchorCount - 1));
+        const float x = static_cast<float>(
+            i * screenWidth / (config.terrainAnchorCount - 1)
+        );
+
         if (!isInsideSpawnBase(x))
         {
-            profile.addAnchor(x, GetRandomValue(config.minHeightPercent, config.maxHeightPercent));
+            profile.addAnchor(
+                x,
+                GetRandomValue(config.minHeightPercent, config.maxHeightPercent)
+            );
         }
     }
 
@@ -57,33 +65,40 @@ TerrainProfile Map::buildTerrainProfile() const
     return profile;
 }
 
-
-Segment Map::makeSegment(int leftX, int rightX, const TerrainProfile& profile) const
+Segment Map::makeSegment(
+    int leftX,
+    int rightX,
+    const TerrainProfile& profile) const
 {
-    const float sampleX = (leftX + rightX) * 0.5f;   // centro de la columna
+    const float sampleX = (leftX + rightX) * 0.5f;
 
-    // Altura en el centro, interpolada entre las anclas vecinas.
     int heightPercent = profile.samplePercent(sampleX);
 
-    // Ruido pequeño, pero solo fuera de las plataformas de spawn.
     if (!isInsideSpawnBase(sampleX))
     {
         heightPercent += GetRandomValue(-2, 2);
     }
-    heightPercent = std::clamp(heightPercent, config.minHeightPercent, config.maxHeightPercent);
+
+    heightPercent = std::clamp(
+        heightPercent,
+        config.minHeightPercent,
+        config.maxHeightPercent
+    );
 
     const int width = rightX - leftX;
     const int height = screenHeight * heightPercent / 100;
 
-    // En pantalla, más Y = más abajo: la columna se ancla al fondo.
     return Segment(
-        width, height, BROWN,
+        width,
+        height,
+        BROWN,
         Rectangle{
             static_cast<float>(leftX),
             static_cast<float>(screenHeight - height),
             static_cast<float>(width),
             static_cast<float>(height)
-        });
+        }
+    );
 }
 
 void Map::generateSpawnBases()
@@ -91,18 +106,24 @@ void Map::generateSpawnBases()
     spawnBases.clear();
 
     const float baseWidth = screenWidth * config.baseWidthPercent / 100;
-    const float baseSurfaceY = screenHeight - screenHeight * config.baseHeightPercent / 100;
-    const float grassHeight = static_cast<float>(config.grassHeight);   // ← evita el warning
+    const float baseSurfaceY =
+        screenHeight - screenHeight * config.baseHeightPercent / 100;
+    const float grassHeight = static_cast<float>(config.grassHeight);
 
     SpawnBase base1;
     base1.setBase({ 0.0f, baseSurfaceY, baseWidth, grassHeight });
+
     SpawnBase base2;
-    base2.setBase({ screenWidth - baseWidth, baseSurfaceY, baseWidth, grassHeight });
+    base2.setBase({
+        screenWidth - baseWidth,
+        baseSurfaceY,
+        baseWidth,
+        grassHeight
+    });
 
     spawnBases.push_back(base1);
     spawnBases.push_back(base2);
 }
-
 
 void Map::generateSegments()
 {
@@ -114,38 +135,40 @@ void Map::generateSegments()
     const TerrainProfile profile = buildTerrainProfile();
 
     segments.reserve(columnEdges.size() - 1);
-    for (int i = 0; i + 1 < columnEdges.size(); ++i)
+
+    for (int i = 0; i + 1 < static_cast<int>(columnEdges.size()); ++i)
     {
-        segments.push_back(makeSegment(columnEdges[i], columnEdges[i + 1], profile));
+        segments.push_back(
+            makeSegment(columnEdges[i], columnEdges[i + 1], profile)
+        );
     }
 }
 
-
-// Generación del Mapa
 void Map::generateTerrain()
 {
     generateSpawnBases();
     generateSegments();
+    loadGroundImages();
     buildTerrainMask();
     updateTerrainTexture();
-}   
+}
 
-// Actualización y Eventos 
-void Map::update(int currentRound){
-
+void Map::update(int currentRound)
+{
+    (void)currentRound;
 }
 
 void Map::draw() const
 {
-    // Dibujar el terreno destructible
-    if (terrainTexture.id != 0) {
+    if (terrainTexture.id != 0)
+    {
         DrawTexture(terrainTexture, 0, 0, WHITE);
     }
 
     drawWater();
 
-    // Dibujar las bases de los jugadores
-    for (const SpawnBase& base : spawnBases) {
+    for (const SpawnBase& base : spawnBases)
+    {
         base.draw();
     }
 }
@@ -155,7 +178,6 @@ void Map::drawWater() const
     const int waterTop = getWaterTopY();
     const int waterHeight = screenHeight - waterTop;
 
-    // Base del agua
     DrawRectangle(0, waterTop, screenWidth, waterHeight, BLUE);
     DrawRectangle(0, waterTop, screenWidth, 2, SKYBLUE);
 }
@@ -164,11 +186,11 @@ int Map::getGroundYAt(float x, float feetY) const
 {
     const int pixelX = static_cast<int>(std::floor(x));
 
-    if (pixelX < 0 || pixelX >= screenWidth) {
+    if (pixelX < 0 || pixelX >= screenWidth)
+    {
         return screenHeight;
     }
 
-    // Empezar cerca de los pies del jugador, no arriba del mapa.
     const int startY = std::max(
         0,
         static_cast<int>(std::floor(feetY)) - 1
@@ -176,7 +198,8 @@ int Map::getGroundYAt(float x, float feetY) const
 
     for (int y = startY; y < screenHeight; ++y)
     {
-        if (isSolid(pixelX, y)) {
+        if (isSolid(pixelX, y))
+        {
             return y;
         }
     }
@@ -184,17 +207,20 @@ int Map::getGroundYAt(float x, float feetY) const
     return screenHeight;
 }
 
-//Getter Nivel de Agua
 int Map::getWaterTopY() const
 {
-    const int waterHeight = std::max(1, screenHeight * config.waterHeightPercent / 100);
+    const int waterHeight = std::max(
+        1,
+        screenHeight * config.waterHeightPercent / 100
+    );
+
     return screenHeight - waterHeight;
 }
 
-//Colisión
 bool Map::checkCollision(Rectangle entity) const
 {
-    if (terrainMask.empty()) {
+    if (terrainMask.empty())
+    {
         return false;
     }
 
@@ -222,7 +248,8 @@ bool Map::checkCollision(Rectangle entity) const
     {
         for (int x = minX; x <= maxX; ++x)
         {
-            if (isSolid(x, y)) {
+            if (isSolid(x, y))
+            {
                 return true;
             }
         }
@@ -233,7 +260,8 @@ bool Map::checkCollision(Rectangle entity) const
 
 bool Map::checkCollisionProjectile(Vector2 center, float radius) const
 {
-    if (terrainMask.empty() || radius <= 0.0f) {
+    if (terrainMask.empty() || radius <= 0.0f)
+    {
         return false;
     }
 
@@ -263,14 +291,16 @@ bool Map::checkCollisionProjectile(Vector2 center, float radius) const
     {
         for (int x = minX; x <= maxX; ++x)
         {
-            if (!isSolid(x, y)) {
+            if (!isSolid(x, y))
+            {
                 continue;
             }
 
             const float dx = x - center.x;
             const float dy = y - center.y;
 
-            if (dx * dx + dy * dy <= radiusSquared) {
+            if (dx * dx + dy * dy <= radiusSquared)
+            {
                 return true;
             }
         }
@@ -281,13 +311,13 @@ bool Map::checkCollisionProjectile(Vector2 center, float radius) const
 
 void Map::destroyTerrainAt(Vector2 impactPoint, float radius)
 {
-    if (radius <= 0.0f || terrainMask.empty()) {
+    if (radius <= 0.0f || terrainMask.empty())
+    {
         return;
     }
 
     const int waterTopY = getWaterTopY();
 
-    // Limites del area afectada
     const int minX = std::max(
         0,
         static_cast<int>(std::floor(impactPoint.x - radius))
@@ -310,7 +340,6 @@ void Map::destroyTerrainAt(Vector2 impactPoint, float radius)
 
     const float radiusSquared = radius * radius;
 
-    // Eliminar los pixeles dentro del circulo
     for (int y = minY; y <= maxY; ++y)
     {
         for (int x = minX; x <= maxX; ++x)
@@ -325,34 +354,40 @@ void Map::destroyTerrainAt(Vector2 impactPoint, float radius)
         }
     }
 
-    // Actualizar la representacion visual
-    updateTerrainTexture();
+    const int updateMaxY = std::min(
+        screenHeight - 1,
+        maxY + config.groundTopDepth
+    );
+
+    updateTerrainTextureRegion(minX, minY, maxX, updateMaxY);
 }
 
-
-const std::vector<Segment>& Map::getSegments() const {
+const std::vector<Segment>& Map::getSegments() const
+{
     return segments;
 }
-const std::vector<SpawnBase>& Map::getSpawnBases() const {
+
+const std::vector<SpawnBase>& Map::getSpawnBases() const
+{
     return spawnBases;
 }
 
 bool Map::isSolid(int x, int y) const
 {
     if (x < 0 || x >= screenWidth ||
-        y < 0 || y >= screenHeight) {
+        y < 0 || y >= screenHeight)
+    {
         return false;
     }
 
-    if (terrainMask.empty()) {
+    if (terrainMask.empty())
+    {
         return false;
     }
 
     return terrainMask[y * screenWidth + x] != 0;
 }
 
-
-// converts the terrain into a grid of solid and empty pixels: 1s and 0s
 void Map::buildTerrainMask()
 {
     terrainMask.assign(screenWidth * screenHeight, 0);
@@ -363,13 +398,20 @@ void Map::buildTerrainMask()
     {
         Rectangle bounds = segment.getBounds();
 
-        int startX = std::max(0, static_cast<int>(bounds.x));
-        int endX = std::min(
+        const int startX = std::max(
+            0,
+            static_cast<int>(bounds.x)
+        );
+
+        const int endX = std::min(
             screenWidth,
             static_cast<int>(bounds.x + bounds.width)
         );
 
-        int startY = std::max(0, static_cast<int>(bounds.y));
+        const int startY = std::max(
+            0,
+            static_cast<int>(bounds.y)
+        );
 
         for (int x = startX; x < endX; ++x)
         {
@@ -381,11 +423,128 @@ void Map::buildTerrainMask()
     }
 }
 
-//generates a transparent image and fills its solid pixels with brown. 
+void Map::loadGroundImages()
+{
+    unloadGroundImages();
+
+    Texture2D top = ResourceManager::Get().GetTexture(
+        "assets/sprites/structures/ground_top.png"
+    );
+
+    if (top.id != 0)
+    {
+        groundTopImage = LoadImageFromTexture(top);
+    }
+
+    Texture2D fill = ResourceManager::Get().GetTexture(
+        "assets/sprites/structures/ground_fill.png"
+    );
+
+    if (fill.id != 0)
+    {
+        groundFillImage = LoadImageFromTexture(fill);
+    }
+}
+
+void Map::unloadGroundImages()
+{
+    if (groundTopImage.data != nullptr)
+    {
+        UnloadImage(groundTopImage);
+        groundTopImage = {};
+    }
+
+    if (groundFillImage.data != nullptr)
+    {
+        UnloadImage(groundFillImage);
+        groundFillImage = {};
+    }
+}
+
+int Map::findSurfaceY(int x, int maxY) const
+{
+    if (x < 0 || x >= screenWidth)
+    {
+        return screenHeight;
+    }
+
+    const int limit = std::min(maxY, screenHeight - 1);
+
+    for (int y = 0; y <= limit; ++y)
+    {
+        if (isSolid(x, y))
+        {
+            return y;
+        }
+    }
+
+    return screenHeight;
+}
+
+Color Map::sampleGroundColor(int x, int y, int surfaceY) const
+{
+    const int depth = y - surfaceY;
+    const int topDepth = std::max(1, config.groundTopDepth);
+
+    if (groundTopImage.data != nullptr && depth < topDepth)
+    {
+        const int sx = x % groundTopImage.width;
+        const int sy = depth * groundTopImage.height / topDepth;
+
+        Color color = GetImageColor(groundTopImage, sx, sy);
+
+        // Si cae en una zona transparente entre matojos,
+        // baja hasta encontrar el primer píxel opaco.
+        if (color.a == 0)
+        {
+            for (int offset = 1; sy + offset < groundTopImage.height; ++offset)
+            {
+                Color next = GetImageColor(
+                    groundTopImage,
+                    sx,
+                    sy + offset
+                );
+
+                if (next.a > 0)
+                {
+                    color = next;
+                    break;
+                }
+            }
+        }
+
+        if (color.a > 0)
+        {
+            color.a = 255;
+            return color;
+        }
+    }
+
+    if (groundFillImage.data != nullptr)
+    {
+        const int sx = x % groundFillImage.width;
+        const int sy = y % groundFillImage.height;
+
+        Color color = GetImageColor(
+            groundFillImage,
+            sx,
+            sy
+        );
+
+        if (color.a > 0)
+        {
+            color.a = 255;
+            return color;
+        }
+    }
+
+    return depth < topDepth ? GREEN : BROWN;
+}
 
 void Map::updateTerrainTexture()
 {
-    if (terrainImage.data != nullptr) {
+    if (terrainImage.data != nullptr)
+    {
         UnloadImage(terrainImage);
         terrainImage = {};
     }
@@ -394,37 +553,38 @@ void Map::updateTerrainTexture()
 
     Color* pixels = static_cast<Color*>(terrainImage.data);
 
+    std::vector<int> surface(screenWidth, screenHeight);
+
+    for (int x = 0; x < screenWidth; ++x)
+    {
+        surface[x] = findSurfaceY(x, screenHeight - 1);
+    }
+
     for (int y = 0; y < screenHeight; ++y)
     {
         for (int x = 0; x < screenWidth; ++x)
         {
             if (isSolid(x, y))
             {
-                bool grass = false;
-
-                // Comprobar si estamos cerca de la superficie
-                for (int offset = 1; offset <= config.grassHeight; ++offset)
-                {
-                    if (!isSolid(x, y - offset)) {
-                        grass = true;
-                        break;
-                    }
-                }
-
-                pixels[y * screenWidth + x] = grass ? GREEN : BROWN;
+                pixels[y * screenWidth + x] =
+                    sampleGroundColor(x, y, surface[x]);
             }
         }
     }
 
-    if (terrainTexture.id != 0) {
+    if (terrainTexture.id != 0)
+    {
         UnloadTexture(terrainTexture);
     }
 
     terrainTexture = LoadTextureFromImage(terrainImage);
 }
 
-// Actualiza únicamente la región modificada del terreno.
-void Map::updateTerrainTextureRegion(int minX, int minY, int maxX, int maxY)
+void Map::updateTerrainTextureRegion(
+    int minX,
+    int minY,
+    int maxX,
+    int maxY)
 {
     if (terrainImage.data == nullptr ||
         terrainTexture.id == 0)
@@ -446,6 +606,13 @@ void Map::updateTerrainTextureRegion(int minX, int minY, int maxX, int maxY)
     const int width = maxX - minX + 1;
     const int height = maxY - minY + 1;
 
+    std::vector<int> surface(width, screenHeight);
+
+    for (int x = minX; x <= maxX; ++x)
+    {
+        surface[x - minX] = findSurfaceY(x, maxY);
+    }
+
     std::vector<Color> regionPixels(width * height);
 
     Color* pixels = static_cast<Color*>(terrainImage.data);
@@ -458,29 +625,15 @@ void Map::updateTerrainTextureRegion(int minX, int minY, int maxX, int maxY)
 
             if (isSolid(x, y))
             {
-                bool grass = false;
-
-                for (int offset = 1;
-                     offset <= config.grassHeight;
-                     ++offset)
-                {
-                    if (!isSolid(x, y - offset))
-                    {
-                        grass = true;
-                        break;
-                    }
-                }
-
-                color = grass ? GREEN : BROWN;
+                color = sampleGroundColor(
+                    x,
+                    y,
+                    surface[x - minX]
+                );
             }
 
-            // Actualizar la imagen original.
             pixels[y * screenWidth + x] = color;
-
-            // Guardar los píxeles de la región modificada.
-            regionPixels[
-                (y - minY) * width + (x - minX)
-            ] = color;
+            regionPixels[(y - minY) * width + (x - minX)] = color;
         }
     }
 
@@ -491,7 +644,6 @@ void Map::updateTerrainTextureRegion(int minX, int minY, int maxX, int maxY)
         static_cast<float>(height)
     };
 
-    // Actualizar la textura existente sin recrearla.
     UpdateTextureRec(
         terrainTexture,
         region,
@@ -499,16 +651,18 @@ void Map::updateTerrainTextureRegion(int minX, int minY, int maxX, int maxY)
     );
 }
 
-
-//cleanup
 void Map::unloadTerrain()
 {
-    if (terrainTexture.id != 0) {
+    unloadGroundImages();
+
+    if (terrainTexture.id != 0)
+    {
         UnloadTexture(terrainTexture);
         terrainTexture = {};
     }
 
-    if (terrainImage.data != nullptr) {
+    if (terrainImage.data != nullptr)
+    {
         UnloadImage(terrainImage);
         terrainImage = {};
     }
