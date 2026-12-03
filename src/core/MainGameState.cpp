@@ -112,7 +112,7 @@ void MainGameState::update(float deltaTime)
         if (currentTeam == Player::Team::Left)
             winner = GameOverState::Result::RightWins;
 
-        state_machine->add_state(std::make_unique<GameOverState>(winner), true);
+        state_machine->add_state(std::make_unique<GameOverState>(winner, eventConfig), true);
         return;
     }
 
@@ -272,7 +272,7 @@ bool MainGameState::CheckGameOver()
     // Doble KO: empate 
     if (!leftAlive && !rightAlive)
     {
-       state_machine->add_state(std::make_unique<GameOverState>(GameOverState::Result::Draw), true);
+       state_machine->add_state(std::make_unique<GameOverState>(GameOverState::Result::Draw, eventConfig), true);
        return true;
     }
 
@@ -282,7 +282,7 @@ bool MainGameState::CheckGameOver()
         winner = GameOverState::Result::LeftWins;
     }
 
-    state_machine->add_state(std::make_unique<GameOverState>(winner), true);
+    state_machine->add_state(std::make_unique<GameOverState>(winner, eventConfig), true);
     return true;
 }
 
