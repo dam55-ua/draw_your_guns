@@ -423,6 +423,82 @@ void Map::updateTerrainTexture()
     terrainTexture = LoadTextureFromImage(terrainImage);
 }
 
+// Actualiza únicamente la región modificada del terreno.
+void Map::updateTerrainTextureRegion(int minX, int minY, int maxX, int maxY)
+{
+    if (terrainImage.data == nullptr ||
+        terrainTexture.id == 0)
+    {
+        return;
+    }
+
+    minX = std::max(0, minX);
+    minY = std::max(0, minY);
+
+    maxX = std::min(screenWidth - 1, maxX);
+    maxY = std::min(screenHeight - 1, maxY);
+
+    if (minX > maxX || minY > maxY)
+    {
+        return;
+    }
+
+    const int width = maxX - minX + 1;
+    const int height = maxY - minY + 1;
+
+    std::vector<Color> regionPixels(width * height);
+
+    Color* pixels = static_cast<Color*>(terrainImage.data);
+
+    for (int y = minY; y <= maxY; ++y)
+    {
+        for (int x = minX; x <= maxX; ++x)
+        {
+            Color color = BLANK;
+
+            if (isSolid(x, y))
+            {
+                bool grass = false;
+
+                for (int offset = 1;
+                     offset <= config.grassHeight;
+                     ++offset)
+                {
+                    if (!isSolid(x, y - offset))
+                    {
+                        grass = true;
+                        break;
+                    }
+                }
+
+                color = grass ? GREEN : BROWN;
+            }
+
+            // Actualizar la imagen original.
+            pixels[y * screenWidth + x] = color;
+
+            // Guardar los píxeles de la región modificada.
+            regionPixels[
+                (y - minY) * width + (x - minX)
+            ] = color;
+        }
+    }
+
+    const Rectangle region = {
+        static_cast<float>(minX),
+        static_cast<float>(minY),
+        static_cast<float>(width),
+        static_cast<float>(height)
+    };
+
+    // Actualizar la textura existente sin recrearla.
+    UpdateTextureRec(
+        terrainTexture,
+        region,
+        regionPixels.data()
+    );
+}
+
 
 //cleanup
 void Map::unloadTerrain()

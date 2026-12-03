@@ -46,6 +46,7 @@ private:
     bool isSolid(int x, int y) const;
     void buildTerrainMask();
     void updateTerrainTexture();
+    void updateTerrainTextureRegion(int minX, int minY, int maxX, int maxY);
     void drawWater() const;
 
 public:
