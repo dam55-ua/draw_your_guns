@@ -1,0 +1,66 @@
+name: Compilación con CMake (Linux y Windows)
+
+# Comprueba en cada push y en cada PR a main que el proyecto CMake configura,
+# compila e instala tanto en Linux como en Windows. No ejecuta el juego (los
+# runners no tienen pantalla): solo garantiza que compila en ambos sistemas.
+on:
+  push:
+    paths-ignore:
+      - '**.md'           # cambios solo de documentación: no hace falta compilar
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+# Si se hace otro push a la misma rama, se cancela la ejecución anterior.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false    # si falla un sistema, el otro termina igualmente
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # raylib se compila desde el código fuente (FetchContent) y en Linux
+      # necesita las cabeceras de X11 y OpenGL. En Windows no hace falta nada:
+      # el runner ya trae Visual Studio 2022 y CMake.
+      - name: Instalar dependencias de raylib (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-dev libxrandr-dev libxinerama-dev \
+            libxcursor-dev libxi-dev libgl1-mesa-dev
+
+      # Los mismos comandos que se documentan para compilar a mano.
+      # --config Release solo lo usa Visual Studio (en Linux ya es Release por defecto).
+      - name: Configurar
+        run: cmake -S . -B build
+
+      - name: Compilar
+        run: cmake --build build --config Release --parallel
+
+      - name: Instalar (comprueba las reglas install)
+        run: cmake --install build --config Release --prefix install
+
+      # En Windows se guarda el .exe con sus assets para poder probarlo
+      # sin compilar: se descarga desde la página de la ejecución.
+      - name: Guardar el ejecutable de Windows como artefacto
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: draw_your_guns-windows-${{ github.sha }}
+          path: |
+            build/Release/draw_your_guns.exe
+            build/Release/assets/
