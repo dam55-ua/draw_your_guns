@@ -1,6 +1,6 @@
 name: Compilación con CMake (Linux y Windows)
 
-# Comprueba en cada push y en cada PR a main que el proyecto CMake configura,
+# Comprueba en cada push y en cada PR a main o develop que el proyecto CMake configura,
 # compila e instala tanto en Linux como en Windows. No ejecuta el juego (los
 # runners no tienen pantalla): solo garantiza que compila en ambos sistemas.
 on:
@@ -8,7 +8,7 @@ on:
     paths-ignore:
       - '**.md'           # cambios solo de documentación: no hace falta compilar
   pull_request:
-    branches: [main]
+    branches: [main, develop]
     paths-ignore:
       - '**.md'
   workflow_dispatch:
