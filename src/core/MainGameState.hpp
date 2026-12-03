@@ -6,6 +6,7 @@
 #include <vector>
 #include <optional>
 #include <array>
+#include <RoundTracker.hpp>
 #include "map/Map.hpp"
 
 class MainGameState : public GameState
@@ -31,7 +32,7 @@ class MainGameState : public GameState
         float GetGroundY() const;
         void NextTurn();
         void ResolveImpact(Vector2 impactPosition);
-        void CheckGameOver();
+        bool CheckGameOver();
         bool CheckPlayerImpact(Vector2 impactPosition) const;
         void ClampPlayerBounds(Player& player, float& minX, float& maxX) const;
         bool HasWallAhead(const Player& player, float direction, float deltaTime) const;
@@ -41,6 +42,7 @@ class MainGameState : public GameState
         Projectile projectile;
         Explosion explosion;
         int currentPlayerIndex;
+        RoundTracker rounds;
         std::optional<ShotData> pendingShot;
         // Cada tramo ocupa todo el espacio desde su superficie hasta el fondo de la ventana.
         Map map;  

@@ -38,6 +38,7 @@ void MainGameState::init()
     explosion = Explosion();
 
     currentPlayerIndex = 0;
+    rounds.Reset(static_cast<int>(players.size()));
     pendingShot = std::nullopt;
     players[currentPlayerIndex].ResetTurn();
 }
@@ -151,9 +152,12 @@ void MainGameState::update(float deltaTime)
             player.GetPosition().y >= static_cast<float>(map.getWaterTopY()))
         {
             player.ApplyDamage(GameConfig::PLAYER_MAX_HP);
-            CheckGameOver();
+
         }
     }
+
+    if (CheckGameOver()) return;
+    if (!projectile.IsActive() && players[currentPlayerIndex].GetHp() <= 0) NextTurn();
 
     projectile.Update(deltaTime);
 
@@ -236,10 +240,10 @@ void MainGameState::ResolveImpact(Vector2 impactPosition)
         if (damage > 0) player.ApplyDamage(static_cast<float>(damage));
     }
 
-    CheckGameOver();
+    if (!CheckGameOver()) NextTurn();
 }
 
-void MainGameState::CheckGameOver()
+bool MainGameState::CheckGameOver()
 {
     bool leftAlive = false;
     bool rightAlive = false;
@@ -259,15 +263,14 @@ void MainGameState::CheckGameOver()
     // La partida continua mientras quede al menos un jugador vivo en cada equipo.
     if (leftAlive && rightAlive)
     {
-        NextTurn();
-        return;
+        return false;
     }
 
     // Doble KO: empate 
     if (!leftAlive && !rightAlive)
     {
        state_machine->add_state(std::make_unique<GameOverState>(GameOverState::Result::Draw), true);
-       return;
+       return true;
     }
 
     GameOverState::Result winner = GameOverState::Result::RightWins;
@@ -277,21 +280,17 @@ void MainGameState::CheckGameOver()
     }
 
     state_machine->add_state(std::make_unique<GameOverState>(winner), true);
+    return true;
 }
 
 void MainGameState::NextTurn()
 {
-    const int count = static_cast<int>(players.size());
-
-    for (int step = 1; step <= count; ++step)
-    {
-        const int next = (currentPlayerIndex + step) % count;
-        if (players[next].GetHp() > 0.0f)
-        {
-            currentPlayerIndex = next;
-            players[currentPlayerIndex].ResetTurn();
-            return;
-        }
+    std::vector<bool> alive;
+    for (const Player& player : players) alive.push_back(player.GetHp() > 0);
+    const int next = rounds.Advance(currentPlayerIndex, alive);
+    if (next >= 0) {
+        currentPlayerIndex = next;
+        players[next].ResetTurn();
     }
 }
 void MainGameState::RequestAbandon()
@@ -310,6 +309,7 @@ void MainGameState::RenderHud() const
     const Player& current = players[currentPlayerIndex];
     const char* teamName = (current.GetTeam() == Player::Team::Left) ? "IZQUIERDA" : "DERECHA";
 
+    DrawText(TextFormat("Ronda: %d", rounds.GetRound()), GetScreenWidth() - 180, 20, 24, DARKGRAY);
     DrawText(TextFormat("Turno: equipo %s", teamName), 20, 20, 24, DARKGRAY);
     DrawText(TextFormat("Movimiento restante: %.0f px", current.GetRemainingMove()), 20, 50, 18, GRAY);
 
