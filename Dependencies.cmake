@@ -16,12 +16,20 @@ if(NOT raylib_FOUND)
     # No necesitamos compilar los ejemplos ni los juegos de raylib
     set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
     set(BUILD_GAMES OFF CACHE BOOL "" FORCE)
+    # EXCLUDE_FROM_ALL evita que 'cmake --install' instale también raylib
+    # (cabeceras, libraylib.a, pkgconfig...). Solo existe desde CMake 3.28;
+    # con versiones anteriores se ignora y raylib se instala junto al juego.
+    set(RAYLIB_FETCH_OPTIONS "")
+    if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.28)
+        set(RAYLIB_FETCH_OPTIONS EXCLUDE_FROM_ALL)
+    endif()
     FetchContent_Declare(
         raylib
         GIT_REPOSITORY https://github.com/raysan5/raylib.git
         GIT_TAG 5.5            # tag real del repo
         GIT_SHALLOW TRUE
         GIT_PROGRESS TRUE      # muestra el progreso de la descarga
+        ${RAYLIB_FETCH_OPTIONS}
     )
     FetchContent_MakeAvailable(raylib)   # descarga y compila raylib
     message(STATUS "Raylib incluida")
