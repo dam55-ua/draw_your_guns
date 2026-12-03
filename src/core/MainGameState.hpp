@@ -7,6 +7,7 @@
 #include <optional>
 #include <array>
 #include "map/Map.hpp"
+#include <DeathSequence.hpp>
 
 class MainGameState : public GameState
 {
@@ -37,14 +38,13 @@ class MainGameState : public GameState
         bool HasWallAhead(const Player& player, float direction, float deltaTime) const;
         void RenderHud() const;
 
-        void QueueDeathExplosion(const Player& player, std::vector<Vector2>& pendingDeaths);
-        void ProcessDeathExplosions(std::vector<Vector2>& pendingDeaths);
-
+        void ProcessDeathEvent(DeathEvent event);
 
         std::vector<Player> players;
         Projectile projectile;
         Explosion explosion;
         std::vector<Explosion> deathExplosions;
+        DeathSequence deathSequence;
         int currentPlayerIndex;
         std::optional<ShotData> pendingShot;
         // Cada tramo ocupa todo el espacio desde su superficie hasta el fondo de la ventana.
@@ -54,5 +54,4 @@ class MainGameState : public GameState
 
         bool abandonRequested = false;
         bool restartRequested = false;
-
 };

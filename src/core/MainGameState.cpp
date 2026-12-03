@@ -27,6 +27,7 @@ void MainGameState::init()
 
     players.clear();
     deathExplosions.clear();
+    deathSequence.Reset();
 
     for(int i = 0; i < GameConfig::MAX_PLAYERS_PER_TEAM; ++i){
         float t = (i + 0.5f) / GameConfig::MAX_PLAYERS_PER_TEAM;
@@ -79,6 +80,9 @@ void MainGameState::handleInput()
         state_machine->add_state(std::make_unique<PauseState>(*this), false);
         return;
     }
+
+    if (deathSequence.IsActive()) return;
+
     if (projectile.IsActive()) return;
 
     Player& current = players[currentPlayerIndex];
@@ -188,6 +192,25 @@ void MainGameState::update(float deltaTime)
     }
 
     explosion.Update(deltaTime);
+
+    for (Explosion& deathExplosion : deathExplosions)
+    {
+        deathExplosion.Update(deltaTime);
+    }
+
+    if (deathSequence.IsActive())
+    {
+        if (deathSequence.Update(deltaTime))
+        {
+            ProcessDeathEvent(deathSequence.Current());
+        }
+
+        if (!deathSequence.IsActive())
+        {
+            CheckGameOver();
+        }
+    }
+
 }
 
 bool MainGameState::CheckPlayerImpact(Vector2 impactPosition) const
@@ -208,58 +231,41 @@ bool MainGameState::CheckPlayerImpact(Vector2 impactPosition) const
     return false;
 }
 
-void MainGameState::QueueDeathExplosion(
-    const Player& player,
-    std::vector<Vector2>& pendingDeaths)
+void MainGameState::ProcessDeathEvent(DeathEvent event)
 {
-    const Rectangle bounds = player.GetBounds();
+    Explosion deathExplosion;
+    deathExplosion.Activate(event.position);
+    deathExplosions.push_back(deathExplosion);
 
-    pendingDeaths.push_back({
-        bounds.x + bounds.width * 0.5f,
-        bounds.y + bounds.height * 0.5f
-    });
-}
+    map.destroyTerrainAt(event.position, deathExplosion.GetRadius());
 
-void MainGameState::ProcessDeathExplosions(std::vector<Vector2>& pendingDeaths)
-{
-    for (size_t i = 0; i < pendingDeaths.size(); ++i)
+    for (Player& player : players)
     {
-        const Vector2 position = pendingDeaths[i];
+        if (player.GetHp() <= 0.0f) continue;
 
-        Explosion deathExplosion;
-        deathExplosion.Activate(position);
+        const Rectangle bounds = player.GetBounds();
+        const Vector2 center = {
+            bounds.x + bounds.width * 0.5f,
+            bounds.y + bounds.height * 0.5f
+        };
 
-        deathExplosions.push_back(deathExplosion);
+        const int damage = deathExplosion.CalculateDamage(
+            center,
+            GameConfig::EXPLOSION_MAX_DAMAGE
+        );
 
-        map.destroyTerrainAt(position, deathExplosion.GetRadius());
-
-        for (Player& player : players)
+        if (damage > 0)
         {
-            if (player.GetHp() <= 0.0f) continue;
+            player.ApplyDamage(static_cast<float>(damage));
 
-            const Rectangle bounds = player.GetBounds();
-            const Vector2 center = {
-                bounds.x + bounds.width * 0.5f,
-                bounds.y + bounds.height * 0.5f
-            };
-
-            const int damage = deathExplosion.CalculateDamage(
-                center,
-                GameConfig::EXPLOSION_MAX_DAMAGE
-            );
-
-            if (damage > 0)
+            if (player.GetHp() <= 0.0f)
             {
-                player.ApplyDamage(static_cast<float>(damage));
-
-                if (player.GetHp() <= 0.0f)
-                {
-                    QueueDeathExplosion(player, pendingDeaths);
-                }
+                deathSequence.Add({ player.GetTeam(), center });
             }
         }
     }
 }
+
 
 void MainGameState::ResolveImpact(Vector2 impactPosition)
 {
@@ -268,30 +274,43 @@ void MainGameState::ResolveImpact(Vector2 impactPosition)
 
     map.destroyTerrainAt(impactPosition, explosion.GetRadius());
 
-    std::vector<Vector2> pendingDeaths;
+    std::vector<DeathEvent> deaths;
 
     for (Player& player : players)
     {
-
         if (player.GetHp() <= 0.0f) continue;
 
         const Rectangle bounds = player.GetBounds();
-        const Vector2 center = { bounds.x + bounds.width * 0.5f,
-                                 bounds.y + bounds.height * 0.5f };
-        const int damage = explosion.CalculateDamage(center, GameConfig::EXPLOSION_MAX_DAMAGE);
-        if (damage > 0){
+        const Vector2 center = {
+            bounds.x + bounds.width * 0.5f,
+            bounds.y + bounds.height * 0.5f
+        };
+
+        const int damage = explosion.CalculateDamage(
+            center,
+            GameConfig::EXPLOSION_MAX_DAMAGE
+        );
+
+        if (damage > 0)
+        {
             player.ApplyDamage(static_cast<float>(damage));
 
             if (player.GetHp() <= 0.0f)
             {
-                QueueDeathExplosion(player, pendingDeaths);
+                deaths.push_back({ player.GetTeam(), center });
             }
         }
     }
 
-    ProcessDeathExplosions(pendingDeaths);
-
-    CheckGameOver();
+    if (deaths.empty())
+    {
+        CheckGameOver();
+    }
+    else
+    {
+        deathSequence.Start(deaths);
+        ProcessDeathEvent(deathSequence.Current());
+    }
 }
 
 void MainGameState::CheckGameOver()
@@ -404,7 +423,7 @@ void MainGameState::render()
             player.Render();
         }
 
-        if (!projectile.IsActive())
+        if (!projectile.IsActive() && !deathSequence.IsActive())
         {
             const Player& current = players[currentPlayerIndex];
             current.RenderAim();
@@ -419,6 +438,7 @@ void MainGameState::render()
         }
 
         RenderHud();
+        deathSequence.RenderMessage();
 
     EndDrawing();
 	
