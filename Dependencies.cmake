@@ -9,6 +9,10 @@ include(FetchContent)
 
 set(FETCHCONTENT_QUIET OFF)
 
+# raylib se instala como biblioteca estática (libraylib.a). Con esta opción,
+# su raylib-config.cmake añade también las librerías de las que depende
+# (GL, X11, m, pthread...), que vienen en el Libs.private de su pkg-config.
+set(raylib_USE_STATIC_LIBS ON)
 find_package(raylib 5.5 QUIET)
 
 if(NOT raylib_FOUND)
