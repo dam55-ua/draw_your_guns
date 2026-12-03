@@ -172,13 +172,23 @@ void MainGameState::update(float deltaTime)
             player.ApplyDamage(GameConfig::PLAYER_MAX_HP);
             if (!deathSequence.IsActive())
             {
-                CheckGameOver();
+                if (CheckGameOver())
+                {
+                    return;
+                }
             }
         }
     }
 
-    if (CheckGameOver()) return;
-    if (!projectile.IsActive() && players[currentPlayerIndex].GetHp() <= 0) NextTurn();
+    if (!deathSequence.IsActive())
+    {
+        if (CheckGameOver()) return;
+
+        if (!projectile.IsActive() && players[currentPlayerIndex].GetHp() <= 0)
+        {
+            NextTurn();
+        }
+    }
 
     projectile.Update(deltaTime);
 
@@ -228,7 +238,10 @@ void MainGameState::update(float deltaTime)
 
         if (!deathSequence.IsActive())
         {
-            CheckGameOver();
+            if (!CheckGameOver())
+            {
+                NextTurn();
+            }
         }
     }
 
@@ -325,7 +338,10 @@ void MainGameState::ResolveImpact(Vector2 impactPosition)
 
     if (deaths.empty())
     {
-        CheckGameOver();
+        if (!CheckGameOver())
+        {
+            NextTurn();
+        }
     }
     else
     {
