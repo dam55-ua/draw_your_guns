@@ -102,6 +102,8 @@ dyg_set_warnings(libCore)
 set(GAME_SOURCES
     src/main.cpp
     src/core/GameTypes.hpp
+    src/core/EventSelectionState.cpp
+    src/core/EventSelectionState.hpp
     src/core/GameOverState.cpp
     src/core/GameOverState.hpp
     src/core/HowToPlayState.cpp
@@ -110,10 +112,12 @@ set(GAME_SOURCES
     src/core/MainGameState.hpp
     src/core/MainMenuState.cpp
     src/core/MainMenuState.hpp
+    src/core/MapEvent.hpp
     src/core/OptionsState.cpp
     src/core/OptionsState.hpp
     src/core/PauseState.cpp
     src/core/PauseState.hpp
+    src/core/RoundTracker.hpp
     src/entities/Explosion.cpp
     src/entities/Explosion.hpp
     src/entities/Player.cpp
