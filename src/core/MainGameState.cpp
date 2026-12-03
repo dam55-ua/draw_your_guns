@@ -2,6 +2,7 @@
 #include <GameOverState.hpp>
 #include <PauseState.hpp>
 #include <StateMachine.hpp>
+#include <ResourceManager.hpp>
 #include <raylib.h>
 #include <memory>
 
@@ -16,6 +17,17 @@ float MainGameState::GetGroundY() const
 
 void MainGameState::init()
 {
+
+    // Precarga de recursos de combate.
+    auto& resources = ResourceManager::Get();
+
+    resources.GetTexture( "assets/sprites/effects/explosion1.png" );
+
+    resources.GetTexture( "assets/sprites/effects/explosion2.png" );
+
+    resources.GetTexture( "assets/sprites/projectiles/misil.png" );
+
+    resources.GetTexture( "assets/sprites/weapons/bazoca.png" );
 
     // Generamos el mapa
     map.generateTerrain();
