@@ -48,6 +48,11 @@ game
 # Directorio de compilación
 /build/
 
+# CMake y Visual Studio ("Abrir carpeta" genera out/ y .vs/)
+/out/
+/.vs/
+CMakeUserPresets.json
+
 # Empaquetado Flatpak
 /build-flatpak/
 /repo/

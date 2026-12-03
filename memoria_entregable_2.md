@@ -67,6 +67,8 @@ Además, `ccache` solo se usa si está instalado (`CCACHE := $(shell command -v 
 
 El juego no tiene acceso a la red ni a los ficheros del usuario.
 
+> **Nota:** en el Entregable 3 el manifiesto pasó a compilar el juego con CMake (`buildsystem: cmake-ninja`) y raylib se añadió como módulo propio en lugar de usar la de `vendor/`. Ver `memoria_entregable_3.md`, apartado 6.
+
 En el metainfo se indica que el juego necesita ratón para apuntar (`<requires><control>pointing</control></requires>`) y que admite teclado y ratón.
 
 ---
