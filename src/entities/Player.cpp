@@ -1,4 +1,5 @@
 #include <Player.hpp>
+#include <ResourceManager.hpp>
 #include <cmath>
 #include "map/Map.hpp" 
 
@@ -194,16 +195,51 @@ void Player::RenderAim() const
     if (!IsAiming()) return;
 
     const Vector2 muzzle = GetMuzzle();
+
     const Color color = (team == Team::Left) ? BLUE : RED;
 
-    DrawLineEx(muzzle, aimPoint, 2.0f, Fade(color, 0.7f));
+    const Texture2D weapon = ResourceManager::Get().GetTexture( "assets/sprites/weapons/bazoca.png");
+
+    if (weapon.id != 0)
+    {
+        const float width = 42.0f;
+
+        const float height = width * weapon.height / weapon.width;
+
+        const float angle = std::atan2( aimPoint.y - muzzle.y, aimPoint.x - muzzle.x ) * RAD2DEG;
+
+        DrawTexturePro(
+            weapon,
+            { 0, 0,
+                static_cast<float>(weapon.width),
+                (team == Team::Right ? -1.0f : 1.0f)
+                    * weapon.height
+            },
+            { muzzle.x, muzzle.y, width, height},
+            {width / 2, height / 2},
+            angle,
+            WHITE
+        );
+    }
+
+    DrawLineEx(
+        muzzle, aimPoint, 2.0f,
+        Fade(color, 0.7f)
+    );
+
     DrawCircleV(aimPoint, 5.0f, Fade(color, 0.9f));
     DrawCircleV(muzzle, 4.0f, YELLOW);
 
-    const char* label = TextFormat("%.0f deg | power %.0f", aimAngleDeg, aimPower);
-    DrawText(label, static_cast<int>(aimPoint.x) + 10, static_cast<int>(aimPoint.y) - 10, 18, DARKGRAY);
-}
+    const char* label = TextFormat( "%.0f deg | power %.0f", aimAngleDeg, aimPower );
 
+    DrawText(
+        label,
+        static_cast<int>(aimPoint.x) + 10,
+        static_cast<int>(aimPoint.y) - 10,
+        18,
+        DARKGRAY
+    );
+}
 void Player::RenderTrajectory(float groundY) const
 {
     if (!IsAiming()) return;
