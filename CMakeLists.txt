@@ -14,7 +14,7 @@ project(draw_your_guns VERSION 0.2.0 LANGUAGES C CXX)
 
 # Estándar de C++: C++17 explícito (se usa <optional>; MSVC no lo activa por defecto)
 set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED OFF)  # no falla si el compilador no soporta C++17
+set(CMAKE_CXX_STANDARD_REQUIRED OFF)  # pide C++17, pero no lo exige al configurar (indicado en teoría)
 set(CMAKE_CXX_EXTENSIONS OFF)         # sin extensiones del compilador (gnu++17)
 
 # Build type por defecto (si no se indica con -DCMAKE_BUILD_TYPE=...).
@@ -41,4 +41,105 @@ set(DYG_DATA_DIR "${CMAKE_INSTALL_FULL_DATADIR}/${APP_NAME}/")
 # Dependencias (raylib). Debe ir ANTES de los targets que la usan.
 include(Dependencies.cmake)
 
-# Targets (libCore y draw_your_guns): se añaden en el siguiente paso.
+# Avisos del compilador (equivalente al -Wall -Wextra del Makefile).
+# Se aplican solo a nuestros targets, no a raylib.
+function(dyg_set_warnings target)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra)
+    endif()
+endfunction()
+
+# ---------------------------------------------------------------------------
+# libCore: biblioteca estática con el motor (estado base, máquina de estados,
+# gestor de recursos y componentes de UI). Solo depende de raylib y la STL.
+# Los ficheros se quedan en src/; no se reorganiza la estructura.
+# ---------------------------------------------------------------------------
+# Las cabeceras no hacen falta para compilar, pero así aparecen en los IDEs.
+set(CORE_SOURCES
+    src/core/GameState.cpp
+    src/core/GameState.hpp
+    src/core/StateMachine.cpp
+    src/core/StateMachine.hpp
+    src/resources/ResourceManager.cpp
+    src/resources/ResourceManager.hpp
+    src/ui/MenuBackground.hpp
+    src/ui/MenuButton.cpp
+    src/ui/MenuButton.hpp
+    src/ui/UILayout.cpp
+    src/ui/UILayout.hpp
+)
+
+add_library(libCore STATIC ${CORE_SOURCES})
+
+# PUBLIC: quien enlace con libCore hereda estos includes (el código usa
+# includes planos como <StateMachine.hpp>, igual que con los -I del Makefile).
+target_include_directories(libCore PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/resources
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ui
+)
+
+# PUBLIC: las cabeceras de libCore incluyen <raylib.h>, así que quien use
+# libCore también necesita raylib (y sus librerías del sistema: GL, X11,
+# winmm, gdi32...). El target raylib las arrastra solo.
+target_link_libraries(libCore PUBLIC raylib)
+
+# PRIVATE: solo ResourceManager.cpp usa DATA_DIR (ruta de los assets instalados).
+target_compile_definitions(libCore PRIVATE DATA_DIR="${DYG_DATA_DIR}")
+
+dyg_set_warnings(libCore)
+
+# ---------------------------------------------------------------------------
+# draw_your_guns: ejecutable con el juego (estados, entidades y mapa).
+# ---------------------------------------------------------------------------
+set(GAME_SOURCES
+    src/main.cpp
+    src/core/GameTypes.hpp
+    src/core/GameOverState.cpp
+    src/core/GameOverState.hpp
+    src/core/HowToPlayState.cpp
+    src/core/HowToPlayState.hpp
+    src/core/MainGameState.cpp
+    src/core/MainGameState.hpp
+    src/core/MainMenuState.cpp
+    src/core/MainMenuState.hpp
+    src/core/OptionsState.cpp
+    src/core/OptionsState.hpp
+    src/core/PauseState.cpp
+    src/core/PauseState.hpp
+    src/entities/Explosion.cpp
+    src/entities/Explosion.hpp
+    src/entities/Player.cpp
+    src/entities/Player.hpp
+    src/entities/Projectile.cpp
+    src/entities/Projectile.hpp
+    src/map/Map.cpp
+    src/map/Map.hpp
+    src/map/Segment.cpp
+    src/map/Segment.hpp
+    src/map/SpawnBase.cpp
+    src/map/SpawnBase.hpp
+    src/map/TerrainProfile.cpp
+    src/map/TerrainProfile.hpp
+)
+
+add_executable(${APP_NAME} ${GAME_SOURCES})
+
+# PRIVATE: solo el juego usa estos includes. src/ hace falta por los
+# #include "map/Map.hpp"; src/core ya llega desde libCore.
+target_include_directories(${APP_NAME} PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/entities
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/map
+)
+
+# raylib llega a través de libCore (PUBLIC), no hace falta repetirla.
+target_link_libraries(${APP_NAME} PRIVATE libCore)
+
+dyg_set_warnings(${APP_NAME})
+
+# Mostrar los ficheros ordenados por carpetas en los IDEs (Visual Studio...)
+source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/src" PREFIX "src"
+             FILES ${CORE_SOURCES} ${GAME_SOURCES})
