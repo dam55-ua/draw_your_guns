@@ -143,3 +143,42 @@ dyg_set_warnings(${APP_NAME})
 # Mostrar los ficheros ordenados por carpetas en los IDEs (Visual Studio...)
 source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/src" PREFIX "src"
              FILES ${CORE_SOURCES} ${GAME_SOURCES})
+
+# ---------------------------------------------------------------------------
+# Assets: se copian junto al ejecutable tras cada compilación, para poder
+# lanzarlo desde build/ (ResourceManager los busca en el directorio del
+# ejecutable si no están en DATA_DIR). $<TARGET_FILE_DIR> apunta a la carpeta
+# real del .exe también en Visual Studio (build/Release, build/Debug...).
+# ---------------------------------------------------------------------------
+set(ASSETS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/assets)
+add_custom_command(TARGET ${APP_NAME} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${ASSETS_DIR} $<TARGET_FILE_DIR:${APP_NAME}>/assets
+    COMMENT "Copiando assets junto al ejecutable"
+)
+
+# ---------------------------------------------------------------------------
+# Instalación (equivale a 'make install'):
+#   cmake --install build --prefix /usr/local
+# Estructura resultante (igual que la del Makefile):
+#   <prefix>/bin/draw_your_guns
+#   <prefix>/share/draw_your_guns/assets/
+#   <prefix>/share/applications/es.ua.DrawYourGuns.desktop
+#   <prefix>/share/metainfo/es.ua.DrawYourGuns.metainfo.xml
+#   <prefix>/share/icons/hicolor/256x256/apps/es.ua.DrawYourGuns.png
+# ---------------------------------------------------------------------------
+install(TARGETS ${APP_NAME} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+
+install(DIRECTORY ${ASSETS_DIR}
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/${APP_NAME})
+
+# Integración con el escritorio: solo tiene sentido en Linux (freedesktop)
+if(UNIX AND NOT APPLE)
+    set(FLATPAK_DIR ${CMAKE_CURRENT_SOURCE_DIR}/flatpak)
+    install(FILES ${FLATPAK_DIR}/${APP_ID}.desktop
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    install(FILES ${FLATPAK_DIR}/${APP_ID}.metainfo.xml
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
+    install(FILES ${FLATPAK_DIR}/${APP_ID}.png
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps)
+endif()
