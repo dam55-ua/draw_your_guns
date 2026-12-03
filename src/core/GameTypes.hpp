@@ -24,7 +24,8 @@ namespace GameConfig
     const float GROUND_HEIGHT = 48.0f;
 
     //Duración Muerte de jugador
-    const float DEATH_EVENT_DURATION = 0.7f;
+    const float DEATH_MESSAGE_DURATION = 2.0f;
+    const float DEATH_EXPLOSION_WAIT = 0.7f;
 
     // Apuntado y trayectoria
     const float MAX_POWER = 700.0f;

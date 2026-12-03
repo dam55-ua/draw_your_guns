@@ -122,7 +122,7 @@ void MainGameState::update(float deltaTime)
 
     Player& current = players[currentPlayerIndex];
 
-    if (!projectile.IsActive())
+    if (!projectile.IsActive() && !deathSequence.IsActive())
     {
         float direction = 0.0f;
         if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT))  direction -= 1.0f;
@@ -157,7 +157,10 @@ void MainGameState::update(float deltaTime)
             player.GetPosition().y >= static_cast<float>(map.getWaterTopY()))
         {
             player.ApplyDamage(GameConfig::PLAYER_MAX_HP);
-            CheckGameOver();
+            if (!deathSequence.IsActive())
+            {
+                CheckGameOver();
+            }
         }
     }
 
@@ -200,7 +203,9 @@ void MainGameState::update(float deltaTime)
 
     if (deathSequence.IsActive())
     {
-        if (deathSequence.Update(deltaTime))
+        const bool explodeCurrent = deathSequence.Update(deltaTime);
+
+        if (explodeCurrent)
         {
             ProcessDeathEvent(deathSequence.Current());
         }
@@ -309,7 +314,6 @@ void MainGameState::ResolveImpact(Vector2 impactPosition)
     else
     {
         deathSequence.Start(deaths);
-        ProcessDeathEvent(deathSequence.Current());
     }
 }
 

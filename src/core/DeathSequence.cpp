@@ -10,9 +10,10 @@ void DeathSequence::Start(const std::vector<DeathEvent>& newEvents)
 
     if (active)
     {
-        timer = GameConfig::DEATH_EVENT_DURATION;
+        timer = GameConfig::DEATH_MESSAGE_DURATION;
     }
 }
+
 void DeathSequence::Add(const DeathEvent& event)
 {
     events.push_back(event);
@@ -26,6 +27,15 @@ bool DeathSequence::Update(float deltaTime)
 
     if (timer > 0.0f) return false;
 
+    // El mensaje ha terminado: toca explotar al jugador actual.
+    if (!waitingForExplosion)
+    {
+        waitingForExplosion = true;
+        timer = GameConfig::DEATH_EXPLOSION_WAIT;
+        return true;
+    }
+
+    // La explosión ya se ha hecho: pasamos al siguiente muerto.
     currentIndex++;
 
     if (currentIndex >= events.size())
@@ -34,8 +44,9 @@ bool DeathSequence::Update(float deltaTime)
         return false;
     }
 
-    timer = GameConfig::DEATH_EVENT_DURATION;
-    return true;
+    waitingForExplosion = false;
+    timer = GameConfig::DEATH_MESSAGE_DURATION;
+    return false;
 }
 
 bool DeathSequence::IsActive() const
@@ -51,6 +62,7 @@ const DeathEvent& DeathSequence::Current() const
 void DeathSequence::RenderMessage() const
 {
     if (!active) return;
+    if (waitingForExplosion) return;
     if (currentIndex >= events.size()) return;
 
     const DeathEvent& event = events[currentIndex];
@@ -85,5 +97,6 @@ void DeathSequence::Reset()
     events.clear();
     currentIndex = 0;
     timer = 0.0f;
+    waitingForExplosion = false;
     active = false;
 }
