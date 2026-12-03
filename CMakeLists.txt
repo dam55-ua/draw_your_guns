@@ -38,6 +38,11 @@ set(APP_ID es.ua.DrawYourGuns)
 # Equivale a $(PREFIX)/share/draw_your_guns/ del Makefile.
 set(DYG_DATA_DIR "${CMAKE_INSTALL_FULL_DATADIR}/${APP_NAME}/")
 
+# MSVC: runtime de C/C++ estático (/MT, /MTd en Debug) para que el .exe no
+# dependa de MSVCP140.dll ni VCRUNTIME140.dll (Visual C++ Redistributable).
+# Va antes de raylib para que todo use el mismo runtime (si no, error LNK2038).
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 # Dependencias (raylib). Debe ir ANTES de los targets que la usan.
 include(Dependencies.cmake)
 
@@ -139,6 +144,14 @@ target_include_directories(${APP_NAME} PRIVATE
 target_link_libraries(${APP_NAME} PRIVATE libCore)
 
 dyg_set_warnings(${APP_NAME})
+
+# MinGW: enlaza estáticamente su runtime para que el .exe no dependa de
+# libgcc_s_seh-1.dll, libstdc++-6.dll ni libwinpthread-1.dll (solo existen si
+# MSYS2 está en el PATH). Las DLL del sistema (GDI32, WINMM...) siguen siendo
+# dinámicas. Para MSVC se hace con CMAKE_MSVC_RUNTIME_LIBRARY (más arriba).
+if(MINGW)
+    target_link_options(${APP_NAME} PRIVATE -static)
+endif()
 
 # Mostrar los ficheros ordenados por carpetas en los IDEs (Visual Studio...)
 source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/src" PREFIX "src"
