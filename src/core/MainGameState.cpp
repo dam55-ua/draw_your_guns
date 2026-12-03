@@ -4,6 +4,7 @@
 #include <StateMachine.hpp>
 #include <raylib.h>
 #include <memory>
+#include <WaterRiseEvent.hpp>
 
 MainGameState::MainGameState(MapEventConfig config): players{}, projectile(), explosion(), currentPlayerIndex(0), eventConfig(config), events(config), pendingShot(std::nullopt), 
 								map(GetScreenWidth(), GetScreenHeight())
@@ -41,6 +42,7 @@ void MainGameState::init()
     rounds.Reset(static_cast<int>(players.size()));
     pendingShot = std::nullopt;
     players[currentPlayerIndex].ResetTurn();
+    events.Add(std::make_unique<WaterRiseEvent>());
     events.BeginRound(*this, rounds.GetRound());
 }
 
@@ -79,7 +81,7 @@ void MainGameState::handleInput()
         state_machine->add_state(std::make_unique<PauseState>(*this), false);
         return;
     }
-    if (projectile.IsActive() || events.IsActive()) return;
+    if (projectile.IsActive() || events.IsActive() || players[currentPlayerIndex].GetHp() <= 0) return;
 
     Player& current = players[currentPlayerIndex];
 
@@ -116,8 +118,9 @@ void MainGameState::update(float deltaTime)
         return;
     }
 
-    if (events.IsActive()) { events.Update(*this, deltaTime); return; }
+    if (events.IsActive()) { events.Update(*this, deltaTime); CheckGameOver(); return; }
 
+    if (!projectile.IsActive() && players[currentPlayerIndex].GetHp() <= 0) { NextTurn(); return; }
     Player& current = players[currentPlayerIndex];
 
     if (!projectile.IsActive())
@@ -160,7 +163,7 @@ void MainGameState::update(float deltaTime)
     }
 
     if (CheckGameOver()) return;
-    if (!projectile.IsActive() && players[currentPlayerIndex].GetHp() <= 0) NextTurn();
+    if (!projectile.IsActive() && players[currentPlayerIndex].GetHp() <= 0) { NextTurn(); return; }
 
     projectile.Update(deltaTime);
 
@@ -175,7 +178,12 @@ void MainGameState::update(float deltaTime)
         const float previousBottom = previous.y + radius;
         const float currentBottom = positionNow.y + radius;
 
-        if (map.checkCollisionProjectile(positionNow, radius))
+        if (currentBottom >= map.getWaterTopY())
+        {
+            projectile.Deactivate();
+            NextTurn();
+        }
+        else if (map.checkCollisionProjectile(positionNow, radius))
         {
             ResolveImpact(positionNow);
         }
@@ -350,7 +358,7 @@ void MainGameState::render()
 
         for (const Player& player : players)
         {
-            player.Render();
+            if (player.GetHp() > 0 || player.GetPosition().y < map.getWaterTopY()) player.Render();
         }
 
         if (!projectile.IsActive() && !events.IsActive())
@@ -373,4 +381,18 @@ void MainGameState::render()
 void MainGameState::unloadResources()
 {
     map.unloadTerrain();
+}
+
+float MainGameState::WaterRiseForRound(int round) const
+{
+    return map.getWaterRiseForRound(round);
+}
+
+void MainGameState::RaiseWater(float pixels)
+{
+    map.raiseWater(pixels);
+    for (Player& player : players) {
+        if (player.GetHp() > 0 && player.GetPosition().y >= map.getWaterTopY())
+            player.ApplyDamage(GameConfig::PLAYER_MAX_HP);
+    }
 }

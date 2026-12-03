@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <ResourceManager.hpp>
 
 Map::Map(int screenWidth, int screenHeight, MapConfig config){
     this->screenWidth = screenWidth;
@@ -124,6 +125,8 @@ void Map::generateSegments()
 // Generación del Mapa
 void Map::generateTerrain()
 {
+    extraWaterHeight = 0;
+    waterTexture = ResourceManager::Get().GetTexture("assets/sprites/events/agua_varias_olas.png");
     generateSpawnBases();
     generateSegments();
     buildTerrainMask();
@@ -142,12 +145,12 @@ void Map::draw() const
         DrawTexture(terrainTexture, 0, 0, WHITE);
     }
 
-    drawWater();
 
     // Dibujar las bases de los jugadores
     for (const SpawnBase& base : spawnBases) {
         base.draw();
     }
+    drawWater();
 }
 
 void Map::drawWater() const
@@ -157,7 +160,15 @@ void Map::drawWater() const
 
     // Base del agua
     DrawRectangle(0, waterTop, screenWidth, waterHeight, BLUE);
-    DrawRectangle(0, waterTop, screenWidth, 2, SKYBLUE);
+    if (waterTexture.id != 0) {
+        const float width = 128.0f;
+        const float height = std::min(12.0f, static_cast<float>(waterHeight));
+        const float offset = std::fmod(GetTime() * 20.0, width);
+        for (float x = -offset; x < screenWidth; x += width) {
+            DrawTexturePro(waterTexture, {0, 0, (float)waterTexture.width, (float)waterTexture.height},
+                           {x, (float)waterTop, width, height}, {0, 0}, 0, WHITE);
+        }
+    } else DrawRectangle(0, waterTop, screenWidth, 2, SKYBLUE);
 }
 
 int Map::getGroundYAt(float x, float feetY) const
@@ -188,7 +199,17 @@ int Map::getGroundYAt(float x, float feetY) const
 int Map::getWaterTopY() const
 {
     const int waterHeight = std::max(1, screenHeight * config.waterHeightPercent / 100);
-    return screenHeight - waterHeight;
+    return std::max(0, screenHeight - waterHeight - static_cast<int>(extraWaterHeight));
+}
+
+float Map::getWaterRiseForRound(int round) const
+{
+    return screenHeight * config.waterRisePercent / 100.0f * std::max(0, round - 16);
+}
+
+void Map::raiseWater(float pixels)
+{
+    extraWaterHeight = std::clamp(extraWaterHeight + pixels, 0.0f, static_cast<float>(screenHeight));
 }
 
 //Colisión

@@ -18,6 +18,7 @@ struct MapConfig
     int baseWidthPercent = 6;
     int baseHeightPercent = 40;
     int waterHeightPercent = 2;
+    float waterRisePercent = 0.25f;
 };
 
 class Map
@@ -27,6 +28,8 @@ private:
     int screenWidth;
     int screenHeight;
     MapConfig config;
+    float extraWaterHeight = 0;
+    Texture2D waterTexture = {};
 
     std::vector<Segment> segments;
     std::vector<SpawnBase> spawnBases;
@@ -66,6 +69,8 @@ public:
     bool checkCollision(Rectangle entity) const;
     int getGroundYAt(float x, float feetY) const;
     int getWaterTopY() const;
+    float getWaterRiseForRound(int round) const;
+    void raiseWater(float pixels);
     void destroyTerrainAt(Vector2 impactPoint, float radius);
     bool checkCollisionProjectile(Vector2 center, float radius) const;
 

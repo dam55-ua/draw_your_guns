@@ -23,6 +23,8 @@ class MainGameState : public GameState
 
         void unloadResources();
 
+        float WaterRiseForRound(int round) const;
+        void RaiseWater(float pixels);
         void RequestAbandon();
         void RequestRestart();
 
