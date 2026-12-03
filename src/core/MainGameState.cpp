@@ -1,4 +1,6 @@
 #include <MainGameState.hpp>
+#include <AirstrikeEvent.hpp>
+#include <ResourceManager.hpp>
 #include <GameOverState.hpp>
 #include <PauseState.hpp>
 #include <StateMachine.hpp>
@@ -41,6 +43,10 @@ void MainGameState::init()
     rounds.Reset(static_cast<int>(players.size()));
     pendingShot = std::nullopt;
     players[currentPlayerIndex].ResetTurn();
+    if (eventConfig.airstrike) {
+        ResourceManager::Get().GetTexture("assets/sprites/events/misil.png");
+        events.Add(std::make_unique<AirstrikeEvent>());
+    }
     events.BeginRound(*this, rounds.GetRound());
 }
 
@@ -116,7 +122,14 @@ void MainGameState::update(float deltaTime)
         return;
     }
 
-    if (events.IsActive()) { events.Update(*this, deltaTime); return; }
+    if (events.IsActive()) {
+        events.Update(*this, deltaTime);
+        if (!events.IsActive()) {
+            if (CheckGameOver()) return;
+            if (players[currentPlayerIndex].GetHp() <= 0) NextTurn();
+        }
+        return;
+    }
 
     Player& current = players[currentPlayerIndex];
 
@@ -373,4 +386,21 @@ void MainGameState::render()
 void MainGameState::unloadResources()
 {
     map.unloadTerrain();
+}
+
+bool MainGameState::AirstrikeHitsWater(Vector2 position) const {
+    return position.y >= map.getWaterTopY();
+}
+
+bool MainGameState::AirstrikeHits(Vector2 position) const {
+    if (map.checkCollisionProjectile(position, 4)) return true;
+    for (const auto& player : players)
+        if (player.GetHp() > 0 && CheckCollisionCircleRec(position, 4, player.GetBounds())) return true;
+    return false;
+}
+
+void MainGameState::ApplyAirstrikeBlast(Vector2 center, float radius, float damage) {
+    map.destroyTerrainAt(center, radius);
+    for (auto& player : players)
+        if (player.GetHp() > 0 && CheckCollisionCircleRec(center, radius, player.GetBounds())) player.ApplyDamage(damage);
 }

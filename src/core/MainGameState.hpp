@@ -23,6 +23,9 @@ class MainGameState : public GameState
 
         void unloadResources();
 
+        bool AirstrikeHitsWater(Vector2 position) const;
+        bool AirstrikeHits(Vector2 position) const;
+        void ApplyAirstrikeBlast(Vector2 center, float radius, float damage);
         void RequestAbandon();
         void RequestRestart();
 
