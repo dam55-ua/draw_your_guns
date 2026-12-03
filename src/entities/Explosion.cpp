@@ -1,4 +1,5 @@
 #include "Explosion.hpp"
+#include <ResourceManager.hpp>
 #include <cmath>
 
 Explosion::Explosion()
@@ -36,12 +37,34 @@ void Explosion::Render() const
         return;
     }
 
-    DrawCircleV(position, radius, Fade(ORANGE, 0.5f));
-    DrawCircleLines(
-        static_cast<int>(position.x),
-        static_cast<int>(position.y),
-        radius,
-        RED
+    const char* path = elapsedTime < duration * 0.5f
+        ? "assets/sprites/effects/explosion1.png"
+        : "assets/sprites/effects/explosion2.png";
+
+    const Texture2D texture =
+        ResourceManager::Get().GetTexture(path);
+
+    if (texture.id == 0) {
+        DrawCircleV(position, radius, Fade(ORANGE, 0.5f));
+        return;
+    }
+
+    DrawTexturePro(
+        texture,
+        {
+            0, 0,
+            static_cast<float>(texture.width),
+            static_cast<float>(texture.height)
+        },
+        {
+            position.x,
+            position.y,
+            radius * 2,
+            radius * 2
+        },
+        {radius, radius},
+        0,
+        WHITE
     );
 }
 
