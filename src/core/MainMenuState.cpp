@@ -1,7 +1,7 @@
 #include <MainMenuState.hpp>
 #include <HowToPlayState.hpp>
 #include <OptionsState.hpp>
-#include <MainGameState.hpp>
+#include <EventSelectionState.hpp>
 #include <StateMachine.hpp>
 #include <MenuBackground.hpp>
 #include <ResourceManager.hpp>
@@ -86,7 +86,7 @@ void MainMenuState::update(float deltaTime)
 
     switch (pressed)
     {
-        case 0: state_machine->add_state(std::make_unique<MainGameState>(), true); break;
+        case 0: state_machine->add_state(std::make_unique<EventSelectionState>(), true); break;
         case 1: state_machine->add_state(std::make_unique<HowToPlayState>(), false); break;
         case 2: state_machine->add_state(std::make_unique<OptionsState>(), false); break;
         case 3: state_machine->remove_state(true); break;

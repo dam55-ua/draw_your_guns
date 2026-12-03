@@ -1,4 +1,5 @@
 #include "Projectile.hpp"
+#include <ResourceManager.hpp>
 
 #include <cmath>
 
@@ -53,7 +54,27 @@ void Projectile::Render() const
         return;
     }
 
-    DrawCircleV(position, radius, RED);
+    const Texture2D texture = ResourceManager::Get().GetTexture("assets/sprites/projectiles/misil.png");
+
+    if (texture.id == 0) {
+        DrawCircleV(position, radius, RED);
+        return;
+    }
+
+    const float width = radius * 3.0f;
+
+    const float height = width * texture.height / texture.width;
+
+    const float angle = std::atan2(velocity.y, velocity.x) * RAD2DEG;
+
+    DrawTexturePro(
+        texture,
+        {0, 0, static_cast<float>(texture.width), static_cast<float>(texture.height)},
+        { position.x, position.y, width, height },
+        {width / 2, height / 2},
+        angle,
+        WHITE
+    );
 }
 
 bool Projectile::IsActive() const
