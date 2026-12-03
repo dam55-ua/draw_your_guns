@@ -1,4 +1,6 @@
 #include <MainGameState.hpp>
+#include <UfoEvent.hpp>
+#include <ResourceManager.hpp>
 #include <GameOverState.hpp>
 #include <PauseState.hpp>
 #include <StateMachine.hpp>
@@ -41,6 +43,10 @@ void MainGameState::init()
     rounds.Reset(static_cast<int>(players.size()));
     pendingShot = std::nullopt;
     players[currentPlayerIndex].ResetTurn();
+    if (eventConfig.ufo) {
+        ResourceManager::Get().GetTexture("assets/sprites/events/ufo.png");
+        events.Add(std::make_unique<UfoEvent>());
+    }
     events.BeginRound(*this, rounds.GetRound());
 }
 
@@ -116,7 +122,14 @@ void MainGameState::update(float deltaTime)
         return;
     }
 
-    if (events.IsActive()) { events.Update(*this, deltaTime); return; }
+    if (events.IsActive()) {
+        events.Update(*this, deltaTime);
+        if (!events.IsActive()) {
+            if (CheckGameOver()) return;
+            if (players[currentPlayerIndex].GetHp() <= 0) NextTurn();
+        }
+        return;
+    }
 
     Player& current = players[currentPlayerIndex];
 
@@ -373,4 +386,19 @@ void MainGameState::render()
 void MainGameState::unloadResources()
 {
     map.unloadTerrain();
+}
+
+Vector2 MainGameState::GetUfoTarget() const
+{
+    const float x = GetScreenWidth() / 2.0f;
+    return {x, static_cast<float>(map.getGroundYAt(x, 0))};
+}
+
+void MainGameState::ApplyEventBlast(Vector2 center, float radius, float damage)
+{
+    map.destroyTerrainAt(center, radius);
+    for (Player& player : players) {
+        if (player.GetHp() > 0 && CheckCollisionCircleRec(center, radius, player.GetBounds()))
+            player.ApplyDamage(damage);
+    }
 }

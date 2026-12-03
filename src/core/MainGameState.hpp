@@ -23,6 +23,8 @@ class MainGameState : public GameState
 
         void unloadResources();
 
+        Vector2 GetUfoTarget() const;
+        void ApplyEventBlast(Vector2 center, float radius, float damage);
         void RequestAbandon();
         void RequestRestart();
 
