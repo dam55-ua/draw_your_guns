@@ -5,7 +5,7 @@
 #include <raylib.h>
 #include <memory>
 
-MainGameState::MainGameState(): players{}, projectile(), explosion(), currentPlayerIndex(0), pendingShot(std::nullopt), 
+MainGameState::MainGameState(MapEventConfig config): players{}, projectile(), explosion(), currentPlayerIndex(0), eventConfig(config), events(config), pendingShot(std::nullopt), 
 								map(GetScreenWidth(), GetScreenHeight())
 {
 }
@@ -41,6 +41,7 @@ void MainGameState::init()
     rounds.Reset(static_cast<int>(players.size()));
     pendingShot = std::nullopt;
     players[currentPlayerIndex].ResetTurn();
+    events.BeginRound(*this, rounds.GetRound());
 }
 
 void MainGameState::ClampPlayerBounds(Player& player, float& minX, float& maxX) const
@@ -78,7 +79,7 @@ void MainGameState::handleInput()
         state_machine->add_state(std::make_unique<PauseState>(*this), false);
         return;
     }
-    if (projectile.IsActive()) return;
+    if (projectile.IsActive() || events.IsActive()) return;
 
     Player& current = players[currentPlayerIndex];
 
@@ -99,7 +100,7 @@ void MainGameState::update(float deltaTime)
 {
     if (restartRequested)
     {
-        state_machine->add_state(std::make_unique<MainGameState>(), true);
+        state_machine->add_state(std::make_unique<MainGameState>(eventConfig), true);
         return;
     }
 
@@ -114,6 +115,8 @@ void MainGameState::update(float deltaTime)
         state_machine->add_state(std::make_unique<GameOverState>(winner), true);
         return;
     }
+
+    if (events.IsActive()) { events.Update(*this, deltaTime); return; }
 
     Player& current = players[currentPlayerIndex];
 
@@ -291,6 +294,7 @@ void MainGameState::NextTurn()
     if (next >= 0) {
         currentPlayerIndex = next;
         players[next].ResetTurn();
+        events.BeginRound(*this, rounds.GetRound());
     }
 }
 void MainGameState::RequestAbandon()
@@ -349,7 +353,7 @@ void MainGameState::render()
             player.Render();
         }
 
-        if (!projectile.IsActive())
+        if (!projectile.IsActive() && !events.IsActive())
         {
             const Player& current = players[currentPlayerIndex];
             current.RenderAim();
@@ -359,6 +363,7 @@ void MainGameState::render()
         projectile.Render();
         explosion.Render();
 
+        events.Render();
         RenderHud();
 
     EndDrawing();
