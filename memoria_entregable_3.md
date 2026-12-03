@@ -155,7 +155,7 @@ Para llevar el juego a otro ordenador Windows basta con copiar el `.exe` junto c
 
 ## 7. Integración continua (GitHub Actions)
 
-Nuevo workflow `.github/workflows/build.yml`, que se ejecuta en cada push y en cada PR a `main` o `develop` (salvo cambios solo de ficheros `.md`):
+Nuevo workflow `.github/workflows/build.yml`, que se ejecuta en cada PR a `main` o `develop` y al fusionarlo en esas ramas (salvo cambios solo de ficheros `.md`). También se puede lanzar a mano para probar una rama sin PR:
 
 * **Matriz:** `ubuntu-latest` y `windows-latest` (Visual Studio 2022), con `fail-fast: false` para ver siempre el resultado de los dos sistemas.
 * **Pasos:** en Linux instala las cabeceras de X11/OpenGL; después, en ambos, configura, compila e instala con los mismos comandos del apartado 5.

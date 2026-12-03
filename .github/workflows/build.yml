@@ -1,10 +1,15 @@
 name: Compilación con CMake (Linux y Windows)
 
-# Comprueba en cada push y en cada PR a main o develop que el proyecto CMake configura,
-# compila e instala tanto en Linux como en Windows. No ejecuta el juego (los
-# runners no tienen pantalla): solo garantiza que compila en ambos sistemas.
+# Comprueba que el proyecto CMake configura, compila e instala tanto en Linux
+# como en Windows. No ejecuta el juego (los runners no tienen pantalla): solo
+# garantiza que compila en ambos sistemas. Se ejecuta:
+#   - En cada PR a main o develop (compila el resultado de fusionar el PR).
+#   - Al fusionar en main o develop (el merge cuenta como push), para comprobar
+#     la rama tras juntarse varios PR.
+#   - A mano desde la pestaña Actions, para probar una rama sin PR.
 on:
   push:
+    branches: [main, develop]
     paths-ignore:
       - '**.md'           # cambios solo de documentación: no hace falta compilar
   pull_request:
