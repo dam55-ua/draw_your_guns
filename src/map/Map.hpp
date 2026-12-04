@@ -11,18 +11,19 @@
 struct MapConfig
 {
     int terrainAnchorCount = 12;
-    int minHeightPercent = 20;
-    int maxHeightPercent = 85;
-    int terrainBlurRadius = 10;
+    int minHeightPercent = 15;
+    int maxHeightPercent = 55;
+
+    // Menos suavizado para que se noten más las irregularidades.
+    int terrainBlurRadius = 6;
+
     int grassHeight = 8;
     int baseWidthPercent = 6;
-    int baseHeightPercent = 40;
+    int baseHeightPercent = 25;
     int waterHeightPercent = 2;
 
-    // Profundidad visual de la capa de hierba.
     int groundGrassDepth = 16;
 };
-
 class Map
 {
 private:

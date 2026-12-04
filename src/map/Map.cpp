@@ -4,6 +4,20 @@
 #include <cmath>
 #include <vector>
 
+namespace
+{
+    // Suma de tres ondas suaves para deformar el terreno.
+    float TerrainWave(float x, int seed)
+    {
+        const float phase = static_cast<float>(seed) * 0.01f;
+
+        return
+            std::sin(x * 0.035f + phase) * 0.55f +
+            std::sin(x * 0.081f + phase * 2.3f) * 0.30f +
+            std::sin(x * 0.190f + phase * 4.1f) * 0.15f;
+    }
+}
+
 Map::Map(int screenWidth, int screenHeight, MapConfig config)
 {
     this->screenWidth = screenWidth;
@@ -132,13 +146,35 @@ void Map::generateHeightmap()
     baseSurface.assign(screenWidth, screenHeight);
 
     const TerrainProfile profile = buildTerrainProfile();
+    const int seed = GetRandomValue(0, 1000000);
 
+    // 1. Altura base: anclas grandes + ondas suaves.
     for (int x = 0; x < screenWidth; ++x)
     {
         int heightPercent = profile.samplePercent(
             static_cast<float>(x)
         );
 
+        const float wave = TerrainWave(
+            static_cast<float>(x),
+            seed
+        );
+
+        heightPercent += static_cast<int>(wave * 12.0f);
+
+        // 2. Algunas zonas se convierten en terrazas.
+        const float terraceWave = TerrainWave(
+            static_cast<float>(x) * 0.35f,
+            seed + 777
+        );
+
+        if (terraceWave > 0.15f)
+        {
+            const int step = 6;
+            heightPercent = (heightPercent / step) * step;
+        }
+
+        // 3. Limitar al rango permitido.
         if (heightPercent < config.minHeightPercent)
         {
             heightPercent = config.minHeightPercent;
@@ -153,7 +189,7 @@ void Map::generateHeightmap()
         baseSurface[x] = screenHeight - height;
     }
 
-    // Suavizado del perfil para evitar picos y pendientes demasiado bruscas.
+    // 4. Suavizado final.
     int blurRadius = config.terrainBlurRadius;
 
     if (blurRadius < 0)
@@ -189,7 +225,7 @@ void Map::generateHeightmap()
         }
     }
 
-    // Las bases de spawn deben quedar planas.
+    // 5. Las bases de spawn quedan planas.
     const int baseSurfaceY =
         screenHeight - screenHeight * config.baseHeightPercent / 100;
 
