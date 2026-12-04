@@ -33,7 +33,10 @@ private:
 
     std::vector<SpawnBase> spawnBases;
 
+    //Islas flotantes en el cielo
      std::vector<Rectangle> islands;
+    // Cuántas de esas islas son capas de la mega isla.
+    int megaLayerCount = 0;
 
     // Altura de la superficie del terreno para cada columna de píxeles.
     std::vector<int> baseSurface;

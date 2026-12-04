@@ -130,37 +130,115 @@ void Map::generateSpawnBases()
 
 // Crea islas flotantes repartidas por la zona alta del mapa.
 // Se permite que se solapen entre ellas.
+// Crea islas flotantes repartidas por la zona alta del mapa.
+// El ancho se divide en franjas, una por isla, para que no se amontonen.
+// Crea islas flotantes: una mega isla con cuerpo y barras pequeñas
+// repartidas por el ancho. Se permite algún solape.
 void Map::generateIslands()
 {
     islands.clear();
+    megaLayerCount = 0;
 
-    // AJUSTES
-    const int minCount = 4;
-    const int maxCount = 7;
-    const int minHeightPercent = 10; // 10% desde arriba
-    const int maxHeightPercent = 38; // 38% desde arriba
+    // Zona de cielo donde pueden aparecer las islas.
+    const int minY = screenHeight * 8 / 100;
+    const int maxY = screenHeight * 40 / 100;
 
-    const int count = GetRandomValue(minCount, maxCount);
+    // 1. Mega isla: varias capas para darle cuerpo.
+    const int megaWidth = screenWidth * GetRandomValue(22, 30) / 100;
+    const int layerCount = 5;
+    const int layerHeight = 12;
+    const int megaHeight = layerCount * layerHeight;
 
-    const int minY = screenHeight * minHeightPercent / 100;
-    const int maxY = screenHeight * maxHeightPercent / 100;
+    int megaX = screenWidth / 2 - megaWidth / 2;
+    megaX += GetRandomValue(-50, 50);
 
-    for (int i = 0; i < count; ++i)
+    if (megaX < 0)
     {
-        // Ancho entre el 5% y el 18% del ancho de pantalla.
-        const int width = GetRandomValue(
-            screenWidth * 5 / 100,
-            screenWidth * 18 / 100
+        megaX = 0;
+    }
+
+    if (megaX + megaWidth > screenWidth)
+    {
+        megaX = screenWidth - megaWidth;
+    }
+
+    const int megaY = minY + (maxY - minY) / 2;
+
+    // Rectángulo que engloba toda la mega isla.
+    // Sirve para que las barras pequeñas no se le metan dentro.
+    const Rectangle mega = {
+        static_cast<float>(megaX),
+        static_cast<float>(megaY),
+        static_cast<float>(megaWidth),
+        static_cast<float>(megaHeight)
+    };
+
+    // Capas: cada una más estrecha y centrada, como una roca.
+    int layerWidth = megaWidth;
+    int layerX = megaX;
+
+    for (int i = 0; i < layerCount; ++i)
+    {
+        const int layerY = megaY + i * layerHeight;
+
+        islands.push_back({
+            static_cast<float>(layerX),
+            static_cast<float>(layerY),
+            static_cast<float>(layerWidth),
+            static_cast<float>(layerHeight)
+        });
+
+        ++megaLayerCount;
+
+        // La siguiente capa es más estrecha y va centrada.
+        layerWidth = layerWidth * 75 / 100;
+        layerX = megaX + (megaWidth - layerWidth) / 2;
+    }
+
+    // 2. Barras pequeñas repartidas en franjas.
+    const int smallCount = GetRandomValue(6, 9);
+    const int slotWidth = screenWidth / smallCount;
+    const int margin = 6;
+
+    for (int i = 0; i < smallCount; ++i)
+    {
+        // Ancho entre el 6% y el 14% de la pantalla.
+        int width = GetRandomValue(
+            screenWidth * 6 / 100,
+            screenWidth * 14 / 100
         );
 
-        // Grosor de la isla.
-        const int height = GetRandomValue(18, 40);
+        // Nunca más ancha que su franja.
+        if (width > slotWidth - margin * 2)
+        {
+            width = slotWidth - margin * 2;
+        }
 
-        // X aleatoria sin salirse por la derecha.
-        const int x = GetRandomValue(0, screenWidth - width);
+        const int height = GetRandomValue(12, 18);
 
-        // Y aleatoria dentro de la zona de cielo.
-        const int y = GetRandomValue(minY, maxY);
+        // X aleatoria dentro de su franja.
+        const int slotStartX = i * slotWidth;
+        const int x = GetRandomValue(
+            slotStartX + margin,
+            slotStartX + slotWidth - width - margin
+        );
+
+        int y = GetRandomValue(minY, maxY);
+
+        // Si la barra cae sobre la mega, la subimos por encima.
+        const bool overMegaX =
+            (x + width > mega.x) && (x < mega.x + mega.width);
+
+        if (overMegaX)
+        {
+            y = megaY - height - 24;
+
+            // Si no cabe arriba, la ponemos debajo.
+            if (y < minY)
+            {
+                y = megaY + megaHeight + 24;
+            }
+        }
 
         islands.push_back({
             static_cast<float>(x),
@@ -494,6 +572,7 @@ bool Map::checkCollisionProjectile(Vector2 center, float radius) const
             }
         }
     }
+
 
     for (const Rectangle& island : islands)
     {
