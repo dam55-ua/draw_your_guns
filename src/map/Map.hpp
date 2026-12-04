@@ -10,10 +10,10 @@
 // Configuración del Mapa predeterminada
 struct MapConfig
 {
-    int terrainAnchorCount = 16;
+    int terrainAnchorCount = 12;
     int minHeightPercent = 20;
     int maxHeightPercent = 85;
-    int terrainBlurRadius = 12;
+    int terrainBlurRadius = 10;
     int grassHeight = 8;
     int baseWidthPercent = 6;
     int baseHeightPercent = 40;

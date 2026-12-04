@@ -35,20 +35,49 @@ TerrainProfile Map::buildTerrainProfile() const
         profile.addFlatSection(rect.x, rect.x + rect.width, config.baseHeightPercent);
     }
 
-    // Anclas aleatorias repartidas por el ancho, fuera de las bases.
+    // Anclas alternas: una alta (montaña) y otra baja (valle).
+    // Así casi todos los mapas tienen desniveles grandes.
     for (int i = 1; i < config.terrainAnchorCount - 1; ++i)
     {
-        const float x = static_cast<float>(
+        float x = static_cast<float>(
             i * screenWidth / (config.terrainAnchorCount - 1)
         );
 
-        if (!isInsideSpawnBase(x))
+        x += GetRandomValue(-30, 30);
+
+        if (isInsideSpawnBase(x))
         {
-            profile.addAnchor(
-                x,
-                GetRandomValue(config.minHeightPercent, config.maxHeightPercent)
+            continue;
+        }
+
+        int heightPercent = 0;
+
+        if (i % 3 == 0)
+        {
+            // Pico alto.
+            heightPercent = GetRandomValue(
+                config.maxHeightPercent - 20,
+                config.maxHeightPercent
             );
         }
+        else if (i % 3 == 1)
+        {
+            // Valle bajo.
+            heightPercent = GetRandomValue(
+                config.minHeightPercent,
+                config.minHeightPercent + 20
+            );
+        }
+        else
+        {
+            // Altura intermedia aleatoria.
+            heightPercent = GetRandomValue(
+                config.minHeightPercent,
+                config.maxHeightPercent
+            );
+        }
+
+        profile.addAnchor(x, heightPercent);
     }
 
     profile.sortAnchors();
