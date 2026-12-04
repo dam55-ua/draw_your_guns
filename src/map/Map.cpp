@@ -6,11 +6,17 @@
 
 namespace
 {
-    // Suma de tres ondas suaves para deformar el terreno.
+    // Suma tres ondas de distinta velocidad para deformar el terreno.
+    // Devuelve un valor aproximado entre -1 y 1.
     float TerrainWave(float x, int seed)
     {
+        // Desplaza las ondas según la semilla
         const float phase = static_cast<float>(seed) * 0.01f;
 
+        // La suma de las tres ondas:
+        //  - 0.035 con peso 0.55: subidas y bajadas grandes (montañas).
+        //  - 0.081 con peso 0.30: colinas medianas.
+        //  - 0.190 con peso 0.15: detalles finos (rugosidad).
         return
             std::sin(x * 0.035f + phase) * 0.55f +
             std::sin(x * 0.081f + phase * 2.3f) * 0.30f +
@@ -122,6 +128,50 @@ void Map::generateSpawnBases()
     spawnBases.push_back(base2);
 }
 
+// Crea islas flotantes repartidas por la zona alta del mapa.
+// Se permite que se solapen entre ellas.
+void Map::generateIslands()
+{
+    islands.clear();
+
+    // AJUSTES
+    const int minCount = 4;
+    const int maxCount = 7;
+    const int minHeightPercent = 10; // 10% desde arriba
+    const int maxHeightPercent = 38; // 38% desde arriba
+
+    const int count = GetRandomValue(minCount, maxCount);
+
+    const int minY = screenHeight * minHeightPercent / 100;
+    const int maxY = screenHeight * maxHeightPercent / 100;
+
+    for (int i = 0; i < count; ++i)
+    {
+        // Ancho entre el 5% y el 18% del ancho de pantalla.
+        const int width = GetRandomValue(
+            screenWidth * 5 / 100,
+            screenWidth * 18 / 100
+        );
+
+        // Grosor de la isla.
+        const int height = GetRandomValue(18, 40);
+
+        // X aleatoria sin salirse por la derecha.
+        const int x = GetRandomValue(0, screenWidth - width);
+
+        // Y aleatoria dentro de la zona de cielo.
+        const int y = GetRandomValue(minY, maxY);
+
+        islands.push_back({
+            static_cast<float>(x),
+            static_cast<float>(y),
+            static_cast<float>(width),
+            static_cast<float>(height)
+        });
+    }
+}
+
+
 // Genera el mapa completo:
 // 1. coloca las bases de spawn,
 // 2. calcula la altura de cada columna,
@@ -132,6 +182,7 @@ void Map::generateTerrain()
 {
     generateSpawnBases();
     generateHeightmap();
+    generateIslands();
     loadGroundImages();
     buildTerrainMask();
     updateTerrainTexture();
@@ -255,6 +306,7 @@ void Map::draw() const
     }
 
     drawWater();
+    drawIslands();
 
     for (const SpawnBase& base : spawnBases)
     {
@@ -271,6 +323,26 @@ void Map::drawWater() const
     DrawRectangle(0, waterTop, screenWidth, 2, SKYBLUE);
 }
 
+// Dibuja las islas con el mismo estilo roca + hierba del terreno.
+void Map::drawIslands() const
+{
+    for (const Rectangle& island : islands)
+    {
+        DrawRectangleRec(island, DARKBROWN);
+
+        // Franja verde en la superficie, como el terreno.
+        DrawRectangle(
+            static_cast<int>(island.x),
+            static_cast<int>(island.y),
+            static_cast<int>(island.width),
+            5,
+            GREEN
+        );
+    }
+}
+
+// Devuelve la Y del suelo que hay bajo los pies del jugador.
+// Mira el terreno y también las islas flotantes.
 int Map::getGroundYAt(float x, float feetY) const
 {
     const int pixelX = static_cast<int>(std::floor(x));
@@ -285,15 +357,35 @@ int Map::getGroundYAt(float x, float feetY) const
         static_cast<int>(std::floor(feetY)) - 1
     );
 
+    // 1. Suelo del terreno.
+    int groundY = screenHeight;
+
     for (int y = startY; y < screenHeight; ++y)
     {
         if (isSolid(pixelX, y))
         {
-            return y;
+            groundY = y;
+            break;
         }
     }
 
-    return screenHeight;
+    // 2. Si hay una isla más arriba, esa manda.
+    for (const Rectangle& island : islands)
+    {
+        if (x < island.x || x > island.x + island.width)
+        {
+            continue;
+        }
+
+        const int islandTop = static_cast<int>(island.y);
+
+        if (islandTop >= startY && islandTop < groundY)
+        {
+            groundY = islandTop;
+        }
+    }
+
+    return groundY;
 }
 
 int Map::getWaterTopY() const
@@ -341,6 +433,14 @@ bool Map::checkCollision(Rectangle entity) const
             {
                 return true;
             }
+        }
+    }
+
+    for (const Rectangle& island : islands)
+    {
+        if (CheckCollisionRecs(entity, island))
+        {
+            return true;
         }
     }
 
@@ -392,6 +492,14 @@ bool Map::checkCollisionProjectile(Vector2 center, float radius) const
             {
                 return true;
             }
+        }
+    }
+
+    for (const Rectangle& island : islands)
+    {
+        if (CheckCollisionCircleRec(center, radius, island))
+        {
+            return true;
         }
     }
 

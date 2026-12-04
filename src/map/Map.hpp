@@ -33,6 +33,8 @@ private:
 
     std::vector<SpawnBase> spawnBases;
 
+     std::vector<Rectangle> islands;
+
     // Altura de la superficie del terreno para cada columna de píxeles.
     std::vector<int> baseSurface;
 
@@ -64,6 +66,9 @@ private:
 
     // Generación y actualización de la textura
     void updateTerrainTexture();
+
+    void generateIslands();
+    void drawIslands() const; 
 
     void drawWater() const;
 
