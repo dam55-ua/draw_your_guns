@@ -16,13 +16,16 @@ namespace GameConfig
     // Jugador
     const float PLAYER_WIDTH = 22.0f;
     const float PLAYER_HEIGHT = 32.0f;
-    const float PLAYER_MAX_HP = 100.0f;
+    const float PLAYER_MAX_HP = 1.0f;
     const float SCREEN_MARGIN = 10.0f;
     const float MAX_STEP_HEIGHT = 12.0f;
     const int MAX_PLAYERS_PER_TEAM = 4;
     // Escenario
     const float GROUND_HEIGHT = 48.0f;
-    
+
+    //Duración Muerte de jugador
+    const float DEATH_MESSAGE_DURATION = 2.0f;
+    const float DEATH_EXPLOSION_WAIT = 0.7f;
 
     // Apuntado y trayectoria
     const float MAX_POWER = 700.0f;

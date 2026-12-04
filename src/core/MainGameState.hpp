@@ -9,6 +9,7 @@
 #include <RoundTracker.hpp>
 #include <MapEvent.hpp>
 #include "map/Map.hpp"
+#include <DeathSequence.hpp>
 
 class MainGameState : public GameState
 {
@@ -39,9 +40,13 @@ class MainGameState : public GameState
         bool HasWallAhead(const Player& player, float direction, float deltaTime) const;
         void RenderHud() const;
 
+        void ProcessDeathEvent(DeathEvent event);
+
         std::vector<Player> players;
         Projectile projectile;
         Explosion explosion;
+        std::vector<Explosion> deathExplosions;
+        DeathSequence deathSequence;
         int currentPlayerIndex;
         RoundTracker rounds;
         MapEventConfig eventConfig;
@@ -54,5 +59,4 @@ class MainGameState : public GameState
 
         bool abandonRequested = false;
         bool restartRequested = false;
-
 };
