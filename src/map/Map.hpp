@@ -4,25 +4,23 @@
 #include <vector>
 #include <cstdint>
 
-#include "Segment.hpp"
 #include "SpawnBase.hpp"
 #include "TerrainProfile.hpp"
 
 // Configuración del Mapa predeterminada
 struct MapConfig
 {
-    int terrainSegmentCount = 160;
-    int terrainAnchorCount = 20;
-    int minHeightPercent = 25;
-    int maxHeightPercent = 80;
-    int columnEdgeVariationPercent = 25;
+    int terrainAnchorCount = 16;
+    int minHeightPercent = 20;
+    int maxHeightPercent = 85;
+    int terrainBlurRadius = 12;
     int grassHeight = 8;
     int baseWidthPercent = 6;
     int baseHeightPercent = 40;
     int waterHeightPercent = 2;
 
-    // Profundidad visual de la capa de hierba/tierra superior.
-    int groundTopDepth = 30;
+    // Profundidad visual de la capa de hierba.
+    int groundGrassDepth = 16;
 };
 
 class Map
@@ -32,16 +30,12 @@ private:
     int screenHeight;
     MapConfig config;
 
-    std::vector<Segment> segments;
     std::vector<SpawnBase> spawnBases;
 
-    std::vector<int> buildColumnEdges() const;
+    // Altura de la superficie del terreno para cada columna de píxeles.
+    std::vector<int> baseSurface;
+
     TerrainProfile buildTerrainProfile() const;
-    Segment makeSegment(
-        int leftX,
-        int rightX,
-        const TerrainProfile& profile
-    ) const;
     bool isInsideSpawnBase(float x) const;
 
     // 1 = terreno sólido, 0 = espacio vacío
@@ -52,7 +46,7 @@ private:
     Texture2D terrainTexture = {};
 
     // Imágenes de los assets de suelo
-    Image groundTopImage = {};
+    Image groundGrassImage = {};
     Image groundFillImage = {};
 
     // Acceso al terreno por píxeles
@@ -69,12 +63,6 @@ private:
 
     // Generación y actualización de la textura
     void updateTerrainTexture();
-    void updateTerrainTextureRegion(
-        int minX,
-        int minY,
-        int maxX,
-        int maxY
-    );
 
     void drawWater() const;
 
@@ -90,7 +78,7 @@ public:
 
     // Generación
     void generateTerrain();
-    void generateSegments();
+    void generateHeightmap();
 
     // Actualización y Eventos
     void update(int currentRound);
@@ -104,7 +92,6 @@ public:
     bool checkCollisionProjectile(Vector2 center, float radius) const;
 
     // Getters por referencia constante
-    const std::vector<Segment>& getSegments() const;
     const std::vector<SpawnBase>& getSpawnBases() const;
 
     void unloadTerrain();
