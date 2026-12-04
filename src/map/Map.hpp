@@ -23,6 +23,9 @@ struct MapConfig
     int waterHeightPercent = 2;
 
     int groundGrassDepth = 16;
+
+    // Grosor de la hierba en las islas.
+    int islandGrassDepth = 6;
 };
 class Map
 {
@@ -33,10 +36,18 @@ private:
 
     std::vector<SpawnBase> spawnBases;
 
-    //Islas flotantes en el cielo
-     std::vector<Rectangle> islands;
+    // Islas flotantes en el cielo.
+    std::vector<Rectangle> islands;
+
     // Cuántas de esas islas son capas de la mega isla.
     int megaLayerCount = 0;
+
+    // 1 = isla sólida, 0 = aire. Se destruye con las explosiones.
+    std::vector<std::uint8_t> islandMask;
+
+    // Textura generada de las islas flotantes.
+    Image islandImage = {};
+    Texture2D islandTexture = {};
 
     // Altura de la superficie del terreno para cada columna de píxeles.
     std::vector<int> baseSurface;
@@ -59,19 +70,27 @@ private:
     bool isSolid(int x, int y) const;
     void buildTerrainMask();
 
+    // Acceso a las islas por píxeles
+    bool isIslandSolid(int x, int y) const;
+    void buildIslandMask();
+
     // Carga y descarga de las imágenes de suelo
     void loadGroundImages();
     void unloadGroundImages();
 
     // Muestreo del terreno con los assets
     int findSurfaceY(int x, int maxY) const;
-    Color sampleGroundColor(int x, int y, int surfaceY) const;
+
+    // Muestreo de los assets, compartido por terreno e islas.
+    Color sampleGrassColor(int x, int depth, int grassDepth) const;
+    Color sampleFillColor(int x, int y) const;
 
     // Generación y actualización de la textura
     void updateTerrainTexture();
 
     void generateIslands();
-    void drawIslands() const; 
+    void drawIslands() const;
+    void updateIslandTexture();
 
     void drawWater() const;
 
@@ -89,8 +108,7 @@ public:
     void generateTerrain();
     void generateHeightmap();
 
-    // Actualización y Eventos
-    void update(int currentRound);
+    // Dibujo
     void draw() const;
 
     // Métodos de Física y Colisión para Jugadores y Proyectiles
