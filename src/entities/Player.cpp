@@ -79,6 +79,7 @@ Player::Player(Team team, Vector2 feetPosition)
       turnMoveBudget(0.0f),
       hp(GameConfig::PLAYER_MAX_HP),
       grounded(true),
+      facingLeft(team == Team::Right),
       animation(Animation::Idle),
       animationTime(0.0f),
       movedThisFrame(false)
@@ -111,7 +112,11 @@ void Player::Move(float direction, float dt, float minX, float maxX)
     if (newX > maxX) newX = maxX;
 
     turnMoveBudget -= std::fabs(newX - position.x);
-    if (newX != position.x) movedThisFrame = true;
+    if (newX != position.x)
+    {
+        movedThisFrame = true;
+        facingLeft = (direction < 0.0f);
+    }
     position.x = newX;
 }
 
@@ -182,23 +187,16 @@ int Player::GetAnimationFrame() const
     }
 }
 
-bool Player::IsValidAim(Vector2 mousePosition) const
-{
-    const Vector2 shoulder = GetShoulder();
-    const bool inFront = (team == Team::Left) ? (mousePosition.x >= shoulder.x)
-                                              : (mousePosition.x <= shoulder.x);
-    const bool above = mousePosition.y <= shoulder.y;
-    return inFront && above;
-}
-
 void Player::UpdateAim(Vector2 mousePosition)
 {
-    if (!IsAlive() || !IsValidAim(mousePosition))
+    if (!IsAlive())
     {
-        aimPower = 0.0f;
-        aimAngleDeg = 0.0f;
+        ClearAim();
         return;
     }
+
+    // Se puede apuntar en cualquier dirección. Andando mira hacia donde anda; parado, hacia el ratón.
+    if (!movedThisFrame) facingLeft = (mousePosition.x < position.x);
 
     const Vector2 shoulder = GetShoulder();
     const Vector2 toMouse = { mousePosition.x - shoulder.x, mousePosition.y - shoulder.y };
@@ -254,15 +252,15 @@ bool Player::HasWallAhead(float direction, float deltaTime, const Map& map) cons
 
 Vector2 Player::GetShoulder() const
 {
-    const float shoulderX = (team == Team::Right) ? FRAME_SIZE.x - SHOULDER_IN_FRAME.x
-                                                  : SHOULDER_IN_FRAME.x;
+    const float shoulderX = facingLeft ? FRAME_SIZE.x - SHOULDER_IN_FRAME.x
+                                       : SHOULDER_IN_FRAME.x;
     return { position.x - FEET_IN_FRAME.x + shoulderX,
              position.y - FEET_IN_FRAME.y + SHOULDER_IN_FRAME.y };
 }
 
 float Player::GetAimScreenAngle() const
 {
-    if (!IsAiming()) return (team == Team::Right) ? 180.0f : 0.0f;
+    if (!IsAiming()) return facingLeft ? 180.0f : 0.0f;
     const Vector2 shoulder = GetShoulder();
     return std::atan2(aimPoint.y - shoulder.y, aimPoint.x - shoulder.x) * RAD2DEG;
 }
@@ -278,7 +276,7 @@ Vector2 Player::GetMuzzle() const
 {
     const float scale = WEAPON_WIDTH / 768.0f;
     // Mirando a la izquierda el arma va volteada en vertical: se invierte la Y local.
-    const float flipY = (team == Team::Right) ? -1.0f : 1.0f;
+    const float flipY = facingLeft ? -1.0f : 1.0f;
     const Vector2 local = { (WEAPON_MUZZLE_PX.x - WEAPON_GRIP_PX.x) * scale,
                             (WEAPON_MUZZLE_PX.y - WEAPON_GRIP_PX.y) * scale * flipY };
     const Vector2 hand = GetHand();
@@ -303,7 +301,8 @@ void Player::ApplyDamage(float amount)
 
 void Player::RenderBody() const
 {
-    const bool aimPose = IsAiming() && grounded;
+    // Andando se ve la animación de andar aunque apunte; el disparo sale igual del arma.
+    const bool aimPose = IsAiming() && grounded && animation != Animation::Walk;
     const AnimationSheet& sheet = aimPose                        ? AIM_SHEET
                                 : (animation == Animation::Walk) ? WALK_SHEET
                                 : (animation == Animation::Jump) ? JUMP_SHEET
@@ -315,7 +314,6 @@ void Player::RenderBody() const
 
     const float frameW = FRAME_SIZE.x * SPRITE_SCALE;
     const float frameH = FRAME_SIZE.y * SPRITE_SCALE;
-    const bool facingLeft = (team == Team::Right);
 
     // Ancho negativo en el origen = sprite volteado en horizontal.
     const int frame = aimPose ? 0 : GetAnimationFrame();
@@ -345,7 +343,6 @@ void Player::RenderArmAndWeapon() const
 {
     ResourceManager& resources = ResourceManager::Get();
     const float angle = GetAimScreenAngle();
-    const bool facingLeft = (team == Team::Right);
     const Color teamColor = (team == Team::Left) ? BLUE : RED;
 
     // Mirando a la izquierda se voltea en vertical para que no quede boca abajo al girar.
@@ -391,7 +388,7 @@ void Player::Render() const
 
 void Player::RenderAim() const
 {
-    if (!IsAiming()) return;
+    if (!CanShoot()) return;
 
     const Vector2 muzzle = GetMuzzle();
     const Color color = (team == Team::Left) ? BLUE : RED;
@@ -405,7 +402,7 @@ void Player::RenderAim() const
 
 void Player::RenderTrajectory(float groundY) const
 {
-    if (!IsAiming()) return;
+    if (!CanShoot()) return;
 
     const ShotData shot = BuildShot();
     Vector2 positionStep = shot.origin;

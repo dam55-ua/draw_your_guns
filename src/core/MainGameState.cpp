@@ -61,30 +61,10 @@ void MainGameState::init()
 
 void MainGameState::ClampPlayerBounds(Player& player, float& minX, float& maxX) const
 {
+    // Solo se limita a los bordes de la pantalla: los jugadores pueden acercarse al enemigo.
+    (void)player;
     minX = GameConfig::SCREEN_MARGIN + GameConfig::PLAYER_WIDTH * 0.5f;
     maxX = static_cast<float>(GetScreenWidth()) - GameConfig::SCREEN_MARGIN - GameConfig::PLAYER_WIDTH * 0.5f;
-
-    // Ningun jugador puede cruzar la zona de separacion minima con su enemigo.
-    const float minSeparation = static_cast<float>(GetScreenWidth()) * GameConfig::MIN_SEPARATION_RATIO;
-    for (const Player& other : players)
-    {
-        if (&other == &player) continue;
-        if (other.GetTeam() == player.GetTeam()) continue;   // la separacion minima solo aplica contra el equipo enemigo
-
-        if (player.GetTeam() == Player::Team::Left)
-        {
-            const float enemyMinX = other.GetPosition().x - minSeparation;
-            if (enemyMinX < maxX) maxX = enemyMinX;
-        }
-        else
-        {
-            const float enemyMaxX = other.GetPosition().x + minSeparation;
-            if (enemyMaxX > minX) minX = enemyMaxX;
-        }
-    }
-
-    if (minX > maxX) minX = maxX;
-	
 }
 
 void MainGameState::handleInput()
@@ -101,7 +81,7 @@ void MainGameState::handleInput()
 
     if (IsKeyPressed(KEY_W) || IsKeyPressed(KEY_UP)) current.Jump();
 
-    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && current.IsAiming())
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && current.CanShoot())
     {
         pendingShot = current.BuildShot();
         projectile.Launch(*pendingShot);
