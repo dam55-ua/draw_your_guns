@@ -29,6 +29,8 @@ void MainGameState::init()
 
     resources.GetTexture( "assets/sprites/weapons/bazoca.png" );
 
+    resources.GetTexture( "assets/sprites/structures/lapida.png" );
+
     // Generamos el mapa
     map.generateTerrain();
 
@@ -48,6 +50,7 @@ void MainGameState::init()
         players.emplace_back(Player::Team::Right, Vector2{ b1.x + b1.width * t, b1.y });
     }
 
+    gravestones.clear();
 
     projectile = Projectile();
     explosion = Explosion();
@@ -69,6 +72,7 @@ void MainGameState::ClampPlayerBounds(Player& player, float& minX, float& maxX) 
     for (const Player& other : players)
     {
         if (&other == &player) continue;
+        if (!other.IsAlive()) continue;
         if (other.GetTeam() == player.GetTeam()) continue;   // la separacion minima solo aplica contra el equipo enemigo
 
         if (player.GetTeam() == Player::Team::Left)
@@ -97,6 +101,7 @@ void MainGameState::handleInput()
     if (projectile.IsActive() || events.IsActive()) return;
 
     Player& current = players[currentPlayerIndex];
+    if (!current.IsAlive()) return;
 
     if (IsKeyPressed(KEY_W) || IsKeyPressed(KEY_UP)) current.Jump();
 
@@ -131,7 +136,12 @@ void MainGameState::update(float deltaTime)
         return;
     }
 
-    if (events.IsActive()) { events.Update(*this, deltaTime); return; }
+    if (events.IsActive())
+    {
+        events.Update(*this, deltaTime);
+        UpdateGravestones(deltaTime);
+        return;
+    }
 
     Player& current = players[currentPlayerIndex];
 
@@ -158,9 +168,8 @@ void MainGameState::update(float deltaTime)
 
     for (Player& player : players)
     {
-        Vector2 position = player.GetPosition();
-
-        float groundY = static_cast<float>(
+        const Vector2 position = player.GetPosition();
+        const float groundY = static_cast<float>(
             map.getGroundYAt(position.x, position.y)
         );
 
@@ -194,14 +203,8 @@ void MainGameState::update(float deltaTime)
 
     if (projectile.IsActive())
     {
-        Vector2 positionNow = projectile.GetPosition();
-        Vector2 previous = projectile.GetPreviousPosition();
+        const Vector2 positionNow = projectile.GetPosition();
         const float radius = projectile.GetRadius();
-        const float groundY = GetGroundY();
-
-        // Interpolacion del punto de impacto contra el suelo (portada de feat/proyectile)
-        const float previousBottom = previous.y + radius;
-        const float currentBottom = positionNow.y + radius;
 
         if (map.checkCollisionProjectile(positionNow, radius))
         {
@@ -245,16 +248,26 @@ void MainGameState::update(float deltaTime)
         }
     }
 
+    UpdateGravestones(deltaTime);
 }
 
 bool MainGameState::CheckPlayerImpact(Vector2 impactPosition) const
 {
     const float radius = projectile.GetRadius();
 
+    for (const Gravestone& gravestone : gravestones)
+    {
+        if (CheckCollisionCircleRec(impactPosition, radius, gravestone.GetBounds()))
+        {
+            return true;
+        }
+    }
+
     for (int i = 0; i < static_cast<int>(players.size()); ++i)
     {
         // El proyectil no impacta contra el jugador que lo ha disparado.
         if (i == currentPlayerIndex) continue;
+        if (!players[i].IsAlive()) continue;
 
         if (CheckCollisionCircleRec(impactPosition, radius, players[i].GetBounds()))
         {
@@ -265,16 +278,45 @@ bool MainGameState::CheckPlayerImpact(Vector2 impactPosition) const
     return false;
 }
 
+void MainGameState::UpdateGravestones(float deltaTime)
+{
+    for (Gravestone& gravestone : gravestones)
+    {
+        const Vector2 position = gravestone.GetPosition();
+        const float groundY = static_cast<float>(
+            map.getGroundYAt(position.x, position.y)
+        );
+
+        gravestone.Update(deltaTime, groundY);
+    }
+
+    const float waterTop = static_cast<float>(map.getWaterTopY());
+    for (int i = static_cast<int>(gravestones.size()) - 1; i >= 0; --i)
+    {
+        if (gravestones[i].GetPosition().y >= waterTop)
+        {
+            gravestones.erase(gravestones.begin() + i);
+        }
+    }
+}
+
 void MainGameState::ProcessDeathEvent(DeathEvent event)
 {
+    // La lapida aparece con la explosion de muerte.
+    gravestones.emplace_back(Vector2{
+        event.position.x,
+        event.position.y + GameConfig::PLAYER_HEIGHT * 0.5f
+    });
+
     Explosion deathExplosion;
     deathExplosion.Activate(event.position);
     deathExplosions.push_back(deathExplosion);
 
     map.destroyTerrainAt(event.position, deathExplosion.GetRadius());
 
-    for (Player& player : players)
+    for (int i = 0; i < static_cast<int>(players.size()); ++i)
     {
+        Player& player = players[i];
         if (player.GetHp() <= 0.0f) continue;
 
         const Rectangle bounds = player.GetBounds();
@@ -294,7 +336,7 @@ void MainGameState::ProcessDeathEvent(DeathEvent event)
 
             if (player.GetHp() <= 0.0f)
             {
-                deathSequence.Add({ player.GetTeam(), center });
+                deathSequence.Add({ player.GetTeam(), center, i });
             }
         }
     }
@@ -310,8 +352,9 @@ void MainGameState::ResolveImpact(Vector2 impactPosition)
 
     std::vector<DeathEvent> deaths;
 
-    for (Player& player : players)
+    for (int i = 0; i < static_cast<int>(players.size()); ++i)
     {
+        Player& player = players[i];
         if (player.GetHp() <= 0.0f) continue;
 
         const Rectangle bounds = player.GetBounds();
@@ -331,7 +374,7 @@ void MainGameState::ResolveImpact(Vector2 impactPosition)
 
             if (player.GetHp() <= 0.0f)
             {
-                deaths.push_back({ player.GetTeam(), center });
+                deaths.push_back({ player.GetTeam(), center, i });
             }
         }
     }
@@ -451,12 +494,19 @@ void MainGameState::render()
         ClearBackground(SKYBLUE);
    		map.draw();
 
-        for (const Player& player : players)
+        for (const Gravestone& gravestone : gravestones)
         {
-            player.Render();
+            gravestone.Render();
         }
 
-        if (!projectile.IsActive() && !deathSequence.IsActive() && !events.IsActive())
+        for (int i = 0; i < static_cast<int>(players.size()); ++i)
+        {
+            if (deathSequence.HasExploded(i)) continue;
+            players[i].Render();
+        }
+
+        if (!projectile.IsActive() && !deathSequence.IsActive() && !events.IsActive() &&
+            players[currentPlayerIndex].IsAlive())
         {
             const Player& current = players[currentPlayerIndex];
             current.RenderAim();

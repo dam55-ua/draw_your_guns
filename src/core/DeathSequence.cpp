@@ -3,15 +3,17 @@
 
 void DeathSequence::Start(const std::vector<DeathEvent>& newEvents)
 {
-    Reset();
+    if (newEvents.empty()) return;
 
-    events = newEvents;
-    active = !events.empty();
-
-    if (active)
+    if (!active)
     {
+        currentIndex = events.size();
+        waitingForExplosion = false;
         timer = GameConfig::DEATH_MESSAGE_DURATION;
+        active = true;
     }
+
+    events.insert(events.end(), newEvents.begin(), newEvents.end());
 }
 
 void DeathSequence::Add(const DeathEvent& event)
@@ -40,7 +42,9 @@ bool DeathSequence::Update(float deltaTime)
 
     if (currentIndex >= events.size())
     {
-        Reset();
+        active = false;
+        waitingForExplosion = false;
+        timer = 0.0f;
         return false;
     }
 
@@ -52,6 +56,24 @@ bool DeathSequence::Update(float deltaTime)
 bool DeathSequence::IsActive() const
 {
     return active;
+}
+
+bool DeathSequence::HasExploded(int playerIndex) const
+{
+    if (playerIndex < 0) return false;
+
+    for (size_t i = 0; i < currentIndex && i < events.size(); ++i)
+    {
+        if (events[i].playerIndex == playerIndex) return true;
+    }
+
+    if (waitingForExplosion && currentIndex < events.size() &&
+        events[currentIndex].playerIndex == playerIndex)
+    {
+        return true;
+    }
+
+    return false;
 }
 
 const DeathEvent& DeathSequence::Current() const
