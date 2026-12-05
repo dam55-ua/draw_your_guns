@@ -1,6 +1,7 @@
 #pragma once
 #include <GameState.hpp>
 #include <Player.hpp>
+#include <MapEvent.hpp>
 
 class GameOverState : public GameState
 {
@@ -13,7 +14,7 @@ class GameOverState : public GameState
             Draw
         };
 
-        explicit GameOverState(Result result);
+        explicit GameOverState(Result result, MapEventConfig config = {});
         ~GameOverState() = default;
 
         void init() override;
@@ -26,5 +27,6 @@ class GameOverState : public GameState
 
     private:
         Result result;
+        MapEventConfig config;
         float elapsed;
 };

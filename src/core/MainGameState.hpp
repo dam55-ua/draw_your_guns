@@ -3,15 +3,19 @@
 #include <Player.hpp>
 #include <Projectile.hpp>
 #include <Explosion.hpp>
+#include <Gravestone.hpp>
 #include <vector>
 #include <optional>
 #include <array>
+#include <RoundTracker.hpp>
+#include <MapEvent.hpp>
 #include "map/Map.hpp"
+#include <DeathSequence.hpp>
 
 class MainGameState : public GameState
 {
     public:
-        MainGameState();
+        explicit MainGameState(MapEventConfig config = {});
         ~MainGameState() = default;
 
         void init() override;
@@ -31,16 +35,25 @@ class MainGameState : public GameState
         float GetGroundY() const;
         void NextTurn();
         void ResolveImpact(Vector2 impactPosition);
-        void CheckGameOver();
+        bool CheckGameOver();
         bool CheckPlayerImpact(Vector2 impactPosition) const;
+        void UpdateGravestones(float deltaTime);
         void ClampPlayerBounds(Player& player, float& minX, float& maxX) const;
         bool HasWallAhead(const Player& player, float direction, float deltaTime) const;
         void RenderHud() const;
 
+        void ProcessDeathEvent(DeathEvent event);
+
         std::vector<Player> players;
+        std::vector<Gravestone> gravestones;
         Projectile projectile;
         Explosion explosion;
+        std::vector<Explosion> deathExplosions;
+        DeathSequence deathSequence;
         int currentPlayerIndex;
+        RoundTracker rounds;
+        MapEventConfig eventConfig;
+        MapEventManager events;
         std::optional<ShotData> pendingShot;
         // Cada tramo ocupa todo el espacio desde su superficie hasta el fondo de la ventana.
         Map map;  
@@ -49,5 +62,4 @@ class MainGameState : public GameState
 
         bool abandonRequested = false;
         bool restartRequested = false;
-
 };

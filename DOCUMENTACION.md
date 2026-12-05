@@ -81,3 +81,66 @@ Para evitar partidas estancadas y aportar dinamismo, el escenario evoluciona seg
 
 * **Raylib:** Utilizada para la gestión de gráficos, físicas básicas y entrada de usuario.
 * **[Otras librerías]:** Para la entrega de este `Hito 1` no se han añadido otras librerias.
+
+---
+
+## 5. Compilación
+
+El proyecto se puede compilar con **CMake** (Linux y Windows) o con el **Makefile** (solo Linux). Con CMake no hace falta instalar raylib: si no está en el sistema, se descarga y compila automáticamente (versión 5.5). Los detalles están en `memoria_entregable_3.md`.
+
+### 5.1. Linux
+
+CMake se encarga de raylib, pero no de los paquetes del sistema. Antes de compilar hay que instalar las herramientas y las cabeceras de X11/OpenGL que necesita raylib para compilarse (Ubuntu/Debian):
+
+```bash
+sudo apt install cmake g++ git libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl1-mesa-dev
+```
+
+```bash
+cmake -S . -B build
+cmake --build build -j
+./build/draw_your_guns
+```
+
+### 5.2. Windows con Visual Studio 2022
+
+Desde la *Developer PowerShell for VS 2022* (o abriendo la carpeta del proyecto en Visual Studio, que detecta el `CMakeLists.txt`):
+
+```powershell
+cmake -S . -B build
+cmake --build build --config Release
+.\build\Release\draw_your_guns.exe
+```
+
+### 5.3. Windows con MinGW (MSYS2)
+
+```powershell
+cmake -S . -B build -G Ninja
+cmake --build build
+.\build\draw_your_guns.exe
+```
+
+> Con `-G "MinGW Makefiles"` la compilación falla si la ruta del repositorio tiene acentos u otros caracteres no ASCII (p. ej. `Prácticas`). Ninja no tiene ese problema.
+
+### 5.4. Instalación y empaquetado
+
+* `cmake --install build` instala el juego con la misma estructura que `make install`. El prefijo se indica **al configurar**: `cmake -S . -B build -DCMAKE_INSTALL_PREFIX=/ruta`.
+* `make dist` sigue generando el paquete Flatpak (que ahora compila el juego con CMake).
+* `make` y `make install` siguen funcionando en Linux. Ojo: `make clean` borra la carpeta `build/`, también la de CMake.
+
+### 5.5. Tests
+
+Los tests de `tests/` se compilan junto al juego con CMake y se ejecutan con **CTest**. Ahora mismo hay uno, `round_events_test`, que prueba `RoundTracker` y `MapEventManager`. No necesita raylib ni abre ventana.
+
+Después de compilar (sección 5.1, 5.2 o 5.3):
+
+```bash
+ctest --test-dir build -C Release --output-on-failure
+```
+
+* `-C Release` solo lo necesita Visual Studio, que puede tener varias configuraciones en la misma carpeta (`Release`, `Debug`...). En Linux y con Ninja no afecta.
+* `--output-on-failure` muestra la salida del test (el `assert` que ha fallado) solo si falla.
+* Los tests usan `assert`, que normalmente se desactiva en Release (`NDEBUG`). El `CMakeLists.txt` lo vuelve a activar solo para los tests, así que comprueban de verdad en cualquier configuración.
+* Para no compilar los tests: `cmake -S . -B build -DBUILD_TESTING=OFF`. El Flatpak lo hace así, porque los tests no van en el paquete.
+* La CI (`.github/workflows/build.yml`) ejecuta `ctest` en Linux y en Windows en cada PR a `main` o `develop`. Si un test falla, la CI falla.
+* El Makefile no compila los tests.
