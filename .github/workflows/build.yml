@@ -1,8 +1,8 @@
 name: Compilación con CMake (Linux y Windows)
 
-# Comprueba que el proyecto CMake configura, compila e instala tanto en Linux
-# como en Windows. No ejecuta el juego (los runners no tienen pantalla): solo
-# garantiza que compila en ambos sistemas. Se ejecuta:
+# Comprueba que el proyecto CMake configura, compila, pasa los tests (ctest) e
+# instala tanto en Linux como en Windows. No ejecuta el juego (los runners no
+# tienen pantalla); los tests sí, porque no abren ventana. Se ejecuta:
 #   - En cada PR a main o develop (compila el resultado de fusionar el PR).
 #   - Al fusionar en main o develop (el merge cuenta como push), para comprobar
 #     la rama tras juntarse varios PR.
@@ -55,6 +55,12 @@ jobs:
 
       - name: Compilar
         run: cmake --build build --config Release --parallel
+
+      # Ejecuta los tests de tests/ registrados en CTest. Si alguno falla,
+      # ctest devuelve un código distinto de 0 y la CI falla. -C Release lo
+      # necesita Visual Studio (multiconfiguración); en Linux no afecta.
+      - name: Tests
+        run: ctest --test-dir build -C Release --output-on-failure
 
       - name: Instalar (comprueba las reglas install)
         run: cmake --install build --config Release --prefix install
