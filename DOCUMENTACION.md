@@ -127,3 +127,20 @@ cmake --build build
 * `cmake --install build` instala el juego con la misma estructura que `make install`. El prefijo se indica **al configurar**: `cmake -S . -B build -DCMAKE_INSTALL_PREFIX=/ruta`.
 * `make dist` sigue generando el paquete Flatpak (que ahora compila el juego con CMake).
 * `make` y `make install` siguen funcionando en Linux. Ojo: `make clean` borra la carpeta `build/`, también la de CMake.
+
+### 5.5. Tests
+
+Los tests de `tests/` se compilan junto al juego con CMake y se ejecutan con **CTest**. Ahora mismo hay uno, `round_events_test`, que prueba `RoundTracker` y `MapEventManager`. No necesita raylib ni abre ventana.
+
+Después de compilar (sección 5.1, 5.2 o 5.3):
+
+```bash
+ctest --test-dir build -C Release --output-on-failure
+```
+
+* `-C Release` solo lo necesita Visual Studio, que puede tener varias configuraciones en la misma carpeta (`Release`, `Debug`...). En Linux y con Ninja no afecta.
+* `--output-on-failure` muestra la salida del test (el `assert` que ha fallado) solo si falla.
+* Los tests usan `assert`, que normalmente se desactiva en Release (`NDEBUG`). El `CMakeLists.txt` lo vuelve a activar solo para los tests, así que comprueban de verdad en cualquier configuración.
+* Para no compilar los tests: `cmake -S . -B build -DBUILD_TESTING=OFF`. El Flatpak lo hace así, porque los tests no van en el paquete.
+* La CI (`.github/workflows/build.yml`) ejecuta `ctest` en Linux y en Windows en cada PR a `main` o `develop`. Si un test falla, la CI falla.
+* El Makefile no compila los tests.
