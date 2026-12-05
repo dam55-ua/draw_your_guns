@@ -45,6 +45,7 @@ modules:
     # queda como /app/share/draw_your_guns/ (igual que antes con el Makefile).
     config-opts:
       - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_TESTING=OFF   # los tests no van en el paquete (ya los pasa la CI)
     sources:
       - type: dir
         path: ..
