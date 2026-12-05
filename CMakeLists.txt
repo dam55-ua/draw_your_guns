@@ -102,6 +102,8 @@ dyg_set_warnings(libCore)
 set(GAME_SOURCES
     src/main.cpp
     src/core/GameTypes.hpp
+    src/core/DeathSequence.cpp
+    src/core/DeathSequence.hpp
     src/core/EventSelectionState.cpp
     src/core/EventSelectionState.hpp
     src/core/GameOverState.cpp
