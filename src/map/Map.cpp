@@ -1,9 +1,52 @@
 #include "Map.hpp"
+#include <ResourceManager.hpp>
 #include <algorithm>
 #include <cmath>
-#include <cstring>
+#include <vector>
 
-Map::Map(int screenWidth, int screenHeight, MapConfig config){
+namespace
+{
+    // Suma tres ondas de distinta velocidad para deformar el terreno.
+    // Devuelve un valor aproximado entre -1 y 1.
+    float TerrainWave(float x, int seed)
+    {
+        // Desplaza las ondas según la semilla
+        const float phase = static_cast<float>(seed) * 0.01f;
+
+        // La suma de las tres ondas:
+        //  - 0.035 con peso 0.55: subidas y bajadas grandes (montañas).
+        //  - 0.081 con peso 0.30: colinas medianas.
+        //  - 0.190 con peso 0.15: detalles finos (rugosidad).
+        return
+            std::sin(x * 0.035f + phase) * 0.55f +
+            std::sin(x * 0.081f + phase * 2.3f) * 0.30f +
+            std::sin(x * 0.190f + phase * 4.1f) * 0.15f;
+    }
+
+    // Comprueba si una máscara tiene un píxel sólido en (x, y).
+    bool IsMaskSolid(
+        const std::vector<std::uint8_t>& mask,
+        int width,
+        int height,
+        int x,
+        int y)
+    {
+        if (x < 0 || x >= width || y < 0 || y >= height)
+        {
+            return false;
+        }
+
+        if (mask.empty())
+        {
+            return false;
+        }
+
+        return mask[y * width + x] != 0;
+    }
+}
+
+Map::Map(int screenWidth, int screenHeight, MapConfig config)
+{
     this->screenWidth = screenWidth;
     this->screenHeight = screenHeight;
     this->config = config;
@@ -20,70 +63,66 @@ bool Map::isInsideSpawnBase(float x) const
     return false;
 }
 
-std::vector<int> Map::buildColumnEdges() const
-{
-    std::vector<int> columnEdges(config.terrainSegmentCount + 1);
-
-    for (int i = 0; i <= config.terrainSegmentCount; ++i)
-    {
-        columnEdges[i] = i * screenWidth / config.terrainSegmentCount;
-    }
-
-    return columnEdges;
-}
-
+// Crea el perfil del terreno: zonas planas en los spawns y
+// alturas aleatorias entre ellas.
 TerrainProfile Map::buildTerrainProfile() const
 {
     TerrainProfile profile;
 
-    //SpawnBases
+    // Bases de spawn
     for (const SpawnBase& base : spawnBases)
     {
         const Rectangle rect = base.getBase();
         profile.addFlatSection(rect.x, rect.x + rect.width, config.baseHeightPercent);
     }
 
-    // Anclas aleatorias repartidas por el ancho, fuera de las bases.
+    // Anclas alternas: una alta (montaña) y otra baja (valle).
+    // Así casi todos los mapas tienen desniveles grandes.
     for (int i = 1; i < config.terrainAnchorCount - 1; ++i)
     {
-        const float x = static_cast<float>(i * screenWidth / (config.terrainAnchorCount - 1));
-        if (!isInsideSpawnBase(x))
+        float x = static_cast<float>(
+            i * screenWidth / (config.terrainAnchorCount - 1)
+        );
+
+        x += GetRandomValue(-30, 30);
+
+        if (isInsideSpawnBase(x))
         {
-            profile.addAnchor(x, GetRandomValue(config.minHeightPercent, config.maxHeightPercent));
+            continue;
         }
+
+        int heightPercent = 0;
+
+        if (i % 3 == 0)
+        {
+            // Pico alto.
+            heightPercent = GetRandomValue(
+                config.maxHeightPercent - 20,
+                config.maxHeightPercent
+            );
+        }
+        else if (i % 3 == 1)
+        {
+            // Valle bajo.
+            heightPercent = GetRandomValue(
+                config.minHeightPercent,
+                config.minHeightPercent + 20
+            );
+        }
+        else
+        {
+            // Altura intermedia aleatoria.
+            heightPercent = GetRandomValue(
+                config.minHeightPercent,
+                config.maxHeightPercent
+            );
+        }
+
+        profile.addAnchor(x, heightPercent);
     }
 
     profile.sortAnchors();
     return profile;
-}
-
-
-Segment Map::makeSegment(int leftX, int rightX, const TerrainProfile& profile) const
-{
-    const float sampleX = (leftX + rightX) * 0.5f;   // centro de la columna
-
-    // Altura en el centro, interpolada entre las anclas vecinas.
-    int heightPercent = profile.samplePercent(sampleX);
-
-    // Ruido pequeño, pero solo fuera de las plataformas de spawn.
-    if (!isInsideSpawnBase(sampleX))
-    {
-        heightPercent += GetRandomValue(-2, 2);
-    }
-    heightPercent = std::clamp(heightPercent, config.minHeightPercent, config.maxHeightPercent);
-
-    const int width = rightX - leftX;
-    const int height = screenHeight * heightPercent / 100;
-
-    // En pantalla, más Y = más abajo: la columna se ancla al fondo.
-    return Segment(
-        width, height, BROWN,
-        Rectangle{
-            static_cast<float>(leftX),
-            static_cast<float>(screenHeight - height),
-            static_cast<float>(width),
-            static_cast<float>(height)
-        });
 }
 
 void Map::generateSpawnBases()
@@ -91,61 +130,321 @@ void Map::generateSpawnBases()
     spawnBases.clear();
 
     const float baseWidth = screenWidth * config.baseWidthPercent / 100;
-    const float baseSurfaceY = screenHeight - screenHeight * config.baseHeightPercent / 100;
-    const float grassHeight = static_cast<float>(config.grassHeight);   // ← evita el warning
+    const float baseSurfaceY =
+        screenHeight - screenHeight * config.baseHeightPercent / 100;
+    const float grassHeight = static_cast<float>(config.grassHeight);
 
     SpawnBase base1;
     base1.setBase({ 0.0f, baseSurfaceY, baseWidth, grassHeight });
+
     SpawnBase base2;
-    base2.setBase({ screenWidth - baseWidth, baseSurfaceY, baseWidth, grassHeight });
+    base2.setBase({
+        screenWidth - baseWidth,
+        baseSurfaceY,
+        baseWidth,
+        grassHeight
+    });
 
     spawnBases.push_back(base1);
     spawnBases.push_back(base2);
 }
 
-
-void Map::generateSegments()
+// Crea una mega isla en el centro y barras pequeñas a sus lados.
+void Map::generateIslands()
 {
-    segments.clear();
-    screenWidth = GetScreenWidth();
-    screenHeight = GetScreenHeight();
+    islands.clear();
+    megaLayerCount = 0;
 
-    const std::vector<int> columnEdges = buildColumnEdges();
-    const TerrainProfile profile = buildTerrainProfile();
+    // Zona de cielo donde pueden aparecer las islas.
+    const int minY = screenHeight * 8 / 100;
+    const int maxY = screenHeight * 40 / 100;
 
-    segments.reserve(columnEdges.size() - 1);
-    for (int i = 0; i + 1 < columnEdges.size(); ++i)
+    // 1. Mega isla: varias capas para darle cuerpo.
+    const int megaWidth = screenWidth * GetRandomValue(22, 30) / 100;
+    const int layerCount = 5;
+    const int layerHeight = 12;
+    const int megaHeight = layerCount * layerHeight;
+
+    int megaX = screenWidth / 2 - megaWidth / 2;
+    megaX += GetRandomValue(-50, 50);
+
+    if (megaX < 0)
     {
-        segments.push_back(makeSegment(columnEdges[i], columnEdges[i + 1], profile));
+        megaX = 0;
+    }
+
+    if (megaX + megaWidth > screenWidth)
+    {
+        megaX = screenWidth - megaWidth;
+    }
+
+    const int megaY = minY + (maxY - minY) / 2;
+
+    // Rectángulo que engloba toda la mega isla.
+    // Sirve para que las barras pequeñas no se le metan dentro.
+    const Rectangle mega = {
+        static_cast<float>(megaX),
+        static_cast<float>(megaY),
+        static_cast<float>(megaWidth),
+        static_cast<float>(megaHeight)
+    };
+
+    // Capas: cada una más estrecha y centrada, como una roca.
+    int layerWidth = megaWidth;
+    int layerX = megaX;
+
+    for (int i = 0; i < layerCount; ++i)
+    {
+        const int layerY = megaY + i * layerHeight;
+
+        islands.push_back({
+            static_cast<float>(layerX),
+            static_cast<float>(layerY),
+            static_cast<float>(layerWidth),
+            static_cast<float>(layerHeight)
+        });
+
+        ++megaLayerCount;
+
+        // La siguiente capa es más estrecha y va centrada.
+        layerWidth = layerWidth * 75 / 100;
+        layerX = megaX + (megaWidth - layerWidth) / 2;
+    }
+
+    // 2. Barras pequeñas a los lados de la mega isla.
+    const int perSide = GetRandomValue(3, 4);
+    const int margin = 6;
+
+    // Hueco para que las barras no parezcan pegadas a la mega.
+    const int sideGap = 20;
+
+    for (int side = 0; side < 2; ++side)
+    {
+        // Lado izquierdo: desde el borde hasta la mega.
+        // Lado derecho: desde el final de la mega hasta el borde.
+        int fromX = 0;
+        int toX = megaX - sideGap;
+
+        if (side == 1)
+        {
+            fromX = static_cast<int>(mega.x + mega.width) + sideGap;
+            toX = screenWidth;
+        }
+
+        const int space = toX - fromX;
+
+        if (space <= margin * 4)
+        {
+            continue;
+        }
+
+        const int slotWidth = space / perSide;
+
+        for (int i = 0; i < perSide; ++i)
+        {
+            // Ancho entre el 6% y el 14% de la pantalla.
+            int width = GetRandomValue(
+                screenWidth * 6 / 100,
+                screenWidth * 14 / 100
+            );
+
+            // Nunca más ancha que su franja.
+            if (width > slotWidth - margin * 2)
+            {
+                width = slotWidth - margin * 2;
+            }
+
+            if (width < 10)
+            {
+                continue;
+            }
+
+            const int height = GetRandomValue(12, 18);
+
+            // X aleatoria dentro de su franja.
+            const int slotStartX = fromX + i * slotWidth;
+            const int x = GetRandomValue(
+                slotStartX + margin,
+                slotStartX + slotWidth - width - margin
+            );
+
+            const int y = GetRandomValue(minY, maxY);
+
+            islands.push_back({
+                static_cast<float>(x),
+                static_cast<float>(y),
+                static_cast<float>(width),
+                static_cast<float>(height)
+            });
+        }
     }
 }
 
 
-// Generación del Mapa
+// Genera el mapa completo:
+// 1. coloca las bases de spawn,
+// 2. calcula la altura de cada columna,
+// 3. crea las islas y sus colisiones,
+// 4. carga los assets,
+// 5. pinta las texturas.
 void Map::generateTerrain()
 {
+    screenWidth = GetScreenWidth();
+    screenHeight = GetScreenHeight();
+
     generateSpawnBases();
-    generateSegments();
+    generateHeightmap();
+    generateIslands();
+    buildIslandMask();
+    loadGroundImages();
     buildTerrainMask();
     updateTerrainTexture();
-}   
+    updateIslandTexture();
+}
 
-// Actualización y Eventos 
-void Map::update(int currentRound){
+// Convierte las islas en una máscara de píxeles sólidos.
+void Map::buildIslandMask()
+{
+    islandMask.assign(screenWidth * screenHeight, 0);
 
+    for (const Rectangle& island : islands)
+    {
+        const int minX = std::max(0, static_cast<int>(island.x));
+        const int maxX = std::min(
+            screenWidth - 1,
+            static_cast<int>(island.x + island.width) - 1
+        );
+
+        const int minY = std::max(0, static_cast<int>(island.y));
+        const int maxY = std::min(
+            screenHeight - 1,
+            static_cast<int>(island.y + island.height) - 1
+        );
+
+        for (int y = minY; y <= maxY; ++y)
+        {
+            for (int x = minX; x <= maxX; ++x)
+            {
+                islandMask[y * screenWidth + x] = 1;
+            }
+        }
+    }
+}
+
+// Calcula una altura (Y de la superficie) para cada columna de píxeles.
+void Map::generateHeightmap()
+{
+    baseSurface.assign(screenWidth, screenHeight);
+
+    const TerrainProfile profile = buildTerrainProfile();
+    const int seed = GetRandomValue(0, 1000000);
+
+    // 1. Altura base: anclas grandes + ondas suaves.
+    for (int x = 0; x < screenWidth; ++x)
+    {
+        int heightPercent = profile.samplePercent(
+            static_cast<float>(x)
+        );
+
+        const float wave = TerrainWave(
+            static_cast<float>(x),
+            seed
+        );
+
+        heightPercent += static_cast<int>(wave * 12.0f);
+
+        // 2. Algunas zonas se convierten en terrazas.
+        const float terraceWave = TerrainWave(
+            static_cast<float>(x) * 0.35f,
+            seed + 777
+        );
+
+        if (terraceWave > 0.15f)
+        {
+            const int step = 6;
+            heightPercent = (heightPercent / step) * step;
+        }
+
+        // 3. Limitar al rango permitido.
+        if (heightPercent < config.minHeightPercent)
+        {
+            heightPercent = config.minHeightPercent;
+        }
+
+        if (heightPercent > config.maxHeightPercent)
+        {
+            heightPercent = config.maxHeightPercent;
+        }
+
+        const int height = screenHeight * heightPercent / 100;
+        baseSurface[x] = screenHeight - height;
+    }
+
+    // 4. Suavizado final.
+    int blurRadius = config.terrainBlurRadius;
+
+    if (blurRadius < 0)
+    {
+        blurRadius = 0;
+    }
+
+    std::vector<int> smoothed(screenWidth, screenHeight);
+
+    for (int x = 0; x < screenWidth; ++x)
+    {
+        int sum = 0;
+        int count = 0;
+
+        for (int offset = -blurRadius; offset <= blurRadius; ++offset)
+        {
+            const int sx = x + offset;
+
+            if (sx >= 0 && sx < screenWidth)
+            {
+                sum += baseSurface[sx];
+                ++count;
+            }
+        }
+
+        if (count > 0)
+        {
+            smoothed[x] = sum / count;
+        }
+        else
+        {
+            smoothed[x] = baseSurface[x];
+        }
+    }
+
+    // 5. Las bases de spawn quedan planas.
+    const int baseSurfaceY =
+        screenHeight - screenHeight * config.baseHeightPercent / 100;
+
+    for (int x = 0; x < screenWidth; ++x)
+    {
+        if (isInsideSpawnBase(static_cast<float>(x)))
+        {
+            baseSurface[x] = baseSurfaceY;
+        }
+        else
+        {
+            baseSurface[x] = smoothed[x];
+        }
+    }
 }
 
 void Map::draw() const
 {
-    // Dibujar el terreno destructible
-    if (terrainTexture.id != 0) {
+    if (terrainTexture.id != 0)
+    {
         DrawTexture(terrainTexture, 0, 0, WHITE);
     }
 
     drawWater();
+    drawIslands();
 
-    // Dibujar las bases de los jugadores
-    for (const SpawnBase& base : spawnBases) {
+    for (const SpawnBase& base : spawnBases)
+    {
         base.draw();
     }
 }
@@ -155,28 +454,37 @@ void Map::drawWater() const
     const int waterTop = getWaterTopY();
     const int waterHeight = screenHeight - waterTop;
 
-    // Base del agua
     DrawRectangle(0, waterTop, screenWidth, waterHeight, BLUE);
     DrawRectangle(0, waterTop, screenWidth, 2, SKYBLUE);
 }
 
+// Dibuja todas las islas de golpe con la textura generada.
+void Map::drawIslands() const
+{
+    DrawTexture(islandTexture, 0, 0, WHITE);
+}
+
+// Devuelve la Y del suelo que hay bajo los pies del jugador.
+// Mira el terreno y también las islas flotantes.
 int Map::getGroundYAt(float x, float feetY) const
 {
     const int pixelX = static_cast<int>(std::floor(x));
 
-    if (pixelX < 0 || pixelX >= screenWidth) {
+    if (pixelX < 0 || pixelX >= screenWidth)
+    {
         return screenHeight;
     }
 
-    // Empezar cerca de los pies del jugador, no arriba del mapa.
     const int startY = std::max(
         0,
         static_cast<int>(std::floor(feetY)) - 1
     );
 
+    // Buscamos el primer píxel sólido, sea terreno o isla.
     for (int y = startY; y < screenHeight; ++y)
     {
-        if (isSolid(pixelX, y)) {
+        if (isSolid(pixelX, y) || isIslandSolid(pixelX, y))
+        {
             return y;
         }
     }
@@ -184,17 +492,20 @@ int Map::getGroundYAt(float x, float feetY) const
     return screenHeight;
 }
 
-//Getter Nivel de Agua
 int Map::getWaterTopY() const
 {
-    const int waterHeight = std::max(1, screenHeight * config.waterHeightPercent / 100);
+    const int waterHeight = std::max(
+        1,
+        screenHeight * config.waterHeightPercent / 100
+    );
+
     return screenHeight - waterHeight;
 }
 
-//Colisión
 bool Map::checkCollision(Rectangle entity) const
 {
-    if (terrainMask.empty()) {
+    if (terrainMask.empty() && islandMask.empty())
+    {
         return false;
     }
 
@@ -222,7 +533,8 @@ bool Map::checkCollision(Rectangle entity) const
     {
         for (int x = minX; x <= maxX; ++x)
         {
-            if (isSolid(x, y)) {
+            if (isSolid(x, y) || isIslandSolid(x, y))
+            {
                 return true;
             }
         }
@@ -233,7 +545,8 @@ bool Map::checkCollision(Rectangle entity) const
 
 bool Map::checkCollisionProjectile(Vector2 center, float radius) const
 {
-    if (terrainMask.empty() || radius <= 0.0f) {
+    if ((terrainMask.empty() && islandMask.empty()) || radius <= 0.0f)
+    {
         return false;
     }
 
@@ -263,14 +576,16 @@ bool Map::checkCollisionProjectile(Vector2 center, float radius) const
     {
         for (int x = minX; x <= maxX; ++x)
         {
-            if (!isSolid(x, y)) {
+            if (!isSolid(x, y) && !isIslandSolid(x, y))
+            {
                 continue;
             }
 
             const float dx = x - center.x;
             const float dy = y - center.y;
 
-            if (dx * dx + dy * dy <= radiusSquared) {
+            if (dx * dx + dy * dy <= radiusSquared)
+            {
                 return true;
             }
         }
@@ -279,15 +594,16 @@ bool Map::checkCollisionProjectile(Vector2 center, float radius) const
     return false;
 }
 
+// Borra todos los píxeles sólidos dentro del círculo de la explosión.
 void Map::destroyTerrainAt(Vector2 impactPoint, float radius)
 {
-    if (radius <= 0.0f || terrainMask.empty()) {
+    if (radius <= 0.0f || (terrainMask.empty() && islandMask.empty()))
+    {
         return;
     }
 
     const int waterTopY = getWaterTopY();
 
-    // Limites del area afectada
     const int minX = std::max(
         0,
         static_cast<int>(std::floor(impactPoint.x - radius))
@@ -310,7 +626,22 @@ void Map::destroyTerrainAt(Vector2 impactPoint, float radius)
 
     const float radiusSquared = radius * radius;
 
-    // Eliminar los pixeles dentro del circulo
+    Color* terrainPixels = nullptr;
+    Color* islandPixels = nullptr;
+
+    if (terrainImage.data != nullptr)
+    {
+        terrainPixels = static_cast<Color*>(terrainImage.data);
+    }
+
+    if (islandImage.data != nullptr)
+    {
+        islandPixels = static_cast<Color*>(islandImage.data);
+    }
+
+    bool terrainChanged = false;
+    bool islandChanged = false;
+
     for (int y = minY; y <= maxY; ++y)
     {
         for (int x = minX; x <= maxX; ++x)
@@ -320,60 +651,80 @@ void Map::destroyTerrainAt(Vector2 impactPoint, float radius)
 
             if (dx * dx + dy * dy <= radiusSquared)
             {
-                terrainMask[y * screenWidth + x] = 0;
+                const int index = y * screenWidth + x;
+
+                if (!terrainMask.empty() && terrainMask[index] != 0)
+                {
+                    terrainMask[index] = 0;
+                    terrainChanged = true;
+
+                    if (terrainPixels != nullptr)
+                    {
+                        terrainPixels[index] = BLANK;
+                    }
+                }
+
+                if (!islandMask.empty() && islandMask[index] != 0)
+                {
+                    islandMask[index] = 0;
+                    islandChanged = true;
+
+                    if (islandPixels != nullptr)
+                    {
+                        islandPixels[index] = BLANK;
+                    }
+                }
             }
         }
     }
 
-    // Actualizar la representacion visual
-    updateTerrainTexture();
+    // Actualizamos solo la textura que ha cambiado.
+    if (terrainChanged && terrainTexture.id != 0 && terrainPixels != nullptr)
+    {
+        UpdateTexture(terrainTexture, terrainImage.data);
+    }
+
+    if (islandChanged && islandTexture.id != 0 && islandPixels != nullptr)
+    {
+        UpdateTexture(islandTexture, islandImage.data);
+    }
 }
 
-
-const std::vector<Segment>& Map::getSegments() const {
-    return segments;
-}
-const std::vector<SpawnBase>& Map::getSpawnBases() const {
+const std::vector<SpawnBase>& Map::getSpawnBases() const
+{
     return spawnBases;
 }
 
 bool Map::isSolid(int x, int y) const
 {
-    if (x < 0 || x >= screenWidth ||
-        y < 0 || y >= screenHeight) {
-        return false;
-    }
-
-    if (terrainMask.empty()) {
-        return false;
-    }
-
-    return terrainMask[y * screenWidth + x] != 0;
+    return IsMaskSolid(terrainMask, screenWidth, screenHeight, x, y);
 }
 
+bool Map::isIslandSolid(int x, int y) const
+{
+    return IsMaskSolid(islandMask, screenWidth, screenHeight, x, y);
+}
 
-// converts the terrain into a grid of solid and empty pixels: 1s and 0s
+// Convierte la altura del terreno en una máscara de píxeles sólidos.
+// 1 = hay terreno, 0 = hay aire.
 void Map::buildTerrainMask()
 {
     terrainMask.assign(screenWidth * screenHeight, 0);
 
     const int waterTopY = getWaterTopY();
 
-    for (const Segment& segment : segments)
+    for (int x = 0; x < screenWidth; ++x)
     {
-        Rectangle bounds = segment.getBounds();
+        int startY = screenHeight;
 
-        int startX = std::max(0, static_cast<int>(bounds.x));
-        int endX = std::min(
-            screenWidth,
-            static_cast<int>(bounds.x + bounds.width)
-        );
-
-        int startY = std::max(0, static_cast<int>(bounds.y));
-
-        for (int x = startX; x < endX; ++x)
+        if (x < static_cast<int>(baseSurface.size()))
         {
-            for (int y = startY; y < waterTopY; ++y)
+            startY = baseSurface[x];
+        }
+
+        for (int y = startY; y < waterTopY; ++y)
+        {
+            if (y >= 0 && y < screenHeight)
             {
                 terrainMask[y * screenWidth + x] = 1;
             }
@@ -381,11 +732,249 @@ void Map::buildTerrainMask()
     }
 }
 
-//generates a transparent image and fills its solid pixels with brown. 
+// Carga los dos assets de suelo como imágenes de CPU.
+// Usamos LoadImageFromTexture para poder leer sus píxeles.
+void Map::loadGroundImages()
+{
+    unloadGroundImages();
 
+    Texture2D grass = ResourceManager::Get().GetTexture(
+        "assets/sprites/structures/ground_grass.png"
+    );
+
+    if (grass.id != 0)
+    {
+        groundGrassImage = LoadImageFromTexture(grass);
+    }
+
+    Texture2D fill = ResourceManager::Get().GetTexture(
+        "assets/sprites/structures/ground_fill.png"
+    );
+
+    if (fill.id != 0)
+    {
+        groundFillImage = LoadImageFromTexture(fill);
+    }
+
+}
+
+// Libera las imágenes de suelo cuando ya no se necesitan.
+void Map::unloadGroundImages()
+{
+    if (groundGrassImage.data != nullptr)
+    {
+        UnloadImage(groundGrassImage);
+        groundGrassImage = {};
+    }
+
+    if (groundFillImage.data != nullptr)
+    {
+        UnloadImage(groundFillImage);
+        groundFillImage = {};
+    }
+}
+
+// Pinta las islas con las mismas texturas que el terreno:
+// hierba arriba y relleno de tierra debajo.
+void Map::updateIslandTexture()
+{
+    if (islandTexture.id != 0)
+    {
+        UnloadTexture(islandTexture);
+        islandTexture = {};
+    }
+
+    if (islandImage.data != nullptr)
+    {
+        UnloadImage(islandImage);
+        islandImage = {};
+    }
+
+    if (groundGrassImage.data == nullptr && groundFillImage.data == nullptr)
+    {
+        return;
+    }
+
+    if (islandMask.empty())
+    {
+        return;
+    }
+
+    // Imagen transparente del tamaño de la pantalla.
+    islandImage = GenImageColor(screenWidth, screenHeight, BLANK);
+
+    Color* pixels = static_cast<Color*>(islandImage.data);
+
+    // 1. Pintamos de tierra todas las islas que siguen siendo sólidas.
+    for (int y = 0; y < screenHeight; ++y)
+    {
+        for (int x = 0; x < screenWidth; ++x)
+        {
+            const int index = y * screenWidth + x;
+
+            if (islandMask[index] == 0)
+            {
+                continue;
+            }
+
+            pixels[index] = sampleFillColor(x, y);
+        }
+    }
+
+    // 2. Reborde oscuro en el borde de la tierra.
+    const Color borderColor = { 45, 28, 16, 255 };
+    const int borderThickness = 2;
+
+    for (int y = 0; y < screenHeight; ++y)
+    {
+        for (int x = 0; x < screenWidth; ++x)
+        {
+            const int index = y * screenWidth + x;
+
+            if (islandMask[index] == 0)
+            {
+                continue;
+            }
+
+            bool edge = false;
+
+            // Solo izquierda, derecha y abajo: nunca encima.
+            for (int dist = 1; dist <= borderThickness; ++dist)
+            {
+                if (!isIslandSolid(x - dist, y) ||
+                    !isIslandSolid(x + dist, y) ||
+                    !isIslandSolid(x, y + dist))
+                {
+                    edge = true;
+                }
+            }
+
+            if (edge)
+            {
+                pixels[index] = borderColor;
+            }
+        }
+    }
+
+    // 3. Hierba encima, solo en las islas con superficie.
+    int grassDepth = config.islandGrassDepth;
+
+    if (grassDepth < 1)
+    {
+        grassDepth = 1;
+    }
+
+    for (int i = 0; i < static_cast<int>(islands.size()); ++i)
+    {
+        const bool hasGrassTop = (i == 0 || i >= megaLayerCount);
+
+        if (!hasGrassTop)
+        {
+            continue;
+        }
+
+        const Rectangle& island = islands[i];
+
+        const int minX = std::max(0, static_cast<int>(island.x));
+        const int maxX = std::min(
+            screenWidth - 1,
+            static_cast<int>(island.x + island.width) - 1
+        );
+
+        for (int depth = 0; depth < grassDepth; ++depth)
+        {
+            const int y = static_cast<int>(island.y) + depth;
+
+            if (y < 0 || y >= screenHeight)
+            {
+                continue;
+            }
+
+            for (int x = minX; x <= maxX; ++x)
+            {
+                const int index = y * screenWidth + x;
+
+                if (islandMask[index] == 0)
+                {
+                    continue;
+                }
+
+                pixels[index] = sampleGrassColor(x, depth, grassDepth);
+            }
+        }
+    }
+
+    islandTexture = LoadTextureFromImage(islandImage);
+}
+
+// Busca la primera fila sólida de una columna.
+// Devuelve screenHeight si no hay terreno en esa columna.
+int Map::findSurfaceY(int x, int maxY) const
+{
+    if (x < 0 || x >= screenWidth)
+    {
+        return screenHeight;
+    }
+
+    const int limit = std::min(maxY, screenHeight - 1);
+
+    for (int y = 0; y <= limit; ++y)
+    {
+        if (isSolid(x, y))
+        {
+            return y;
+        }
+    }
+
+    return screenHeight;
+}
+
+// Devuelve un color de la franja de hierba para una profundidad dada.
+Color Map::sampleGrassColor(int x, int depth, int grassDepth) const
+{
+    if (groundGrassImage.data == nullptr || grassDepth < 1)
+    {
+        return GREEN;
+    }
+
+    // La parte superior del asset es transparente; usamos su banda sólida.
+    const int grassTop = groundGrassImage.height * 22 / 100;
+    const int usableHeight = groundGrassImage.height - grassTop;
+
+    const int sx = x % groundGrassImage.width;
+    const int sy = grassTop + depth * usableHeight / grassDepth;
+
+    Color color = GetImageColor(groundGrassImage, sx, sy);
+    color.a = 255;
+    return color;
+}
+
+// Devuelve un color de la textura de tierra para un píxel.
+Color Map::sampleFillColor(int x, int y) const
+{
+    if (groundFillImage.data != nullptr)
+    {
+        const int sx = x % groundFillImage.width;
+        const int sy = y % groundFillImage.height;
+
+        Color color = GetImageColor(groundFillImage, sx, sy);
+
+        if (color.a > 0)
+        {
+            color.a = 255;
+            return color;
+        }
+    }
+
+    return BROWN;
+}
+
+// Crea la imagen completa del terreno y la sube a la GPU.
+// Solo se pinta donde la máscara dice que hay terreno sólido.
 void Map::updateTerrainTexture()
 {
-    if (terrainImage.data != nullptr) {
+    if (terrainImage.data != nullptr)
+    {
         UnloadImage(terrainImage);
         terrainImage = {};
     }
@@ -394,121 +983,78 @@ void Map::updateTerrainTexture()
 
     Color* pixels = static_cast<Color*>(terrainImage.data);
 
+    // Altura de la superficie de cada columna.
+    std::vector<int> surface(screenWidth, screenHeight);
+
+    for (int x = 0; x < screenWidth; ++x)
+    {
+        surface[x] = findSurfaceY(x, screenHeight - 1);
+    }
+
+    int grassDepth = config.groundGrassDepth;
+
+    if (grassDepth < 1)
+    {
+        grassDepth = 1;
+    }
+
     for (int y = 0; y < screenHeight; ++y)
     {
         for (int x = 0; x < screenWidth; ++x)
         {
-            if (isSolid(x, y))
+            if (!isSolid(x, y))
             {
-                bool grass = false;
+                continue;
+            }
 
-                // Comprobar si estamos cerca de la superficie
-                for (int offset = 1; offset <= config.grassHeight; ++offset)
-                {
-                    if (!isSolid(x, y - offset)) {
-                        grass = true;
-                        break;
-                    }
-                }
+            const int index = y * screenWidth + x;
+            const int depth = y - surface[x];
 
-                pixels[y * screenWidth + x] = grass ? GREEN : BROWN;
+            if (depth < grassDepth)
+            {
+                pixels[index] = sampleGrassColor(x, depth, grassDepth);
+            }
+            else
+            {
+                pixels[index] = sampleFillColor(x, y);
             }
         }
     }
 
-    if (terrainTexture.id != 0) {
+    if (terrainTexture.id != 0)
+    {
         UnloadTexture(terrainTexture);
     }
 
     terrainTexture = LoadTextureFromImage(terrainImage);
 }
 
-// Actualiza únicamente la región modificada del terreno.
-void Map::updateTerrainTextureRegion(int minX, int minY, int maxX, int maxY)
-{
-    if (terrainImage.data == nullptr ||
-        terrainTexture.id == 0)
-    {
-        return;
-    }
-
-    minX = std::max(0, minX);
-    minY = std::max(0, minY);
-
-    maxX = std::min(screenWidth - 1, maxX);
-    maxY = std::min(screenHeight - 1, maxY);
-
-    if (minX > maxX || minY > maxY)
-    {
-        return;
-    }
-
-    const int width = maxX - minX + 1;
-    const int height = maxY - minY + 1;
-
-    std::vector<Color> regionPixels(width * height);
-
-    Color* pixels = static_cast<Color*>(terrainImage.data);
-
-    for (int y = minY; y <= maxY; ++y)
-    {
-        for (int x = minX; x <= maxX; ++x)
-        {
-            Color color = BLANK;
-
-            if (isSolid(x, y))
-            {
-                bool grass = false;
-
-                for (int offset = 1;
-                     offset <= config.grassHeight;
-                     ++offset)
-                {
-                    if (!isSolid(x, y - offset))
-                    {
-                        grass = true;
-                        break;
-                    }
-                }
-
-                color = grass ? GREEN : BROWN;
-            }
-
-            // Actualizar la imagen original.
-            pixels[y * screenWidth + x] = color;
-
-            // Guardar los píxeles de la región modificada.
-            regionPixels[
-                (y - minY) * width + (x - minX)
-            ] = color;
-        }
-    }
-
-    const Rectangle region = {
-        static_cast<float>(minX),
-        static_cast<float>(minY),
-        static_cast<float>(width),
-        static_cast<float>(height)
-    };
-
-    // Actualizar la textura existente sin recrearla.
-    UpdateTextureRec(
-        terrainTexture,
-        region,
-        regionPixels.data()
-    );
-}
-
-
-//cleanup
 void Map::unloadTerrain()
 {
-    if (terrainTexture.id != 0) {
+    unloadGroundImages();
+
+    islandMask.clear();
+
+    if (islandTexture.id != 0)
+    {
+        UnloadTexture(islandTexture);
+        islandTexture = {};
+    }
+
+    if (islandImage.data != nullptr)
+    {
+        UnloadImage(islandImage);
+        islandImage = {};
+    }
+
+    if (terrainTexture.id != 0)
+    {
         UnloadTexture(terrainTexture);
         terrainTexture = {};
     }
 
-    if (terrainImage.data != nullptr) {
+    if (terrainImage.data != nullptr)
+    {
         UnloadImage(terrainImage);
         terrainImage = {};
     }

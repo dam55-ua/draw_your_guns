@@ -4,6 +4,7 @@
 #   1) Tener CMake (>= 3.15) y un build system (make, ninja, Visual Studio...).
 #   2) Configurar:   cmake -S . -B build
 #   3) Compilar:     cmake --build build -j
+#   4) Tests:        ctest --test-dir build -C Release --output-on-failure
 #
 # El Makefile se conserva: ambos sistemas de compilación conviven.
 
@@ -102,10 +103,10 @@ dyg_set_warnings(libCore)
 set(GAME_SOURCES
     src/main.cpp
     src/core/GameTypes.hpp
-    src/core/EventSelectionState.cpp
-    src/core/EventSelectionState.hpp
     src/core/DeathSequence.cpp
     src/core/DeathSequence.hpp
+    src/core/EventSelectionState.cpp
+    src/core/EventSelectionState.hpp
     src/core/GameOverState.cpp
     src/core/GameOverState.hpp
     src/core/HowToPlayState.cpp
@@ -202,4 +203,35 @@ if(UNIX AND NOT APPLE)
             DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
     install(FILES ${FLATPAK_DIR}/${APP_ID}.png
             DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps)
+endif()
+
+# ---------------------------------------------------------------------------
+# Tests (tests/): se registran en CTest y se ejecutan con
+#   ctest --test-dir build -C Release --output-on-failure
+# Se desactivan con -DBUILD_TESTING=OFF (p. ej. en el Flatpak).
+# No se instalan: 'cmake --install' solo instala el juego.
+# ---------------------------------------------------------------------------
+option(BUILD_TESTING "Compilar los tests" ON)
+
+if(BUILD_TESTING)
+    enable_testing()
+
+    # Prueba RoundTracker y MapEventManager. Son header-only y solo usan la
+    # STL, así que el test no enlaza con libCore ni con raylib.
+    add_executable(round_events_test tests/round_events_test.cpp)
+    target_include_directories(round_events_test PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/core
+    )
+    dyg_set_warnings(round_events_test)
+
+    # El test usa assert(), que no hace nada si NDEBUG está definido, y
+    # Release lo define. Se quita solo para este target para que compruebe
+    # de verdad en cualquier configuración (Debug, Release, RelWithDebInfo...).
+    if(MSVC)
+        target_compile_options(round_events_test PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(round_events_test PRIVATE -UNDEBUG)
+    endif()
+
+    add_test(NAME round_events COMMAND round_events_test)
 endif()
