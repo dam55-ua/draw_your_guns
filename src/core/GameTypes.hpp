@@ -11,7 +11,6 @@ namespace GameConfig
 
     // Turnos
     const float TURN_MOVE_BUDGET = 140.0f;
-    const float MIN_SEPARATION_RATIO = 0.18f;
 
     // Jugador
     const float PLAYER_WIDTH = 22.0f;

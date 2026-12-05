@@ -4,10 +4,10 @@
 #include <vector>
 #include <Player.hpp>
 
+// La posición de la explosión se lee del jugador al explotar (puede haber caído desde que murió).
 struct DeathEvent
 {
     Player::Team team;
-    Vector2 position;
     int playerIndex = -1;
 };
 

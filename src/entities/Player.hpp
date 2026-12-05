@@ -8,10 +8,12 @@ class Player
 {
     public:
         enum class Team { Left, Right };
+        enum class Animation { Idle, Walk, Jump };
 
         Player(Team team, Vector2 feetPosition);
 
         void ResetTurn();
+        void ClearAim();
         void Move(float direction, float dt, float minX, float maxX);
         void Jump();
         void Update(float dt, float groundY);
@@ -34,10 +36,18 @@ class Player
         float GetAimAngle() const { return aimAngleDeg; }
         float GetAimPower() const { return aimPower; }
         bool IsAiming() const { return aimPower > 0.0f; }
+        // Para disparar hay que estar parado.
+        bool CanShoot() const { return IsAiming() && animation != Animation::Walk; }
 
     private:
+        Vector2 GetShoulder() const;
+        Vector2 GetHand() const;
         Vector2 GetMuzzle() const;
-        bool IsValidAim(Vector2 mousePosition) const;
+        float GetAimScreenAngle() const;
+        void UpdateAnimation(float dt);
+        int GetAnimationFrame() const;
+        void RenderBody() const;
+        void RenderArmAndWeapon() const;
 
         Team team;
         Vector2 position;      // pies del personaje
@@ -48,4 +58,9 @@ class Player
         float turnMoveBudget;
         float hp;
         bool grounded;
+        bool facingLeft;
+
+        Animation animation;
+        float animationTime;
+        bool movedThisFrame;
 };

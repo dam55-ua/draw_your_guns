@@ -1,0 +1,219 @@
+{
+  "_info": "Coordenadas en unidades de juego (multiplicar por 'scale' para píxeles del PNG).",
+  "scale": 4,
+  "player": {
+    "frame": [
+      48,
+      64
+    ],
+    "feet": [
+      24,
+      60
+    ],
+    "body_bounds": [
+      13,
+      28,
+      22,
+      32
+    ],
+    "head_radius": 10,
+    "animations": {
+      "quieto": {
+        "file": "player/player_quieto.png",
+        "mask": "player/player_quieto_equipo.png",
+        "frames": 4,
+        "fps": 4,
+        "heads": [
+          [
+            24,
+            18.0
+          ],
+          [
+            24,
+            18.5
+          ],
+          [
+            24,
+            19.0
+          ],
+          [
+            24,
+            18.5
+          ]
+        ]
+      },
+      "andar": {
+        "file": "player/player_andar.png",
+        "mask": "player/player_andar_equipo.png",
+        "frames": 6,
+        "fps": 12,
+        "heads": [
+          [
+            24,
+            18.0
+          ],
+          [
+            24,
+            17.22
+          ],
+          [
+            24,
+            17.22
+          ],
+          [
+            24,
+            18.0
+          ],
+          [
+            24,
+            17.22
+          ],
+          [
+            24,
+            17.22
+          ]
+        ]
+      },
+      "saltar": {
+        "file": "player/player_saltar.png",
+        "mask": "player/player_saltar_equipo.png",
+        "frames": 3,
+        "fps": 8,
+        "heads": [
+          [
+            24,
+            23.0
+          ],
+          [
+            24,
+            16.5
+          ],
+          [
+            24,
+            17.5
+          ]
+        ]
+      },
+      "apuntar": {
+        "file": "player/player_apuntar.png",
+        "mask": "player/player_apuntar_equipo.png",
+        "frames": 1,
+        "fps": 1,
+        "heads": [
+          [
+            24,
+            18.0
+          ]
+        ]
+      }
+    },
+    "arm": {
+      "file": "player/brazo.png",
+      "mask": "player/brazo_equipo.png",
+      "size": [
+        22,
+        10
+      ],
+      "pivot": [
+        4,
+        5
+      ],
+      "hand": [
+        16,
+        5
+      ],
+      "shoulder_in_frame": [
+        26.5,
+        32
+      ]
+    },
+    "default_face": {
+      "file": "player/cara_defecto.png",
+      "size": [
+        20,
+        20
+      ]
+    }
+  },
+  "accessories": {
+    "size": [
+      40,
+      40
+    ],
+    "head_center": [
+      20,
+      29
+    ],
+    "files": [
+      "casco_militar.png",
+      "casco_vikingo.png",
+      "chistera.png",
+      "corona.png",
+      "gorra.png",
+      "gorro_lana.png",
+      "sombrero_vaquero.png"
+    ]
+  },
+  "weapons": {
+    "pistola": {
+      "grip": [
+        8,
+        11
+      ],
+      "muzzle": [
+        23.5,
+        4.5
+      ]
+    },
+    "escopeta": {
+      "grip": [
+        14,
+        10
+      ],
+      "muzzle": [
+        43.5,
+        5
+      ]
+    },
+    "francotirador": {
+      "grip": [
+        19,
+        10.5
+      ],
+      "muzzle": [
+        55,
+        8.8
+      ]
+    },
+    "bazoca": {
+      "grip": [
+        19,
+        13
+      ],
+      "muzzle": [
+        47.4,
+        7.5
+      ]
+    },
+    "bate": {
+      "grip": [
+        8,
+        5
+      ],
+      "muzzle": [
+        38.8,
+        5
+      ]
+    },
+    "granada": {
+      "grip": [
+        6.5,
+        12
+      ],
+      "muzzle": [
+        6.5,
+        12
+      ]
+    }
+  }
+}

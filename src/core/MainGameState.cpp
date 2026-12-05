@@ -64,31 +64,10 @@ void MainGameState::init()
 
 void MainGameState::ClampPlayerBounds(Player& player, float& minX, float& maxX) const
 {
+    // Solo se limita a los bordes de la pantalla: los jugadores pueden acercarse al enemigo.
+    (void)player;
     minX = GameConfig::SCREEN_MARGIN + GameConfig::PLAYER_WIDTH * 0.5f;
     maxX = static_cast<float>(GetScreenWidth()) - GameConfig::SCREEN_MARGIN - GameConfig::PLAYER_WIDTH * 0.5f;
-
-    // Ningun jugador puede cruzar la zona de separacion minima con su enemigo.
-    const float minSeparation = static_cast<float>(GetScreenWidth()) * GameConfig::MIN_SEPARATION_RATIO;
-    for (const Player& other : players)
-    {
-        if (&other == &player) continue;
-        if (!other.IsAlive()) continue;
-        if (other.GetTeam() == player.GetTeam()) continue;   // la separacion minima solo aplica contra el equipo enemigo
-
-        if (player.GetTeam() == Player::Team::Left)
-        {
-            const float enemyMinX = other.GetPosition().x - minSeparation;
-            if (enemyMinX < maxX) maxX = enemyMinX;
-        }
-        else
-        {
-            const float enemyMaxX = other.GetPosition().x + minSeparation;
-            if (enemyMaxX > minX) minX = enemyMaxX;
-        }
-    }
-
-    if (minX > maxX) minX = maxX;
-	
 }
 
 void MainGameState::handleInput()
@@ -98,14 +77,14 @@ void MainGameState::handleInput()
         state_machine->add_state(std::make_unique<PauseState>(*this), false);
         return;
     }
-    if (projectile.IsActive() || events.IsActive()) return;
+    if (projectile.IsActive() || events.IsActive() || deathSequence.IsActive()) return;
 
     Player& current = players[currentPlayerIndex];
     if (!current.IsAlive()) return;
 
     if (IsKeyPressed(KEY_W) || IsKeyPressed(KEY_UP)) current.Jump();
 
-    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && current.IsAiming())
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && current.CanShoot())
     {
         pendingShot = current.BuildShot();
         projectile.Launch(*pendingShot);
@@ -302,17 +281,22 @@ void MainGameState::UpdateGravestones(float deltaTime)
 
 void MainGameState::ProcessDeathEvent(DeathEvent event)
 {
-    // La lapida aparece con la explosion de muerte.
-    gravestones.emplace_back(Vector2{
-        event.position.x,
-        event.position.y + GameConfig::PLAYER_HEIGHT * 0.5f
-    });
+    // Posición actual del cuerpo: puede haber caído desde que murió.
+    const Player& dead = players[event.playerIndex];
+    const Rectangle deadBounds = dead.GetBounds();
+    const Vector2 deathPosition = {
+        deadBounds.x + deadBounds.width * 0.5f,
+        deadBounds.y + deadBounds.height * 0.5f
+    };
+
+    // La lapida aparece con la explosion de muerte, a los pies del jugador.
+    gravestones.emplace_back(dead.GetPosition());
 
     Explosion deathExplosion;
-    deathExplosion.Activate(event.position);
+    deathExplosion.Activate(deathPosition);
     deathExplosions.push_back(deathExplosion);
 
-    map.destroyTerrainAt(event.position, deathExplosion.GetRadius());
+    map.destroyTerrainAt(deathPosition, deathExplosion.GetRadius());
 
     for (int i = 0; i < static_cast<int>(players.size()); ++i)
     {
@@ -336,7 +320,7 @@ void MainGameState::ProcessDeathEvent(DeathEvent event)
 
             if (player.GetHp() <= 0.0f)
             {
-                deathSequence.Add({ player.GetTeam(), center, i });
+                deathSequence.Add({ player.GetTeam(), i });
             }
         }
     }
@@ -374,7 +358,7 @@ void MainGameState::ResolveImpact(Vector2 impactPosition)
 
             if (player.GetHp() <= 0.0f)
             {
-                deaths.push_back({ player.GetTeam(), center, i });
+                deaths.push_back({ player.GetTeam(), i });
             }
         }
     }
@@ -437,6 +421,7 @@ void MainGameState::NextTurn()
     std::vector<bool> alive;
     for (const Player& player : players) alive.push_back(player.GetHp() > 0);
     const int next = rounds.Advance(currentPlayerIndex, alive);
+    players[currentPlayerIndex].ClearAim();   // que no se quede en pose de apuntar
     if (next >= 0) {
         currentPlayerIndex = next;
         players[next].ResetTurn();
