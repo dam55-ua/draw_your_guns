@@ -29,6 +29,8 @@ void MainGameState::init()
 
     resources.GetTexture( "assets/sprites/weapons/bazoca.png" );
 
+    resources.GetTexture( "assets/sprites/structures/lapida.png" );
+
     // Generamos el mapa
     map.generateTerrain();
 
@@ -48,6 +50,7 @@ void MainGameState::init()
         players.emplace_back(Player::Team::Right, Vector2{ b1.x + b1.width * t, b1.y });
     }
 
+    gravestones.clear();
 
     projectile = Projectile();
     explosion = Explosion();
@@ -69,6 +72,7 @@ void MainGameState::ClampPlayerBounds(Player& player, float& minX, float& maxX) 
     for (const Player& other : players)
     {
         if (&other == &player) continue;
+        if (!other.IsAlive()) continue;
         if (other.GetTeam() == player.GetTeam()) continue;   // la separacion minima solo aplica contra el equipo enemigo
 
         if (player.GetTeam() == Player::Team::Left)
@@ -97,6 +101,7 @@ void MainGameState::handleInput()
     if (projectile.IsActive() || events.IsActive()) return;
 
     Player& current = players[currentPlayerIndex];
+    if (!current.IsAlive()) return;
 
     if (IsKeyPressed(KEY_W) || IsKeyPressed(KEY_UP)) current.Jump();
 
@@ -131,7 +136,12 @@ void MainGameState::update(float deltaTime)
         return;
     }
 
-    if (events.IsActive()) { events.Update(*this, deltaTime); return; }
+    if (events.IsActive())
+    {
+        events.Update(*this, deltaTime);
+        UpdateGravestones(deltaTime);
+        return;
+    }
 
     Player& current = players[currentPlayerIndex];
 
@@ -149,7 +159,30 @@ void MainGameState::update(float deltaTime)
 
             if (!current.HasWallAhead(direction, deltaTime, map))
             {
-                current.Move(direction, deltaTime, minX, maxX);
+                const Rectangle currentBounds = current.GetBounds();
+
+                Rectangle nextBounds = currentBounds;
+                nextBounds.x += direction * GameConfig::MOVE_SPEED * deltaTime;
+
+                bool blocked = false;
+                for (const Gravestone& gravestone : gravestones)
+                {
+                    const Rectangle grave = gravestone.GetBounds();
+
+                    // Si ya esta solapado, no le bloqueamos.
+                    if (CheckCollisionRecs(currentBounds, grave)) continue;
+
+                    if (CheckCollisionRecs(nextBounds, grave))
+                    {
+                        blocked = true;
+                        break;
+                    }
+                }
+
+                if (!blocked)
+                {
+                    current.Move(direction, deltaTime, minX, maxX);
+                }
             }
         }
 
@@ -158,11 +191,26 @@ void MainGameState::update(float deltaTime)
 
     for (Player& player : players)
     {
-        Vector2 position = player.GetPosition();
-
+        const Vector2 position = player.GetPosition();
         float groundY = static_cast<float>(
             map.getGroundYAt(position.x, position.y)
         );
+
+        const Rectangle bounds = player.GetBounds();
+        for (const Gravestone& gravestone : gravestones)
+        {
+            const Rectangle grave = gravestone.GetBounds();
+
+            const bool overlapsX = bounds.x < grave.x + grave.width &&
+                                   bounds.x + bounds.width > grave.x;
+            if (!overlapsX) continue;
+
+            // La lapida hace de suelo si el jugador viene desde arriba.
+            if (bounds.y + bounds.height <= grave.y + 2.0f && grave.y < groundY)
+            {
+                groundY = grave.y;
+            }
+        }
 
         player.Update(deltaTime, groundY);
 
@@ -194,14 +242,8 @@ void MainGameState::update(float deltaTime)
 
     if (projectile.IsActive())
     {
-        Vector2 positionNow = projectile.GetPosition();
-        Vector2 previous = projectile.GetPreviousPosition();
+        const Vector2 positionNow = projectile.GetPosition();
         const float radius = projectile.GetRadius();
-        const float groundY = GetGroundY();
-
-        // Interpolacion del punto de impacto contra el suelo (portada de feat/proyectile)
-        const float previousBottom = previous.y + radius;
-        const float currentBottom = positionNow.y + radius;
 
         if (map.checkCollisionProjectile(positionNow, radius))
         {
@@ -245,16 +287,26 @@ void MainGameState::update(float deltaTime)
         }
     }
 
+    UpdateGravestones(deltaTime);
 }
 
 bool MainGameState::CheckPlayerImpact(Vector2 impactPosition) const
 {
     const float radius = projectile.GetRadius();
 
+    for (const Gravestone& gravestone : gravestones)
+    {
+        if (CheckCollisionCircleRec(impactPosition, radius, gravestone.GetBounds()))
+        {
+            return true;
+        }
+    }
+
     for (int i = 0; i < static_cast<int>(players.size()); ++i)
     {
         // El proyectil no impacta contra el jugador que lo ha disparado.
         if (i == currentPlayerIndex) continue;
+        if (!players[i].IsAlive()) continue;
 
         if (CheckCollisionCircleRec(impactPosition, radius, players[i].GetBounds()))
         {
@@ -265,8 +317,36 @@ bool MainGameState::CheckPlayerImpact(Vector2 impactPosition) const
     return false;
 }
 
+void MainGameState::UpdateGravestones(float deltaTime)
+{
+    for (Gravestone& gravestone : gravestones)
+    {
+        const Vector2 position = gravestone.GetPosition();
+        const float groundY = static_cast<float>(
+            map.getGroundYAt(position.x, position.y)
+        );
+
+        gravestone.Update(deltaTime, groundY);
+    }
+
+    const float waterTop = static_cast<float>(map.getWaterTopY());
+    for (int i = static_cast<int>(gravestones.size()) - 1; i >= 0; --i)
+    {
+        if (gravestones[i].GetPosition().y >= waterTop)
+        {
+            gravestones.erase(gravestones.begin() + i);
+        }
+    }
+}
+
 void MainGameState::ProcessDeathEvent(DeathEvent event)
 {
+    // La lapida aparece con la explosion de muerte.
+    gravestones.emplace_back(Vector2{
+        event.position.x,
+        event.position.y + GameConfig::PLAYER_HEIGHT * 0.5f
+    });
+
     Explosion deathExplosion;
     deathExplosion.Activate(event.position);
     deathExplosions.push_back(deathExplosion);
@@ -451,12 +531,18 @@ void MainGameState::render()
         ClearBackground(SKYBLUE);
    		map.draw();
 
-        for (const Player& player : players)
+        for (const Gravestone& gravestone : gravestones)
         {
-            player.Render();
+            gravestone.Render();
         }
 
-        if (!projectile.IsActive() && !deathSequence.IsActive() && !events.IsActive())
+        for (const Player& player : players)
+        {
+            if (player.IsAlive()) player.Render();
+        }
+
+        if (!projectile.IsActive() && !deathSequence.IsActive() && !events.IsActive() &&
+            players[currentPlayerIndex].IsAlive())
         {
             const Player& current = players[currentPlayerIndex];
             current.RenderAim();
