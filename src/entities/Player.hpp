@@ -12,6 +12,7 @@ class Player
         Player(Team team, Vector2 feetPosition);
 
         void ResetTurn();
+        void ClearAim();
         void Move(float direction, float dt, float minX, float maxX);
         void Jump();
         void Update(float dt, float groundY);
@@ -37,11 +38,15 @@ class Player
     private:
         enum class Animation { Idle, Walk, Jump };
 
+        Vector2 GetShoulder() const;
+        Vector2 GetHand() const;
         Vector2 GetMuzzle() const;
+        float GetAimScreenAngle() const;
         bool IsValidAim(Vector2 mousePosition) const;
         void UpdateAnimation(float dt);
         int GetAnimationFrame() const;
         void RenderBody() const;
+        void RenderArmAndWeapon() const;
 
         Team team;
         Vector2 position;      // pies del personaje

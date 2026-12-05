@@ -394,6 +394,7 @@ void MainGameState::NextTurn()
     std::vector<bool> alive;
     for (const Player& player : players) alive.push_back(player.GetHp() > 0);
     const int next = rounds.Advance(currentPlayerIndex, alive);
+    players[currentPlayerIndex].ClearAim();   // que no se quede en pose de apuntar
     if (next >= 0) {
         currentPlayerIndex = next;
         players[next].ResetTurn();

@@ -32,6 +32,30 @@ namespace
                                         "assets/sprites/player/player_andar_equipo.png", 6, 12.0f };
     const AnimationSheet JUMP_SHEET = { "assets/sprites/player/player_saltar.png",
                                         "assets/sprites/player/player_saltar_equipo.png", 3, 8.0f };
+    const AnimationSheet AIM_SHEET  = { "assets/sprites/player/player_apuntar.png",
+                                        "assets/sprites/player/player_apuntar_equipo.png", 1, 1.0f };
+
+    // Brazo: apunta a la derecha y gira sobre el hombro.
+    const char* ARM_FILE = "assets/sprites/player/brazo.png";
+    const char* ARM_MASK = "assets/sprites/player/brazo_equipo.png";
+    const Vector2 ARM_SIZE = { 22.0f, 10.0f };
+    const Vector2 ARM_PIVOT = { 4.0f, 5.0f };
+    const Vector2 ARM_HAND = { 16.0f, 5.0f };
+    const Vector2 SHOULDER_IN_FRAME = { 26.5f, 32.0f };
+
+    // Bazoca (assets/sprites/weapons/bazoca.png, 768x432). Puntos en píxeles del PNG.
+    const char* WEAPON_FILE = "assets/sprites/weapons/bazoca.png";
+    const float WEAPON_WIDTH = 42.0f;
+    const Vector2 WEAPON_GRIP_PX = { 420.0f, 270.0f };
+    const Vector2 WEAPON_MUZZLE_PX = { 715.0f, 175.0f };
+
+    Vector2 Rotate(Vector2 v, float angleDeg)
+    {
+        const float rad = angleDeg * DEG2RAD;
+        const float c = std::cos(rad);
+        const float s = std::sin(rad);
+        return { v.x * c - v.y * s, v.x * s + v.y * c };
+    }
 }
 
 Player::Player(Team team, Vector2 feetPosition)
@@ -56,6 +80,12 @@ void Player::ResetTurn()
     aimAngleDeg = 0.0f;
     aimPower = 0.0f;
     aimPoint = { 0.0f, 0.0f };
+}
+
+void Player::ClearAim()
+{
+    aimAngleDeg = 0.0f;
+    aimPower = 0.0f;
 }
 
 void Player::Move(float direction, float dt, float minX, float maxX)
@@ -143,10 +173,10 @@ int Player::GetAnimationFrame() const
 
 bool Player::IsValidAim(Vector2 mousePosition) const
 {
-    const Vector2 muzzle = GetMuzzle();
-    const bool inFront = (team == Team::Left) ? (mousePosition.x >= muzzle.x)
-                                              : (mousePosition.x <= muzzle.x);
-    const bool above = mousePosition.y <= muzzle.y;
+    const Vector2 shoulder = GetShoulder();
+    const bool inFront = (team == Team::Left) ? (mousePosition.x >= shoulder.x)
+                                              : (mousePosition.x <= shoulder.x);
+    const bool above = mousePosition.y <= shoulder.y;
     return inFront && above;
 }
 
@@ -159,8 +189,8 @@ void Player::UpdateAim(Vector2 mousePosition)
         return;
     }
 
-    const Vector2 muzzle = GetMuzzle();
-    const Vector2 toMouse = { mousePosition.x - muzzle.x, mousePosition.y - muzzle.y };
+    const Vector2 shoulder = GetShoulder();
+    const Vector2 toMouse = { mousePosition.x - shoulder.x, mousePosition.y - shoulder.y };
     const float distance = std::sqrt(toMouse.x * toMouse.x + toMouse.y * toMouse.y);
     if (distance < 1.0f)
     {
@@ -181,11 +211,12 @@ ShotData Player::BuildShot() const
     ShotData shot;
     if (!IsAiming()) return shot;
 
-    const Vector2 muzzle = GetMuzzle();
-    const Vector2 toMouse = { aimPoint.x - muzzle.x, aimPoint.y - muzzle.y };
+    const Vector2 shoulder = GetShoulder();
+    const Vector2 toMouse = { aimPoint.x - shoulder.x, aimPoint.y - shoulder.y };
     const Vector2 direction = Normalize(toMouse);
 
-    shot.origin = muzzle;
+    // Sale por la boca del arma, con la dirección de la línea de apuntado.
+    shot.origin = GetMuzzle();
     shot.velocity = { direction.x * aimPower * GameConfig::SHOT_SPEED_SCALE,
                       direction.y * aimPower * GameConfig::SHOT_SPEED_SCALE };
     shot.angleDeg = aimAngleDeg;
@@ -210,9 +241,38 @@ bool Player::HasWallAhead(float direction, float deltaTime, const Map& map) cons
 }
 
 
+Vector2 Player::GetShoulder() const
+{
+    const float shoulderX = (team == Team::Right) ? FRAME_SIZE.x - SHOULDER_IN_FRAME.x
+                                                  : SHOULDER_IN_FRAME.x;
+    return { position.x - FEET_IN_FRAME.x + shoulderX,
+             position.y - FEET_IN_FRAME.y + SHOULDER_IN_FRAME.y };
+}
+
+float Player::GetAimScreenAngle() const
+{
+    if (!IsAiming()) return (team == Team::Right) ? 180.0f : 0.0f;
+    const Vector2 shoulder = GetShoulder();
+    return std::atan2(aimPoint.y - shoulder.y, aimPoint.x - shoulder.x) * RAD2DEG;
+}
+
+Vector2 Player::GetHand() const
+{
+    const Vector2 shoulder = GetShoulder();
+    const Vector2 offset = Rotate({ ARM_HAND.x - ARM_PIVOT.x, 0.0f }, GetAimScreenAngle());
+    return { shoulder.x + offset.x, shoulder.y + offset.y };
+}
+
 Vector2 Player::GetMuzzle() const
 {
-    return { position.x, position.y - GameConfig::PLAYER_HEIGHT };
+    const float scale = WEAPON_WIDTH / 768.0f;
+    // Mirando a la izquierda el arma va volteada en vertical: se invierte la Y local.
+    const float flipY = (team == Team::Right) ? -1.0f : 1.0f;
+    const Vector2 local = { (WEAPON_MUZZLE_PX.x - WEAPON_GRIP_PX.x) * scale,
+                            (WEAPON_MUZZLE_PX.y - WEAPON_GRIP_PX.y) * scale * flipY };
+    const Vector2 hand = GetHand();
+    const Vector2 offset = Rotate(local, GetAimScreenAngle());
+    return { hand.x + offset.x, hand.y + offset.y };
 }
 
 Rectangle Player::GetBounds() const
@@ -231,7 +291,9 @@ void Player::ApplyDamage(float amount)
 
 void Player::RenderBody() const
 {
-    const AnimationSheet& sheet = (animation == Animation::Walk) ? WALK_SHEET
+    const bool aimPose = IsAiming() && grounded;
+    const AnimationSheet& sheet = aimPose                        ? AIM_SHEET
+                                : (animation == Animation::Walk) ? WALK_SHEET
                                 : (animation == Animation::Jump) ? JUMP_SHEET
                                                                  : IDLE_SHEET;
 
@@ -244,7 +306,8 @@ void Player::RenderBody() const
     const bool facingLeft = (team == Team::Right);
 
     // Ancho negativo en el origen = sprite volteado en horizontal.
-    const Rectangle source = { GetAnimationFrame() * frameW, 0.0f,
+    const int frame = aimPose ? 0 : GetAnimationFrame();
+    const Rectangle source = { frame * frameW, 0.0f,
                                facingLeft ? -frameW : frameW, frameH };
     const Rectangle dest = { position.x - FEET_IN_FRAME.x, position.y - FEET_IN_FRAME.y,
                              FRAME_SIZE.x, FRAME_SIZE.y };
@@ -252,6 +315,44 @@ void Player::RenderBody() const
 
     DrawTexturePro(body, source, dest, { 0.0f, 0.0f }, 0.0f, WHITE);
     DrawTexturePro(mask, source, dest, { 0.0f, 0.0f }, 0.0f, teamColor);
+
+    if (aimPose) RenderArmAndWeapon();
+}
+
+void Player::RenderArmAndWeapon() const
+{
+    ResourceManager& resources = ResourceManager::Get();
+    const float angle = GetAimScreenAngle();
+    const bool facingLeft = (team == Team::Right);
+    const Color teamColor = (team == Team::Left) ? BLUE : RED;
+
+    // Mirando a la izquierda se voltea en vertical para que no quede boca abajo al girar.
+    const Texture2D weapon = resources.GetTexture(WEAPON_FILE);
+    if (weapon.id != 0)
+    {
+        const float scale = WEAPON_WIDTH / static_cast<float>(weapon.width);
+        const float height = weapon.height * scale;
+        const Vector2 hand = GetHand();
+        const Rectangle source = { 0.0f, 0.0f, static_cast<float>(weapon.width),
+                                   facingLeft ? -static_cast<float>(weapon.height)
+                                              : static_cast<float>(weapon.height) };
+        const Vector2 origin = { WEAPON_GRIP_PX.x * scale,
+                                 facingLeft ? height - WEAPON_GRIP_PX.y * scale
+                                            : WEAPON_GRIP_PX.y * scale };
+        DrawTexturePro(weapon, source, { hand.x, hand.y, WEAPON_WIDTH, height }, origin, angle, WHITE);
+    }
+
+    const Texture2D arm = resources.GetTexture(ARM_FILE);
+    const Texture2D armMask = resources.GetTexture(ARM_MASK);
+    const Vector2 shoulder = GetShoulder();
+    const float armW = ARM_SIZE.x * SPRITE_SCALE;
+    const float armH = ARM_SIZE.y * SPRITE_SCALE;
+    const Rectangle source = { 0.0f, 0.0f, armW, facingLeft ? -armH : armH };
+    const Rectangle dest = { shoulder.x, shoulder.y, ARM_SIZE.x, ARM_SIZE.y };
+    const Vector2 origin = { ARM_PIVOT.x, facingLeft ? ARM_SIZE.y - ARM_PIVOT.y : ARM_PIVOT.y };
+
+    DrawTexturePro(arm, source, dest, origin, angle, WHITE);
+    DrawTexturePro(armMask, source, dest, origin, angle, teamColor);
 }
 
 void Player::Render() const
@@ -271,51 +372,15 @@ void Player::RenderAim() const
     if (!IsAiming()) return;
 
     const Vector2 muzzle = GetMuzzle();
-
     const Color color = (team == Team::Left) ? BLUE : RED;
 
-    const Texture2D weapon = ResourceManager::Get().GetTexture( "assets/sprites/weapons/bazoca.png");
-
-    if (weapon.id != 0)
-    {
-        const float width = 42.0f;
-
-        const float height = width * weapon.height / weapon.width;
-
-        const float angle = std::atan2( aimPoint.y - muzzle.y, aimPoint.x - muzzle.x ) * RAD2DEG;
-
-        DrawTexturePro(
-            weapon,
-            { 0, 0,
-                static_cast<float>(weapon.width),
-                (team == Team::Right ? -1.0f : 1.0f)
-                    * weapon.height
-            },
-            { muzzle.x, muzzle.y, width, height},
-            {width / 2, height / 2},
-            angle,
-            WHITE
-        );
-    }
-
-    DrawLineEx(
-        muzzle, aimPoint, 2.0f,
-        Fade(color, 0.7f)
-    );
-
+    DrawLineEx(muzzle, aimPoint, 2.0f, Fade(color, 0.7f));
     DrawCircleV(aimPoint, 5.0f, Fade(color, 0.9f));
-    DrawCircleV(muzzle, 4.0f, YELLOW);
 
-    const char* label = TextFormat( "%.0f deg | power %.0f", aimAngleDeg, aimPower );
-
-    DrawText(
-        label,
-        static_cast<int>(aimPoint.x) + 10,
-        static_cast<int>(aimPoint.y) - 10,
-        18,
-        DARKGRAY
-    );
+    const char* label = TextFormat("%.0f deg | power %.0f", aimAngleDeg, aimPower);
+    DrawText(label, static_cast<int>(aimPoint.x) + 10, static_cast<int>(aimPoint.y) - 10, 18, DARKGRAY);
 }
+
 void Player::RenderTrajectory(float groundY) const
 {
     if (!IsAiming()) return;
