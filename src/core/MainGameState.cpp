@@ -268,14 +268,21 @@ bool MainGameState::CheckPlayerImpact(Vector2 impactPosition) const
 
 void MainGameState::ProcessDeathEvent(DeathEvent event)
 {
+    const Rectangle deadBounds = players[event.playerIndex].GetBounds();
+    const Vector2 deathPosition = {
+        deadBounds.x + deadBounds.width * 0.5f,
+        deadBounds.y + deadBounds.height * 0.5f
+    };
+
     Explosion deathExplosion;
-    deathExplosion.Activate(event.position);
+    deathExplosion.Activate(deathPosition);
     deathExplosions.push_back(deathExplosion);
 
-    map.destroyTerrainAt(event.position, deathExplosion.GetRadius());
+    map.destroyTerrainAt(deathPosition, deathExplosion.GetRadius());
 
-    for (Player& player : players)
+    for (int i = 0; i < static_cast<int>(players.size()); ++i)
     {
+        Player& player = players[i];
         if (player.GetHp() <= 0.0f) continue;
 
         const Rectangle bounds = player.GetBounds();
@@ -295,7 +302,7 @@ void MainGameState::ProcessDeathEvent(DeathEvent event)
 
             if (player.GetHp() <= 0.0f)
             {
-                deathSequence.Add({ player.GetTeam(), center });
+                deathSequence.Add({ player.GetTeam(), i });
             }
         }
     }
@@ -311,8 +318,9 @@ void MainGameState::ResolveImpact(Vector2 impactPosition)
 
     std::vector<DeathEvent> deaths;
 
-    for (Player& player : players)
+    for (int i = 0; i < static_cast<int>(players.size()); ++i)
     {
+        Player& player = players[i];
         if (player.GetHp() <= 0.0f) continue;
 
         const Rectangle bounds = player.GetBounds();
@@ -332,7 +340,7 @@ void MainGameState::ResolveImpact(Vector2 impactPosition)
 
             if (player.GetHp() <= 0.0f)
             {
-                deaths.push_back({ player.GetTeam(), center });
+                deaths.push_back({ player.GetTeam(), i });
             }
         }
     }
