@@ -20,20 +20,31 @@ namespace
         const char* mask;
         int frames;
         float fps;
+        const float* headY;   // centro de la cabeza (Y en el frame) por cada frame; X siempre 24
     };
+
+    const float IDLE_HEADS[] = { 18.0f, 18.5f, 19.0f, 18.5f };
+    const float WALK_HEADS[] = { 18.0f, 17.22f, 17.22f, 18.0f, 17.22f, 17.22f };
+    const float JUMP_HEADS[] = { 23.0f, 16.5f, 17.5f };
+    const float AIM_HEADS[]  = { 18.0f };
+    const float HEAD_X = 24.0f;
 
     const float SPRITE_SCALE = 4.0f;
     const Vector2 FRAME_SIZE = { 48.0f, 64.0f };
     const Vector2 FEET_IN_FRAME = { 24.0f, 60.0f };
 
     const AnimationSheet IDLE_SHEET = { "assets/sprites/player/player_quieto.png",
-                                        "assets/sprites/player/player_quieto_equipo.png", 4, 4.0f };
+                                        "assets/sprites/player/player_quieto_equipo.png", 4, 4.0f, IDLE_HEADS };
     const AnimationSheet WALK_SHEET = { "assets/sprites/player/player_andar.png",
-                                        "assets/sprites/player/player_andar_equipo.png", 6, 12.0f };
+                                        "assets/sprites/player/player_andar_equipo.png", 6, 12.0f, WALK_HEADS };
     const AnimationSheet JUMP_SHEET = { "assets/sprites/player/player_saltar.png",
-                                        "assets/sprites/player/player_saltar_equipo.png", 3, 8.0f };
+                                        "assets/sprites/player/player_saltar_equipo.png", 3, 8.0f, JUMP_HEADS };
     const AnimationSheet AIM_SHEET  = { "assets/sprites/player/player_apuntar.png",
-                                        "assets/sprites/player/player_apuntar_equipo.png", 1, 1.0f };
+                                        "assets/sprites/player/player_apuntar_equipo.png", 1, 1.0f, AIM_HEADS };
+
+    // Cara por defecto (mira a la derecha), centrada en la cabeza.
+    const char* FACE_FILE = "assets/sprites/player/cara_defecto.png";
+    const Vector2 FACE_SIZE = { 20.0f, 20.0f };
 
     // Brazo: apunta a la derecha y gira sobre el hombro.
     const char* ARM_FILE = "assets/sprites/player/brazo.png";
@@ -316,6 +327,16 @@ void Player::RenderBody() const
 
     DrawTexturePro(body, source, dest, { 0.0f, 0.0f }, 0.0f, WHITE);
     DrawTexturePro(mask, source, dest, { 0.0f, 0.0f }, 0.0f, teamColor);
+
+    const Texture2D face = resources.GetTexture(FACE_FILE);
+    const float faceW = static_cast<float>(face.width);
+    const Rectangle faceSource = { 0.0f, 0.0f, facingLeft ? -faceW : faceW,
+                                   static_cast<float>(face.height) };
+    const float headX = facingLeft ? FRAME_SIZE.x - HEAD_X : HEAD_X;
+    const Rectangle faceDest = { dest.x + headX - FACE_SIZE.x * 0.5f,
+                                 dest.y + sheet.headY[frame] - FACE_SIZE.y * 0.5f,
+                                 FACE_SIZE.x, FACE_SIZE.y };
+    DrawTexturePro(face, faceSource, faceDest, { 0.0f, 0.0f }, 0.0f, WHITE);
 
     if (aimPose) RenderArmAndWeapon();
 }
