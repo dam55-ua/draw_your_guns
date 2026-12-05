@@ -353,8 +353,9 @@ void MainGameState::ProcessDeathEvent(DeathEvent event)
 
     map.destroyTerrainAt(event.position, deathExplosion.GetRadius());
 
-    for (Player& player : players)
+    for (int i = 0; i < static_cast<int>(players.size()); ++i)
     {
+        Player& player = players[i];
         if (player.GetHp() <= 0.0f) continue;
 
         const Rectangle bounds = player.GetBounds();
@@ -374,7 +375,7 @@ void MainGameState::ProcessDeathEvent(DeathEvent event)
 
             if (player.GetHp() <= 0.0f)
             {
-                deathSequence.Add({ player.GetTeam(), center });
+                deathSequence.Add({ player.GetTeam(), center, i });
             }
         }
     }
@@ -390,8 +391,9 @@ void MainGameState::ResolveImpact(Vector2 impactPosition)
 
     std::vector<DeathEvent> deaths;
 
-    for (Player& player : players)
+    for (int i = 0; i < static_cast<int>(players.size()); ++i)
     {
+        Player& player = players[i];
         if (player.GetHp() <= 0.0f) continue;
 
         const Rectangle bounds = player.GetBounds();
@@ -411,7 +413,7 @@ void MainGameState::ResolveImpact(Vector2 impactPosition)
 
             if (player.GetHp() <= 0.0f)
             {
-                deaths.push_back({ player.GetTeam(), center });
+                deaths.push_back({ player.GetTeam(), center, i });
             }
         }
     }
@@ -536,9 +538,10 @@ void MainGameState::render()
             gravestone.Render();
         }
 
-        for (const Player& player : players)
+        for (int i = 0; i < static_cast<int>(players.size()); ++i)
         {
-            if (player.IsAlive()) player.Render();
+            if (deathSequence.HasExploded(i)) continue;
+            players[i].Render();
         }
 
         if (!projectile.IsActive() && !deathSequence.IsActive() && !events.IsActive() &&
