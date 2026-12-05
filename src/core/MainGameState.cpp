@@ -94,9 +94,10 @@ void MainGameState::handleInput()
         state_machine->add_state(std::make_unique<PauseState>(*this), false);
         return;
     }
-    if (projectile.IsActive() || events.IsActive()) return;
+    if (projectile.IsActive() || events.IsActive() || deathSequence.IsActive()) return;
 
     Player& current = players[currentPlayerIndex];
+    if (!current.IsAlive()) return;
 
     if (IsKeyPressed(KEY_W) || IsKeyPressed(KEY_UP)) current.Jump();
 

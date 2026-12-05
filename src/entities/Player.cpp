@@ -90,7 +90,7 @@ void Player::ClearAim()
 
 void Player::Move(float direction, float dt, float minX, float maxX)
 {
-    if (direction == 0.0f || turnMoveBudget <= 0.0f) return;
+    if (!IsAlive() || direction == 0.0f || turnMoveBudget <= 0.0f) return;
 
     float step = direction * GameConfig::MOVE_SPEED * dt;
     if (std::fabs(step) > turnMoveBudget) step = (step > 0.0f) ? turnMoveBudget : -turnMoveBudget;
@@ -106,7 +106,7 @@ void Player::Move(float direction, float dt, float minX, float maxX)
 
 void Player::Jump()
 {
-    if (!grounded) return;
+    if (!IsAlive() || !grounded) return;
     velocityY = -GameConfig::JUMP_SPEED;
     grounded = false;
 }
@@ -182,7 +182,7 @@ bool Player::IsValidAim(Vector2 mousePosition) const
 
 void Player::UpdateAim(Vector2 mousePosition)
 {
-    if (!IsValidAim(mousePosition))
+    if (!IsAlive() || !IsValidAim(mousePosition))
     {
         aimPower = 0.0f;
         aimAngleDeg = 0.0f;
@@ -287,6 +287,7 @@ void Player::ApplyDamage(float amount)
 {
     hp -= amount;
     if (hp < 0.0f) hp = 0.0f;
+    if (!IsAlive()) ClearAim();
 }
 
 void Player::RenderBody() const

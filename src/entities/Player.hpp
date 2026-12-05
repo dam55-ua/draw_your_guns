@@ -29,6 +29,7 @@ class Player
         Vector2 GetPosition() const { return position; }
         Rectangle GetBounds() const;
         float GetHp() const { return hp; }
+        bool IsAlive() const { return hp > 0.0f; }
         void ApplyDamage(float amount);
         float GetRemainingMove() const { return turnMoveBudget; }
         float GetAimAngle() const { return aimAngleDeg; }
