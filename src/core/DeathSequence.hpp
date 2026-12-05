@@ -8,7 +8,7 @@
 struct DeathEvent
 {
     Player::Team team;
-    int playerIndex;
+    int playerIndex = -1;
 };
 
 class DeathSequence
@@ -19,6 +19,7 @@ class DeathSequence
 
         bool Update(float deltaTime);
         bool IsActive() const;
+        bool HasExploded(int playerIndex) const;
 
         const DeathEvent& Current() const;
 

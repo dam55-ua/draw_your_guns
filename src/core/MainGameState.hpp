@@ -3,6 +3,7 @@
 #include <Player.hpp>
 #include <Projectile.hpp>
 #include <Explosion.hpp>
+#include <Gravestone.hpp>
 #include <vector>
 #include <optional>
 #include <array>
@@ -36,6 +37,7 @@ class MainGameState : public GameState
         void ResolveImpact(Vector2 impactPosition);
         bool CheckGameOver();
         bool CheckPlayerImpact(Vector2 impactPosition) const;
+        void UpdateGravestones(float deltaTime);
         void ClampPlayerBounds(Player& player, float& minX, float& maxX) const;
         bool HasWallAhead(const Player& player, float direction, float deltaTime) const;
         void RenderHud() const;
@@ -43,6 +45,7 @@ class MainGameState : public GameState
         void ProcessDeathEvent(DeathEvent event);
 
         std::vector<Player> players;
+        std::vector<Gravestone> gravestones;
         Projectile projectile;
         Explosion explosion;
         std::vector<Explosion> deathExplosions;

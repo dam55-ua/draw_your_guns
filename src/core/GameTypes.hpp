@@ -19,6 +19,11 @@ namespace GameConfig
     const float SCREEN_MARGIN = 10.0f;
     const float MAX_STEP_HEIGHT = 12.0f;
     const int MAX_PLAYERS_PER_TEAM = 4;
+
+    // Lapida
+    const float GRAVESTONE_WIDTH = 37.0f;
+    const float GRAVESTONE_HEIGHT = 64.0f;
+
     // Escenario
     const float GROUND_HEIGHT = 48.0f;
 
