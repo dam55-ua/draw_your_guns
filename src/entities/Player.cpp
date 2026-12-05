@@ -12,6 +12,26 @@ namespace
         if (length <= 0.0001f) return { 0.0f, 0.0f };
         return { v.x / length, v.y / length };
     }
+
+    // Datos de assets/sprites/sprites.json (unidades de juego; el PNG está a escala x4).
+    struct AnimationSheet
+    {
+        const char* file;
+        const char* mask;
+        int frames;
+        float fps;
+    };
+
+    const float SPRITE_SCALE = 4.0f;
+    const Vector2 FRAME_SIZE = { 48.0f, 64.0f };
+    const Vector2 FEET_IN_FRAME = { 24.0f, 60.0f };
+
+    const AnimationSheet IDLE_SHEET = { "assets/sprites/player/player_quieto.png",
+                                        "assets/sprites/player/player_quieto_equipo.png", 4, 4.0f };
+    const AnimationSheet WALK_SHEET = { "assets/sprites/player/player_andar.png",
+                                        "assets/sprites/player/player_andar_equipo.png", 6, 12.0f };
+    const AnimationSheet JUMP_SHEET = { "assets/sprites/player/player_saltar.png",
+                                        "assets/sprites/player/player_saltar_equipo.png", 3, 8.0f };
 }
 
 Player::Player(Team team, Vector2 feetPosition)
@@ -23,7 +43,10 @@ Player::Player(Team team, Vector2 feetPosition)
       aimPower(0.0f),
       turnMoveBudget(0.0f),
       hp(GameConfig::PLAYER_MAX_HP),
-      grounded(true)
+      grounded(true),
+      animation(Animation::Idle),
+      animationTime(0.0f),
+      movedThisFrame(false)
 {
 }
 
@@ -47,6 +70,7 @@ void Player::Move(float direction, float dt, float minX, float maxX)
     if (newX > maxX) newX = maxX;
 
     turnMoveBudget -= std::fabs(newX - position.x);
+    if (newX != position.x) movedThisFrame = true;
     position.x = newX;
 }
 
@@ -59,6 +83,7 @@ void Player::Jump()
 
 void Player::Update(float dt, float groundY)
 {
+    UpdateAnimation(dt);
 
     if (grounded)
     {
@@ -82,6 +107,37 @@ void Player::Update(float dt, float groundY)
         position.y = groundY;
         velocityY = 0.0f;
         grounded = true;
+    }
+}
+
+void Player::UpdateAnimation(float dt)
+{
+    Animation next = Animation::Idle;
+    if (!grounded) next = Animation::Jump;
+    else if (movedThisFrame) next = Animation::Walk;
+    movedThisFrame = false;
+
+    if (next != animation)
+    {
+        animation = next;
+        animationTime = 0.0f;
+    }
+    animationTime += dt;
+}
+
+int Player::GetAnimationFrame() const
+{
+    switch (animation)
+    {
+        case Animation::Jump:
+            // 0: impulso, 1: subiendo, 2: cayendo
+            if (animationTime < 1.0f / JUMP_SHEET.fps) return 0;
+            return (velocityY < 0.0f) ? 1 : 2;
+        case Animation::Walk:
+            return static_cast<int>(animationTime * WALK_SHEET.fps) % WALK_SHEET.frames;
+        case Animation::Idle:
+        default:
+            return static_cast<int>(animationTime * IDLE_SHEET.fps) % IDLE_SHEET.frames;
     }
 }
 
@@ -173,16 +229,36 @@ void Player::ApplyDamage(float amount)
     if (hp < 0.0f) hp = 0.0f;
 }
 
+void Player::RenderBody() const
+{
+    const AnimationSheet& sheet = (animation == Animation::Walk) ? WALK_SHEET
+                                : (animation == Animation::Jump) ? JUMP_SHEET
+                                                                 : IDLE_SHEET;
+
+    ResourceManager& resources = ResourceManager::Get();
+    const Texture2D body = resources.GetTexture(sheet.file);
+    const Texture2D mask = resources.GetTexture(sheet.mask);
+
+    const float frameW = FRAME_SIZE.x * SPRITE_SCALE;
+    const float frameH = FRAME_SIZE.y * SPRITE_SCALE;
+    const bool facingLeft = (team == Team::Right);
+
+    // Ancho negativo en el origen = sprite volteado en horizontal.
+    const Rectangle source = { GetAnimationFrame() * frameW, 0.0f,
+                               facingLeft ? -frameW : frameW, frameH };
+    const Rectangle dest = { position.x - FEET_IN_FRAME.x, position.y - FEET_IN_FRAME.y,
+                             FRAME_SIZE.x, FRAME_SIZE.y };
+    const Color teamColor = (team == Team::Left) ? BLUE : RED;
+
+    DrawTexturePro(body, source, dest, { 0.0f, 0.0f }, 0.0f, WHITE);
+    DrawTexturePro(mask, source, dest, { 0.0f, 0.0f }, 0.0f, teamColor);
+}
+
 void Player::Render() const
 {
     const Rectangle bounds = GetBounds();
-    const Color bodyColor = (team == Team::Left) ? BLUE : RED;
 
-    DrawRectangleRec(bounds, bodyColor);
-    DrawRectangleLinesEx(bounds, 2.0f, Fade(WHITE, 0.6f));
-
-    DrawCircle(static_cast<int>(position.x), static_cast<int>(bounds.y - 10.0f), 10.0f, SKYBLUE);
-    DrawCircleLines(static_cast<int>(position.x), static_cast<int>(bounds.y - 10.0f), 10.0f, Fade(WHITE, 0.6f));
+    RenderBody();
 
     const Rectangle hpBack = { bounds.x, bounds.y - 26.0f, bounds.width, 5.0f };
     const Rectangle hpFill = { bounds.x, bounds.y - 26.0f, bounds.width * (hp / GameConfig::PLAYER_MAX_HP), 5.0f };

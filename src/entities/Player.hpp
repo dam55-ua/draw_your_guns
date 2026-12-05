@@ -35,8 +35,13 @@ class Player
         bool IsAiming() const { return aimPower > 0.0f; }
 
     private:
+        enum class Animation { Idle, Walk, Jump };
+
         Vector2 GetMuzzle() const;
         bool IsValidAim(Vector2 mousePosition) const;
+        void UpdateAnimation(float dt);
+        int GetAnimationFrame() const;
+        void RenderBody() const;
 
         Team team;
         Vector2 position;      // pies del personaje
@@ -47,4 +52,8 @@ class Player
         float turnMoveBudget;
         float hp;
         bool grounded;
+
+        Animation animation;
+        float animationTime;
+        bool movedThisFrame;
 };
