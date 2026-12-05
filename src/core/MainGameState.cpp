@@ -159,30 +159,7 @@ void MainGameState::update(float deltaTime)
 
             if (!current.HasWallAhead(direction, deltaTime, map))
             {
-                const Rectangle currentBounds = current.GetBounds();
-
-                Rectangle nextBounds = currentBounds;
-                nextBounds.x += direction * GameConfig::MOVE_SPEED * deltaTime;
-
-                bool blocked = false;
-                for (const Gravestone& gravestone : gravestones)
-                {
-                    const Rectangle grave = gravestone.GetBounds();
-
-                    // Si ya esta solapado, no le bloqueamos.
-                    if (CheckCollisionRecs(currentBounds, grave)) continue;
-
-                    if (CheckCollisionRecs(nextBounds, grave))
-                    {
-                        blocked = true;
-                        break;
-                    }
-                }
-
-                if (!blocked)
-                {
-                    current.Move(direction, deltaTime, minX, maxX);
-                }
+                current.Move(direction, deltaTime, minX, maxX);
             }
         }
 
@@ -192,25 +169,9 @@ void MainGameState::update(float deltaTime)
     for (Player& player : players)
     {
         const Vector2 position = player.GetPosition();
-        float groundY = static_cast<float>(
+        const float groundY = static_cast<float>(
             map.getGroundYAt(position.x, position.y)
         );
-
-        const Rectangle bounds = player.GetBounds();
-        for (const Gravestone& gravestone : gravestones)
-        {
-            const Rectangle grave = gravestone.GetBounds();
-
-            const bool overlapsX = bounds.x < grave.x + grave.width &&
-                                   bounds.x + bounds.width > grave.x;
-            if (!overlapsX) continue;
-
-            // La lapida hace de suelo si el jugador viene desde arriba.
-            if (bounds.y + bounds.height <= grave.y + 2.0f && grave.y < groundY)
-            {
-                groundY = grave.y;
-            }
-        }
 
         player.Update(deltaTime, groundY);
 
