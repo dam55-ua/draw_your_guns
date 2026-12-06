@@ -1,5 +1,6 @@
 #pragma once
 #include <GameTypes.hpp>
+#include <Accessory.hpp>
 
 class Map;
 
@@ -23,6 +24,8 @@ class Player
         bool HasWallAhead(float direction, float deltaTime, const Map& map) const;
 
         void Render() const;
+        // Solo el personaje (sin barra de vida), p. ej. para previsualizarlo en menús.
+        void RenderCharacter() const { RenderBody(); }
         void RenderAim() const;
         void RenderTrajectory(float groundY) const;
 
@@ -32,6 +35,8 @@ class Player
         float GetHp() const { return hp; }
         bool IsAlive() const { return hp > 0.0f; }
         void ApplyDamage(float amount);
+        Accessory GetAccessory() const { return accessory; }
+        void SetAccessory(Accessory value) { accessory = value; }
         float GetRemainingMove() const { return turnMoveBudget; }
         float GetAimAngle() const { return aimAngleDeg; }
         float GetAimPower() const { return aimPower; }
@@ -47,6 +52,7 @@ class Player
         void UpdateAnimation(float dt);
         int GetAnimationFrame() const;
         void RenderBody() const;
+        void RenderAccessory(Vector2 headCenter) const;
         void RenderArmAndWeapon() const;
 
         Team team;
@@ -59,6 +65,7 @@ class Player
         float hp;
         bool grounded;
         bool facingLeft;
+        Accessory accessory;
 
         Animation animation;
         float animationTime;

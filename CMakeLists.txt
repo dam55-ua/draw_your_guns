@@ -103,6 +103,8 @@ dyg_set_warnings(libCore)
 set(GAME_SOURCES
     src/main.cpp
     src/core/GameTypes.hpp
+    src/core/AccessorySelectionState.cpp
+    src/core/AccessorySelectionState.hpp
     src/core/DeathSequence.cpp
     src/core/DeathSequence.hpp
     src/core/EventSelectionState.cpp
@@ -121,6 +123,7 @@ set(GAME_SOURCES
     src/core/PauseState.cpp
     src/core/PauseState.hpp
     src/core/RoundTracker.hpp
+    src/entities/Accessory.hpp
     src/entities/Explosion.cpp
     src/entities/Explosion.hpp
     src/entities/Gravestone.cpp

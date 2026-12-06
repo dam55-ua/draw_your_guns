@@ -5,6 +5,7 @@ class EventSelectionState : public GameState {
     MapEventConfig config;
     int focus = 0;
 public:
+    explicit EventSelectionState(MapEventConfig config = {}) : config(config) {}
     void init() override {}
     void handleInput() override;
     void update(float) override {}

@@ -15,7 +15,7 @@
 class MainGameState : public GameState
 {
     public:
-        explicit MainGameState(MapEventConfig config = {});
+        explicit MainGameState(MapEventConfig config = {}, TeamAccessories accessories = {});
         ~MainGameState() = default;
 
         void init() override;
@@ -53,6 +53,7 @@ class MainGameState : public GameState
         int currentPlayerIndex;
         RoundTracker rounds;
         MapEventConfig eventConfig;
+        TeamAccessories teamAccessories;
         MapEventManager events;
         std::optional<ShotData> pendingShot;
         // Cada tramo ocupa todo el espacio desde su superficie hasta el fondo de la ventana.
