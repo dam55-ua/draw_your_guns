@@ -14,7 +14,7 @@ class GameOverState : public GameState
             Draw
         };
 
-        explicit GameOverState(Result result, MapEventConfig config = {});
+        explicit GameOverState(Result result, MapEventConfig config = {}, TeamAccessories accessories = {});
         ~GameOverState() = default;
 
         void init() override;
@@ -28,5 +28,6 @@ class GameOverState : public GameState
     private:
         Result result;
         MapEventConfig config;
+        TeamAccessories accessories;
         float elapsed;
 };

@@ -5,25 +5,9 @@
 #include <ResourceManager.hpp>
 #include <raylib.h>
 #include <memory>
-#include <utility>
 #include <vector>
 
-namespace
-{
-    // Accesorios disponibles barajados (sin None), para no repetir dentro de un equipo.
-    std::vector<Accessory> ShuffledAccessories()
-    {
-        std::vector<Accessory> pool;
-        for (int i = static_cast<int>(Accessory::None) + 1; i < static_cast<int>(Accessory::Count); ++i)
-            pool.push_back(static_cast<Accessory>(i));
-
-        for (int i = static_cast<int>(pool.size()) - 1; i > 0; --i)
-            std::swap(pool[i], pool[GetRandomValue(0, i)]);
-        return pool;
-    }
-}
-
-MainGameState::MainGameState(MapEventConfig config): players{}, projectile(), explosion(), currentPlayerIndex(0), eventConfig(config), events(config), pendingShot(std::nullopt), 
+MainGameState::MainGameState(MapEventConfig config, TeamAccessories accessories): players{}, projectile(), explosion(), currentPlayerIndex(0), eventConfig(config), teamAccessories(accessories), events(config), pendingShot(std::nullopt), 
 								map(GetScreenWidth(), GetScreenHeight())
 {
 }
@@ -63,16 +47,13 @@ void MainGameState::init()
     deathExplosions.clear();
     deathSequence.Reset();
 
-    const std::vector<Accessory> leftAccessories = ShuffledAccessories();
-    const std::vector<Accessory> rightAccessories = ShuffledAccessories();
-
     for(int i = 0; i < GameConfig::MAX_PLAYERS_PER_TEAM; ++i){
         float t = (i + 0.5f) / GameConfig::MAX_PLAYERS_PER_TEAM;
 
         players.emplace_back(Player::Team::Left,  Vector2{ b0.x + b0.width * t, b0.y });
-        players.back().SetAccessory(leftAccessories[i % leftAccessories.size()]);
+        players.back().SetAccessory(teamAccessories.left);
         players.emplace_back(Player::Team::Right, Vector2{ b1.x + b1.width * t, b1.y });
-        players.back().SetAccessory(rightAccessories[i % rightAccessories.size()]);
+        players.back().SetAccessory(teamAccessories.right);
     }
 
     gravestones.clear();
@@ -124,7 +105,7 @@ void MainGameState::update(float deltaTime)
 {
     if (restartRequested)
     {
-        state_machine->add_state(std::make_unique<MainGameState>(eventConfig), true);
+        state_machine->add_state(std::make_unique<MainGameState>(eventConfig, teamAccessories), true);
         return;
     }
 
@@ -136,7 +117,7 @@ void MainGameState::update(float deltaTime)
         if (currentTeam == Player::Team::Left)
             winner = GameOverState::Result::RightWins;
 
-        state_machine->add_state(std::make_unique<GameOverState>(winner, eventConfig), true);
+        state_machine->add_state(std::make_unique<GameOverState>(winner, eventConfig, teamAccessories), true);
         return;
     }
 
@@ -427,7 +408,7 @@ bool MainGameState::CheckGameOver()
     // Doble KO: empate 
     if (!leftAlive && !rightAlive)
     {
-       state_machine->add_state(std::make_unique<GameOverState>(GameOverState::Result::Draw, eventConfig), true);
+       state_machine->add_state(std::make_unique<GameOverState>(GameOverState::Result::Draw, eventConfig, teamAccessories), true);
        return true;
     }
 
@@ -437,7 +418,7 @@ bool MainGameState::CheckGameOver()
         winner = GameOverState::Result::LeftWins;
     }
 
-    state_machine->add_state(std::make_unique<GameOverState>(winner, eventConfig), true);
+    state_machine->add_state(std::make_unique<GameOverState>(winner, eventConfig, teamAccessories), true);
     return true;
 }
 

@@ -24,6 +24,8 @@ class Player
         bool HasWallAhead(float direction, float deltaTime, const Map& map) const;
 
         void Render() const;
+        // Solo el personaje (sin barra de vida), p. ej. para previsualizarlo en menús.
+        void RenderCharacter() const { RenderBody(); }
         void RenderAim() const;
         void RenderTrajectory(float groundY) const;
 

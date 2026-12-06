@@ -1,5 +1,5 @@
 #include <EventSelectionState.hpp>
-#include <MainGameState.hpp>
+#include <AccessorySelectionState.hpp>
 #include <MainMenuState.hpp>
 #include <StateMachine.hpp>
 
@@ -15,7 +15,7 @@ void EventSelectionState::handleInput() {
             case 0: config.ufo = !config.ufo; break;
             case 1: config.water = !config.water; break;
             case 2: config.airstrike = !config.airstrike; break;
-            case 3: state_machine->add_state(std::make_unique<MainGameState>(config), true); break;
+            case 3: state_machine->add_state(std::make_unique<AccessorySelectionState>(config), true); break;
         }
     }
 }
