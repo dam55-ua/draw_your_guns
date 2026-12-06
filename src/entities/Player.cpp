@@ -46,6 +46,13 @@ namespace
     const char* FACE_FILE = "assets/sprites/player/cara_defecto.png";
     const Vector2 FACE_SIZE = { 20.0f, 20.0f };
 
+    // Accesorio de cabeza: su head_center se coloca sobre el centro de la cabeza.
+    const Vector2 ACCESSORY_SIZE = { 40.0f, 40.0f };
+    const Vector2 ACCESSORY_HEAD_CENTER = { 20.0f, 29.0f };
+
+    // Altura de la barra de vida respecto a los pies.
+    const float HP_BAR_OFFSET_Y = 76.0f;
+
     // Brazo: apunta a la derecha y gira sobre el hombro.
     const char* ARM_FILE = "assets/sprites/player/brazo.png";
     const char* ARM_MASK = "assets/sprites/player/brazo_equipo.png";
@@ -80,6 +87,7 @@ Player::Player(Team team, Vector2 feetPosition)
       hp(GameConfig::PLAYER_MAX_HP),
       grounded(true),
       facingLeft(team == Team::Right),
+      accessory(Accessory::None),
       animation(Animation::Idle),
       animationTime(0.0f),
       movedThisFrame(false)
@@ -331,12 +339,33 @@ void Player::RenderBody() const
     const Rectangle faceSource = { 0.0f, 0.0f, facingLeft ? -faceW : faceW,
                                    static_cast<float>(face.height) };
     const float headX = facingLeft ? FRAME_SIZE.x - HEAD_X : HEAD_X;
-    const Rectangle faceDest = { dest.x + headX - FACE_SIZE.x * 0.5f,
-                                 dest.y + sheet.headY[frame] - FACE_SIZE.y * 0.5f,
+    const Vector2 headCenter = { dest.x + headX, dest.y + sheet.headY[frame] };
+    const Rectangle faceDest = { headCenter.x - FACE_SIZE.x * 0.5f,
+                                 headCenter.y - FACE_SIZE.y * 0.5f,
                                  FACE_SIZE.x, FACE_SIZE.y };
     DrawTexturePro(face, faceSource, faceDest, { 0.0f, 0.0f }, 0.0f, WHITE);
 
+    RenderAccessory(headCenter);
+
     if (aimPose) RenderArmAndWeapon();
+}
+
+void Player::RenderAccessory(Vector2 headCenter) const
+{
+    const char* file = GetAccessoryFile(accessory);
+    if (file == nullptr) return;
+
+    const Texture2D texture = ResourceManager::Get().GetTexture(file);
+    if (texture.id == 0) return;
+
+    // Volteado igual que la cara para que mire hacia el mismo lado.
+    const float width = static_cast<float>(texture.width);
+    const Rectangle source = { 0.0f, 0.0f, facingLeft ? -width : width,
+                               static_cast<float>(texture.height) };
+    const Rectangle dest = { headCenter.x - ACCESSORY_HEAD_CENTER.x,
+                             headCenter.y - ACCESSORY_HEAD_CENTER.y,
+                             ACCESSORY_SIZE.x, ACCESSORY_SIZE.y };
+    DrawTexturePro(texture, source, dest, { 0.0f, 0.0f }, 0.0f, WHITE);
 }
 
 void Player::RenderArmAndWeapon() const
@@ -380,8 +409,10 @@ void Player::Render() const
 
     RenderBody();
 
-    const Rectangle hpBack = { bounds.x, bounds.y - 26.0f, bounds.width, 5.0f };
-    const Rectangle hpFill = { bounds.x, bounds.y - 26.0f, bounds.width * (hp / GameConfig::PLAYER_MAX_HP), 5.0f };
+    // Por encima del accesorio más alto (chistera), para que no lo tape.
+    const float hpY = position.y - HP_BAR_OFFSET_Y;
+    const Rectangle hpBack = { bounds.x, hpY, bounds.width, 5.0f };
+    const Rectangle hpFill = { bounds.x, hpY, bounds.width * (hp / GameConfig::PLAYER_MAX_HP), 5.0f };
     DrawRectangleRec(hpBack, Fade(BLACK, 0.5f));
     DrawRectangleRec(hpFill, GREEN);
 }

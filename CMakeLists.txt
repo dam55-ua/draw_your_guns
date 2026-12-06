@@ -121,6 +121,7 @@ set(GAME_SOURCES
     src/core/PauseState.cpp
     src/core/PauseState.hpp
     src/core/RoundTracker.hpp
+    src/entities/Accessory.hpp
     src/entities/Explosion.cpp
     src/entities/Explosion.hpp
     src/entities/Gravestone.cpp
