@@ -26,6 +26,9 @@ namespace GameConfig
 
     // Estructuras colocables (issue #74)
     const float STRUCTURE_MAX_HP = 100.0f;
+    const int   STRUCTURES_PER_TURN = 1;
+    // Margen que puede hundirse en el terreno para poder apoyarla en el suelo.
+    const float STRUCTURE_TERRAIN_TOLERANCE = 6.0f;
 
     // Escenario
     const float GROUND_HEIGHT = 48.0f;

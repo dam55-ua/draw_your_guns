@@ -63,6 +63,8 @@ void MainGameState::init()
     structures.clear();
     structureMenu.Close();
     buildType.reset();
+    buildFlipped = false;
+    structuresPlacedThisTurn = 0;
 
     projectile = Projectile();
     explosion = Explosion();
@@ -111,7 +113,7 @@ void MainGameState::handleInput()
         {
             structureMenu.Close();
         }
-        else
+        else if (CanBuildThisTurn())
         {
             buildType.reset();
             current.ClearAim();
@@ -134,8 +136,20 @@ void MainGameState::handleInput()
 
     if (buildType.has_value())
     {
-        // Modo construcción: clic derecho cancela. ENTER sigue pasando turno.
-        if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) buildType.reset();
+        // Modo construcción: clic coloca, R voltea, clic derecho cancela. ENTER sigue pasando turno.
+        if (IsKeyPressed(KEY_R)) buildFlipped = !buildFlipped;
+
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+        {
+            const Structure ghost = GetGhostStructure();
+            if (CanPlaceStructure(ghost))
+            {
+                structures.push_back(ghost);
+                ++structuresPlacedThisTurn;
+                buildType.reset();
+            }
+        }
+        else if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) buildType.reset();
         else if (IsKeyPressed(KEY_ENTER)) NextTurn();
         return;
     }
@@ -284,6 +298,47 @@ void MainGameState::update(float deltaTime)
     }
 
     UpdateGravestones(deltaTime);
+}
+
+Structure MainGameState::GetGhostStructure() const
+{
+    // Solo se usa en modo construcción; el fantasma va centrado en el ratón.
+    return Structure(buildType.value_or(StructureType::Floor), GetMousePosition(), buildFlipped);
+}
+
+bool MainGameState::CanPlaceStructure(const Structure& structure) const
+{
+    const Rectangle bounds = structure.GetBounds();
+
+    // Dentro de la pantalla y por encima del agua.
+    if (bounds.x < GameConfig::SCREEN_MARGIN || bounds.y < 0.0f ||
+        bounds.x + bounds.width > static_cast<float>(GetScreenWidth()) - GameConfig::SCREEN_MARGIN ||
+        bounds.y + bounds.height > static_cast<float>(map.getWaterTopY()))
+    {
+        return false;
+    }
+
+    // Sin meterse en el terreno (se permite hundir un poco los bordes para apoyarla).
+    const float t = GameConfig::STRUCTURE_TERRAIN_TOLERANCE;
+    const Rectangle inner = { bounds.x + t, bounds.y + t, bounds.width - 2.0f * t, bounds.height - 2.0f * t };
+    if (map.checkCollision(inner)) return false;
+
+    for (const Player& player : players)
+    {
+        if (player.IsAlive() && CheckCollisionRecs(bounds, player.GetBounds())) return false;
+    }
+
+    for (const Gravestone& gravestone : gravestones)
+    {
+        if (CheckCollisionRecs(bounds, gravestone.GetBounds())) return false;
+    }
+
+    for (const Structure& other : structures)
+    {
+        if (CheckCollisionRecs(bounds, other.GetBounds())) return false;
+    }
+
+    return true;
 }
 
 bool MainGameState::CheckPlayerImpact(Vector2 impactPosition) const
@@ -480,6 +535,7 @@ void MainGameState::NextTurn()
     players[currentPlayerIndex].ClearAim();   // que no se quede en pose de apuntar
     structureMenu.Close();
     buildType.reset();
+    structuresPlacedThisTurn = 0;
     if (next >= 0) {
         currentPlayerIndex = next;
         players[next].ResetTurn();
@@ -526,8 +582,13 @@ void MainGameState::RenderHud() const
 
     if (buildType.has_value())
     {
-        DrawText(TextFormat("Construyendo: %s  (clic dcho. o ESC: cancelar)", Structure::GetName(*buildType)),
+        DrawText(TextFormat("Construyendo: %s  (click: colocar | R: voltear | clic dcho. o ESC: cancelar)",
+                            Structure::GetName(*buildType)),
                  20, GetScreenHeight() - 82, 18, MAROON);
+    }
+    else if (!CanBuildThisTurn())
+    {
+        DrawText("Ya has colocado la estructura de este turno", 20, GetScreenHeight() - 82, 18, GRAY);
     }
 
     DrawText("Raton: apuntar | Click: disparar | E: estructuras | ENTER: pasar turno",
@@ -565,6 +626,17 @@ void MainGameState::render()
             const Player& current = players[currentPlayerIndex];
             current.RenderAim();
             current.RenderTrajectory(GetGroundY());
+        }
+
+        if (buildType.has_value() && !projectile.IsActive() && !events.IsActive() &&
+            !deathSequence.IsActive())
+        {
+            // Fantasma: verde si se puede colocar ahí, rojo si no.
+            const Structure ghost = GetGhostStructure();
+            const bool valid = CanPlaceStructure(ghost);
+            const Color tint = valid ? Color{ 160, 255, 160, 170 } : Color{ 255, 120, 120, 170 };
+            ghost.Render(tint);
+            DrawRectangleLinesEx(ghost.GetBounds(), 2.0f, valid ? DARKGREEN : RED);
         }
 
         projectile.Render();

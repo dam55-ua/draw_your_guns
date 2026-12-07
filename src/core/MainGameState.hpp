@@ -45,6 +45,9 @@ class MainGameState : public GameState
         void RenderHud() const;
         // Menú de estructuras abierto o modo construcción activo: no se apunta ni se dispara.
         bool IsChoosingStructure() const { return structureMenu.IsOpen() || buildType.has_value(); }
+        bool CanBuildThisTurn() const { return structuresPlacedThisTurn < GameConfig::STRUCTURES_PER_TURN; }
+        Structure GetGhostStructure() const;
+        bool CanPlaceStructure(const Structure& structure) const;
 
         void ProcessDeathEvent(DeathEvent event);
 
@@ -53,6 +56,8 @@ class MainGameState : public GameState
         std::vector<Structure> structures;   // estructuras colocadas por los jugadores
         StructureMenu structureMenu;
         std::optional<StructureType> buildType;   // tipo elegido en el menú (modo construcción)
+        bool buildFlipped = false;                // espejo horizontal del fantasma (tecla R)
+        int structuresPlacedThisTurn = 0;
         Projectile projectile;
         Explosion explosion;
         std::vector<Explosion> deathExplosions;
