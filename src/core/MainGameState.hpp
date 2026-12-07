@@ -37,6 +37,8 @@ class MainGameState : public GameState
         float GetGroundY() const;
         void NextTurn();
         void ResolveImpact(Vector2 impactPosition);
+        // Daña las estructuras alcanzadas por una explosión y quita las destruidas.
+        void DamageStructuresAt(Vector2 center, float radius);
         bool CheckGameOver();
         bool CheckPlayerImpact(Vector2 impactPosition) const;
         // Primer punto del tramo from->to en el que el proyectil toca una estructura.

@@ -1,6 +1,7 @@
 #include "Structure.hpp"
 #include <GameTypes.hpp>
 #include <ResourceManager.hpp>
+#include <cmath>
 
 namespace
 {
@@ -85,6 +86,31 @@ bool Structure::CollidesWith(Rectangle rect) const
 
     // Por debajo de la superficie todo es sólido hasta la base.
     return rect.y + rect.height > GetTopYOver(rect.x, rect.x + rect.width);
+}
+
+float Structure::DistanceTo(Vector2 point) const
+{
+    const Rectangle bounds = GetBounds();
+
+    // Punto del rectángulo más cercano al punto dado.
+    float closestX = point.x;
+    if (closestX < bounds.x) closestX = bounds.x;
+    if (closestX > bounds.x + bounds.width) closestX = bounds.x + bounds.width;
+
+    float closestY = point.y;
+    if (closestY < bounds.y) closestY = bounds.y;
+    if (closestY > bounds.y + bounds.height) closestY = bounds.y + bounds.height;
+
+    const float dx = point.x - closestX;
+    const float dy = point.y - closestY;
+    return std::sqrt(dx * dx + dy * dy);
+}
+
+Color Structure::GetDamageTint() const
+{
+    const float ratio = hp / GameConfig::STRUCTURE_MAX_HP;
+    const unsigned char value = static_cast<unsigned char>(130.0f + 125.0f * ratio);
+    return { value, value, value, 255 };
 }
 
 void Structure::ApplyDamage(float amount)

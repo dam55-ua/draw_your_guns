@@ -482,6 +482,7 @@ void MainGameState::ProcessDeathEvent(DeathEvent event)
     deathExplosions.push_back(deathExplosion);
 
     map.destroyTerrainAt(deathPosition, deathExplosion.GetRadius());
+    DamageStructuresAt(deathPosition, deathExplosion.GetRadius());
 
     for (int i = 0; i < static_cast<int>(players.size()); ++i)
     {
@@ -512,12 +513,30 @@ void MainGameState::ProcessDeathEvent(DeathEvent event)
 }
 
 
+void MainGameState::DamageStructuresAt(Vector2 center, float radius)
+{
+    for (Structure& structure : structures)
+    {
+        const float distance = structure.DistanceTo(center);
+        if (distance >= radius) continue;
+
+        // Igual que el daño a jugadores: máximo en el centro y 0 en el borde.
+        structure.ApplyDamage(GameConfig::STRUCTURE_EXPLOSION_DAMAGE * (1.0f - distance / radius));
+    }
+
+    // Las destruidas desaparecen; lo que tuvieran encima cae solo en el siguiente frame.
+    structures.erase(std::remove_if(structures.begin(), structures.end(),
+                                    [](const Structure& s) { return s.IsDestroyed(); }),
+                     structures.end());
+}
+
 void MainGameState::ResolveImpact(Vector2 impactPosition)
 {
     projectile.Deactivate();
     explosion.Activate(impactPosition);
 
     map.destroyTerrainAt(impactPosition, explosion.GetRadius());
+    DamageStructuresAt(impactPosition, explosion.GetRadius());
 
     std::vector<DeathEvent> deaths;
 
@@ -680,7 +699,7 @@ void MainGameState::render()
 
         for (const Structure& structure : structures)
         {
-            structure.Render();
+            structure.Render(structure.GetDamageTint());
         }
 
         for (const Gravestone& gravestone : gravestones)

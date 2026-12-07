@@ -31,7 +31,12 @@ class Structure
         // Choque con un rectángulo respetando la forma (triángulo en la escalera).
         bool CollidesWith(Rectangle rect) const;
 
+        // Distancia de un punto a la estructura (0 si está dentro de su rectángulo).
+        float DistanceTo(Vector2 point) const;
+
         void ApplyDamage(float amount);
+        // Color para dibujarla más oscura cuanto más dañada está.
+        Color GetDamageTint() const;
 
         // tint permite dibujarla semitransparente o coloreada (p. ej. de fantasma).
         void Render(Color tint = WHITE) const;
