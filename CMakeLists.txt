@@ -132,6 +132,8 @@ set(GAME_SOURCES
     src/entities/Player.hpp
     src/entities/Projectile.cpp
     src/entities/Projectile.hpp
+    src/entities/Structure.cpp
+    src/entities/Structure.hpp
     src/map/Map.cpp
     src/map/Map.hpp
     src/map/Segment.cpp

@@ -4,6 +4,7 @@
 #include <Projectile.hpp>
 #include <Explosion.hpp>
 #include <Gravestone.hpp>
+#include <Structure.hpp>
 #include <vector>
 #include <optional>
 #include <array>
@@ -46,6 +47,7 @@ class MainGameState : public GameState
 
         std::vector<Player> players;
         std::vector<Gravestone> gravestones;
+        std::vector<Structure> structures;   // estructuras colocadas por los jugadores
         Projectile projectile;
         Explosion explosion;
         std::vector<Explosion> deathExplosions;

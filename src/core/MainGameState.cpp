@@ -32,6 +32,9 @@ void MainGameState::init()
 
     resources.GetTexture( "assets/sprites/structures/lapida.png" );
 
+    for (int i = 0; i < static_cast<int>(StructureType::Count); ++i)
+        resources.GetTexture( Structure::GetTexturePath(static_cast<StructureType>(i)) );
+
     for (int i = static_cast<int>(Accessory::None) + 1; i < static_cast<int>(Accessory::Count); ++i)
         resources.GetTexture( GetAccessoryFile(static_cast<Accessory>(i)) );
 
@@ -57,6 +60,7 @@ void MainGameState::init()
     }
 
     gravestones.clear();
+    structures.clear();
 
     projectile = Projectile();
     explosion = Explosion();
@@ -484,6 +488,11 @@ void MainGameState::render()
 
         ClearBackground(SKYBLUE);
    		map.draw();
+
+        for (const Structure& structure : structures)
+        {
+            structure.Render();
+        }
 
         for (const Gravestone& gravestone : gravestones)
         {

@@ -24,6 +24,9 @@ namespace GameConfig
     const float GRAVESTONE_WIDTH = 37.0f;
     const float GRAVESTONE_HEIGHT = 64.0f;
 
+    // Estructuras colocables (issue #74)
+    const float STRUCTURE_MAX_HP = 100.0f;
+
     // Escenario
     const float GROUND_HEIGHT = 48.0f;
 

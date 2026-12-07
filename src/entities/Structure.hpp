@@ -1,0 +1,43 @@
+#pragma once
+#include <raylib.h>
+
+// Tipos de estructura que el jugador puede colocar en su turno (issue #74).
+enum class StructureType
+{
+    Floor,   // Suelo: plataforma horizontal sobre la que se puede andar
+    Wall,    // Pared: bloque vertical que sirve de cobertura
+    Stairs,  // Escalera: triángulo rectángulo para subir a sitios altos
+    Count
+};
+
+class Structure
+{
+    public:
+        // center: centro de la estructura. flipped: espejo horizontal
+        // (la escalera sube hacia la izquierda sin espejo y hacia la derecha con él).
+        Structure(StructureType type, Vector2 center, bool flipped = false);
+
+        // Datos de cada tipo (tamaño en unidades de juego, sprite y nombre para la UI).
+        static Vector2 GetSize(StructureType type);
+        static const char* GetTexturePath(StructureType type);
+        static const char* GetName(StructureType type);
+        static Rectangle GetBoundsAt(StructureType type, Vector2 center);
+
+        void ApplyDamage(float amount);
+
+        // tint permite dibujarla semitransparente o coloreada (p. ej. de fantasma).
+        void Render(Color tint = WHITE) const;
+
+        StructureType GetType() const { return type; }
+        Vector2 GetCenter() const { return center; }
+        Rectangle GetBounds() const { return GetBoundsAt(type, center); }
+        bool IsFlipped() const { return flipped; }
+        float GetHp() const { return hp; }
+        bool IsDestroyed() const { return hp <= 0.0f; }
+
+    private:
+        StructureType type;
+        Vector2 center;
+        bool flipped;
+        float hp;
+};
