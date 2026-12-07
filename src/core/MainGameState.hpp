@@ -39,6 +39,8 @@ class MainGameState : public GameState
         void ResolveImpact(Vector2 impactPosition);
         bool CheckGameOver();
         bool CheckPlayerImpact(Vector2 impactPosition) const;
+        // Primer punto del tramo from->to en el que el proyectil toca una estructura.
+        std::optional<Vector2> FindStructureImpact(Vector2 from, Vector2 to, float radius) const;
         void UpdateGravestones(float deltaTime);
         void ClampPlayerBounds(Player& player, float& minX, float& maxX) const;
         bool HasWallAhead(const Player& player, float direction, float deltaTime) const;

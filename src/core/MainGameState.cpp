@@ -5,6 +5,8 @@
 #include <ResourceManager.hpp>
 #include <raylib.h>
 #include <memory>
+#include <algorithm>
+#include <cmath>
 #include <vector>
 
 MainGameState::MainGameState(MapEventConfig config, TeamAccessories accessories): players{}, projectile(), explosion(), currentPlayerIndex(0), eventConfig(config), teamAccessories(accessories), events(config), pendingShot(std::nullopt), 
@@ -252,8 +254,14 @@ void MainGameState::update(float deltaTime)
     {
         const Vector2 positionNow = projectile.GetPosition();
         const float radius = projectile.GetRadius();
+        const std::optional<Vector2> structureImpact = FindStructureImpact(projectile.GetPreviousPosition(), positionNow, radius);
 
-        if (map.checkCollisionProjectile(positionNow, radius))
+        if (structureImpact.has_value())
+        {
+            // Las estructuras paran el proyectil: la pared sirve de cobertura.
+            ResolveImpact(*structureImpact);
+        }
+        else if (map.checkCollisionProjectile(positionNow, radius))
         {
             ResolveImpact(positionNow);
         }
@@ -381,6 +389,32 @@ bool MainGameState::CanPlaceStructure(const Structure& structure) const
     }
 
     return true;
+}
+
+std::optional<Vector2> MainGameState::FindStructureImpact(Vector2 from, Vector2 to, float radius) const
+{
+    if (structures.empty()) return std::nullopt;
+
+    // Se recorre el tramo del último frame a pasos de un radio: a máxima potencia
+    // el proyectil avanza más que el ancho de la pared y la atravesaría.
+    const float dx = to.x - from.x;
+    const float dy = to.y - from.y;
+    const float distance = std::sqrt(dx * dx + dy * dy);
+    const int steps = std::max(1, static_cast<int>(std::ceil(distance / radius)));
+
+    for (int i = 1; i <= steps; ++i)
+    {
+        const float t = static_cast<float>(i) / static_cast<float>(steps);
+        const Vector2 point = { from.x + dx * t, from.y + dy * t };
+        const Rectangle box = { point.x - radius, point.y - radius, radius * 2.0f, radius * 2.0f };
+
+        for (const Structure& structure : structures)
+        {
+            if (structure.CollidesWith(box)) return point;
+        }
+    }
+
+    return std::nullopt;
 }
 
 bool MainGameState::CheckPlayerImpact(Vector2 impactPosition) const
