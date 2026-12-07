@@ -12,7 +12,7 @@ void OptionsState::handleInput()
     }
 
     if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE))
-        ToggleFullscreen();
+        ToggleBorderlessWindowed();
 }
 
 void OptionsState::update(float deltaTime)
@@ -34,7 +34,7 @@ void OptionsState::render()
              Color{ 46, 19, 5, 255 });
 
     const char* fullscreenText = "Pantalla completa: NO";
-    if (IsWindowFullscreen())
+    if (IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE))
         fullscreenText = "Pantalla completa: SI";
 
     DrawText(fullscreenText, (width - MeasureText(fullscreenText, 30)) / 2,

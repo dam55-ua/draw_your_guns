@@ -12,7 +12,7 @@ int main()
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "Draw your guns!");
     SetExitKey(KEY_NULL);
-    ToggleFullscreen();
+    ToggleBorderlessWindowed();
     SetTargetFPS(60);
 
     float delta_time = 0.0f;
