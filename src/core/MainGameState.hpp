@@ -49,6 +49,7 @@ class MainGameState : public GameState
         // Suelo bajo unos pies (terreno o estructura) para un cuerpo de ancho 2*halfWidth.
         float GetGroundYAt(float x, float halfWidth, float feetY) const;
         void RenderHud() const;
+        void DrawBackground() const;
         // Menú de estructuras abierto o modo construcción activo: no se apunta ni se dispara.
         bool IsChoosingStructure() const { return structureMenu.IsOpen() || buildType.has_value(); }
         bool CanBuildThisTurn() const { return structuresPlacedThisTurn < GameConfig::STRUCTURES_PER_TURN; }
