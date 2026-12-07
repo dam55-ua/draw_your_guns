@@ -42,6 +42,8 @@ class MainGameState : public GameState
         void UpdateGravestones(float deltaTime);
         void ClampPlayerBounds(Player& player, float& minX, float& maxX) const;
         bool HasWallAhead(const Player& player, float direction, float deltaTime) const;
+        // Suelo bajo unos pies (terreno o estructura) para un cuerpo de ancho 2*halfWidth.
+        float GetGroundYAt(float x, float halfWidth, float feetY) const;
         void RenderHud() const;
         // Menú de estructuras abierto o modo construcción activo: no se apunta ni se dispara.
         bool IsChoosingStructure() const { return structureMenu.IsOpen() || buildType.has_value(); }

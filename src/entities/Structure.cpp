@@ -57,6 +57,36 @@ Rectangle Structure::GetBoundsAt(StructureType type, Vector2 center)
     return { center.x - size.x * 0.5f, center.y - size.y * 0.5f, size.x, size.y };
 }
 
+float Structure::GetSurfaceYAt(float x) const
+{
+    const Rectangle bounds = GetBounds();
+    if (type != StructureType::Stairs) return bounds.y;
+
+    float t = (x - bounds.x) / bounds.width;   // 0 en el borde izquierdo, 1 en el derecho
+    if (t < 0.0f) t = 0.0f;
+    if (t > 1.0f) t = 1.0f;
+
+    // Sin espejo la parte alta de la escalera está a la izquierda (como el PNG).
+    if (flipped) t = 1.0f - t;
+    return bounds.y + t * bounds.height;
+}
+
+float Structure::GetTopYOver(float minX, float maxX) const
+{
+    // La superficie es una recta: el punto más alto está en uno de los extremos.
+    const float a = GetSurfaceYAt(minX);
+    const float b = GetSurfaceYAt(maxX);
+    return (a < b) ? a : b;
+}
+
+bool Structure::CollidesWith(Rectangle rect) const
+{
+    if (!CheckCollisionRecs(rect, GetBounds())) return false;
+
+    // Por debajo de la superficie todo es sólido hasta la base.
+    return rect.y + rect.height > GetTopYOver(rect.x, rect.x + rect.width);
+}
+
 void Structure::ApplyDamage(float amount)
 {
     hp -= amount;

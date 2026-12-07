@@ -206,7 +206,7 @@ void MainGameState::update(float deltaTime)
             float maxX = 0.0f;
             ClampPlayerBounds(current, minX, maxX);
 
-            if (!current.HasWallAhead(direction, deltaTime, map))
+            if (!HasWallAhead(current, direction, deltaTime))
             {
                 current.Move(direction, deltaTime, minX, maxX);
             }
@@ -218,9 +218,7 @@ void MainGameState::update(float deltaTime)
     for (Player& player : players)
     {
         const Vector2 position = player.GetPosition();
-        const float groundY = static_cast<float>(
-            map.getGroundYAt(position.x, position.y)
-        );
+        const float groundY = GetGroundYAt(position.x, GameConfig::PLAYER_WIDTH * 0.5f, position.y);
 
         player.Update(deltaTime, groundY);
 
@@ -300,6 +298,50 @@ void MainGameState::update(float deltaTime)
     UpdateGravestones(deltaTime);
 }
 
+float MainGameState::GetGroundYAt(float x, float halfWidth, float feetY) const
+{
+    float groundY = static_cast<float>(map.getGroundYAt(x, feetY));
+
+    // Una estructura cuenta como suelo si su superficie no está más alta que un
+    // escalón: así se sube por la escalera andando y se aterriza encima del suelo
+    // al caer, pero se puede atravesar desde abajo al saltar.
+    const float minX = x - halfWidth;
+    const float maxX = x + halfWidth;
+    const float stepLimit = feetY - GameConfig::MAX_STEP_HEIGHT;
+
+    for (const Structure& structure : structures)
+    {
+        const Rectangle bounds = structure.GetBounds();
+        if (maxX <= bounds.x || minX >= bounds.x + bounds.width) continue;
+
+        const float top = structure.GetTopYOver(minX, maxX);
+        if (top >= stepLimit && top < groundY) groundY = top;
+    }
+
+    return groundY;
+}
+
+bool MainGameState::HasWallAhead(const Player& player, float direction, float deltaTime) const
+{
+    if (player.HasWallAhead(direction, deltaTime, map)) return true;
+
+    // Misma sonda que Player::HasWallAhead pero cubriendo todo el cuerpo por
+    // encima de un escalón: la pared (o el lado alto de la escalera) frena al jugador.
+    const Rectangle bounds = player.GetBounds();
+    const float feetY = bounds.y + bounds.height;
+    const float probeWidth = GameConfig::MOVE_SPEED * deltaTime + 2.0f;
+
+    Rectangle probe = { 0.0f, bounds.y, probeWidth, feetY - GameConfig::MAX_STEP_HEIGHT - bounds.y };
+    probe.x = (direction > 0.0f) ? bounds.x + bounds.width : bounds.x - probeWidth;
+
+    for (const Structure& structure : structures)
+    {
+        if (structure.CollidesWith(probe)) return true;
+    }
+
+    return false;
+}
+
 Structure MainGameState::GetGhostStructure() const
 {
     // Solo se usa en modo construcción; el fantasma va centrado en el ratón.
@@ -373,9 +415,7 @@ void MainGameState::UpdateGravestones(float deltaTime)
     for (Gravestone& gravestone : gravestones)
     {
         const Vector2 position = gravestone.GetPosition();
-        const float groundY = static_cast<float>(
-            map.getGroundYAt(position.x, position.y)
-        );
+        const float groundY = GetGroundYAt(position.x, GameConfig::GRAVESTONE_WIDTH * 0.5f, position.y);
 
         gravestone.Update(deltaTime, groundY);
     }

@@ -23,6 +23,14 @@ class Structure
         static const char* GetName(StructureType type);
         static Rectangle GetBoundsAt(StructureType type, Vector2 center);
 
+        // Altura (Y) de la parte de arriba en la columna x (se recorta a la estructura).
+        // Suelo y pared son planos; la escalera es una rampa.
+        float GetSurfaceYAt(float x) const;
+        // Punto más alto de la superficie entre minX y maxX.
+        float GetTopYOver(float minX, float maxX) const;
+        // Choque con un rectángulo respetando la forma (triángulo en la escalera).
+        bool CollidesWith(Rectangle rect) const;
+
         void ApplyDamage(float amount);
 
         // tint permite dibujarla semitransparente o coloreada (p. ej. de fantasma).
