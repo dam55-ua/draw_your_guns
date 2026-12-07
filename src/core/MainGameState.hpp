@@ -5,6 +5,7 @@
 #include <Explosion.hpp>
 #include <Gravestone.hpp>
 #include <Structure.hpp>
+#include <StructureMenu.hpp>
 #include <vector>
 #include <optional>
 #include <array>
@@ -42,12 +43,16 @@ class MainGameState : public GameState
         void ClampPlayerBounds(Player& player, float& minX, float& maxX) const;
         bool HasWallAhead(const Player& player, float direction, float deltaTime) const;
         void RenderHud() const;
+        // Menú de estructuras abierto o modo construcción activo: no se apunta ni se dispara.
+        bool IsChoosingStructure() const { return structureMenu.IsOpen() || buildType.has_value(); }
 
         void ProcessDeathEvent(DeathEvent event);
 
         std::vector<Player> players;
         std::vector<Gravestone> gravestones;
         std::vector<Structure> structures;   // estructuras colocadas por los jugadores
+        StructureMenu structureMenu;
+        std::optional<StructureType> buildType;   // tipo elegido en el menú (modo construcción)
         Projectile projectile;
         Explosion explosion;
         std::vector<Explosion> deathExplosions;

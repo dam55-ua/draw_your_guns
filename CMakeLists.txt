@@ -142,6 +142,8 @@ set(GAME_SOURCES
     src/map/SpawnBase.hpp
     src/map/TerrainProfile.cpp
     src/map/TerrainProfile.hpp
+    src/ui/StructureMenu.cpp
+    src/ui/StructureMenu.hpp
 )
 
 add_executable(${APP_NAME} ${GAME_SOURCES})

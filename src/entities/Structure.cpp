@@ -65,13 +65,24 @@ void Structure::ApplyDamage(float amount)
 
 void Structure::Render(Color tint) const
 {
+    RenderInto(GetBounds(), tint);
+}
+
+void Structure::RenderScaled(float scale, Color tint) const
+{
+    const Vector2 size = GetSize(type);
+    const Vector2 scaled = { size.x * scale, size.y * scale };
+    RenderInto({ center.x - scaled.x * 0.5f, center.y - scaled.y * 0.5f, scaled.x, scaled.y }, tint);
+}
+
+void Structure::RenderInto(Rectangle destination, Color tint) const
+{
     const StructureInfo& info = Info(type);
-    const Rectangle bounds = GetBounds();
     const Texture2D texture = ResourceManager::Get().GetTexture(info.file);
 
     if (texture.id == 0)
     {
-        DrawRectangleRec(bounds, ColorTint(BROWN, tint));
+        DrawRectangleRec(destination, ColorTint(BROWN, tint));
         return;
     }
 
@@ -79,5 +90,5 @@ void Structure::Render(Color tint) const
     Rectangle source = info.source;
     if (flipped) source.width = -source.width;
 
-    DrawTexturePro(texture, source, bounds, { 0.0f, 0.0f }, 0.0f, tint);
+    DrawTexturePro(texture, source, destination, { 0.0f, 0.0f }, 0.0f, tint);
 }

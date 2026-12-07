@@ -61,6 +61,8 @@ void MainGameState::init()
 
     gravestones.clear();
     structures.clear();
+    structureMenu.Close();
+    buildType.reset();
 
     projectile = Projectile();
     explosion = Explosion();
@@ -84,6 +86,17 @@ void MainGameState::handleInput()
 {
     if (IsKeyPressed(KEY_ESCAPE))
     {
+        // ESC primero cierra el menú de estructuras o cancela la construcción.
+        if (structureMenu.IsOpen())
+        {
+            structureMenu.Close();
+            return;
+        }
+        if (buildType.has_value())
+        {
+            buildType.reset();
+            return;
+        }
         state_machine->add_state(std::make_unique<PauseState>(*this), false);
         return;
     }
@@ -92,7 +105,40 @@ void MainGameState::handleInput()
     Player& current = players[currentPlayerIndex];
     if (!current.IsAlive()) return;
 
+    if (IsKeyPressed(KEY_E))
+    {
+        if (structureMenu.IsOpen())
+        {
+            structureMenu.Close();
+        }
+        else
+        {
+            buildType.reset();
+            current.ClearAim();
+            structureMenu.Open();
+        }
+        return;
+    }
+
+    if (structureMenu.IsOpen())
+    {
+        // Con el menú abierto el resto de controles del turno quedan bloqueados.
+        if (const std::optional<StructureType> chosen = structureMenu.Update())
+        {
+            buildType = chosen;
+        }
+        return;
+    }
+
     if (IsKeyPressed(KEY_W) || IsKeyPressed(KEY_UP)) current.Jump();
+
+    if (buildType.has_value())
+    {
+        // Modo construcción: clic derecho cancela. ENTER sigue pasando turno.
+        if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) buildType.reset();
+        else if (IsKeyPressed(KEY_ENTER)) NextTurn();
+        return;
+    }
 
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && current.CanShoot())
     {
@@ -134,7 +180,7 @@ void MainGameState::update(float deltaTime)
 
     Player& current = players[currentPlayerIndex];
 
-    if (!projectile.IsActive() && !deathSequence.IsActive())
+    if (!projectile.IsActive() && !deathSequence.IsActive() && !structureMenu.IsOpen())
     {
         float direction = 0.0f;
         if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT))  direction -= 1.0f;
@@ -152,7 +198,7 @@ void MainGameState::update(float deltaTime)
             }
         }
 
-        current.UpdateAim(GetMousePosition());
+        if (!buildType.has_value()) current.UpdateAim(GetMousePosition());
     }
 
     for (Player& player : players)
@@ -432,6 +478,8 @@ void MainGameState::NextTurn()
     for (const Player& player : players) alive.push_back(player.GetHp() > 0);
     const int next = rounds.Advance(currentPlayerIndex, alive);
     players[currentPlayerIndex].ClearAim();   // que no se quede en pose de apuntar
+    structureMenu.Close();
+    buildType.reset();
     if (next >= 0) {
         currentPlayerIndex = next;
         players[next].ResetTurn();
@@ -476,7 +524,13 @@ void MainGameState::RenderHud() const
     }
     
 
-    DrawText("Raton: apuntar | Click: disparar | ENTER: pasar turno",
+    if (buildType.has_value())
+    {
+        DrawText(TextFormat("Construyendo: %s  (clic dcho. o ESC: cancelar)", Structure::GetName(*buildType)),
+                 20, GetScreenHeight() - 82, 18, MAROON);
+    }
+
+    DrawText("Raton: apuntar | Click: disparar | E: estructuras | ENTER: pasar turno",
              20, GetScreenHeight() - 56, 18, GRAY);
     DrawText("A/D o Flechas: mover | W: saltar | ESC: pausa",
               20, GetScreenHeight() - 30, 18, DARKGRAY);
@@ -506,7 +560,7 @@ void MainGameState::render()
         }
 
         if (!projectile.IsActive() && !deathSequence.IsActive() && !events.IsActive() &&
-            players[currentPlayerIndex].IsAlive())
+            !IsChoosingStructure() && players[currentPlayerIndex].IsAlive())
         {
             const Player& current = players[currentPlayerIndex];
             current.RenderAim();
@@ -522,6 +576,7 @@ void MainGameState::render()
 
         events.Render();
         RenderHud();
+        structureMenu.Render();
         deathSequence.RenderMessage();
 
     EndDrawing();

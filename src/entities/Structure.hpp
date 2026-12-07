@@ -27,6 +27,8 @@ class Structure
 
         // tint permite dibujarla semitransparente o coloreada (p. ej. de fantasma).
         void Render(Color tint = WHITE) const;
+        // Igual que Render pero escalada respecto a su centro (p. ej. en el menú).
+        void RenderScaled(float scale, Color tint = WHITE) const;
 
         StructureType GetType() const { return type; }
         Vector2 GetCenter() const { return center; }
@@ -36,6 +38,8 @@ class Structure
         bool IsDestroyed() const { return hp <= 0.0f; }
 
     private:
+        void RenderInto(Rectangle destination, Color tint) const;
+
         StructureType type;
         Vector2 center;
         bool flipped;
