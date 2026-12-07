@@ -33,6 +33,8 @@ void HowToPlayState::render()
             "Raton: apuntar",
             "Clic izquierdo: disparar",
             "INTRO: pasar turno",
+            "E: menu de estructuras (1/2/3 o clic para elegir)",
+            "Construyendo: clic colocar | R voltear | clic dcho. cancelar",
             "ESC en partida: volver al menu"
         };
 

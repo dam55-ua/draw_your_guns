@@ -431,7 +431,8 @@ void Player::RenderAim() const
     DrawText(label, static_cast<int>(aimPoint.x) + 10, static_cast<int>(aimPoint.y) - 10, 18, DARKGRAY);
 }
 
-void Player::RenderTrajectory(float groundY) const
+void Player::RenderTrajectory(float groundY,
+                              const std::function<bool(Vector2, Vector2)>& isBlocked) const
 {
     if (!CanShoot()) return;
 
@@ -441,6 +442,7 @@ void Player::RenderTrajectory(float groundY) const
 
     for (int i = 0; i < GameConfig::TRAJECTORY_POINTS; ++i)
     {
+        const Vector2 previousStep = positionStep;
         positionStep = StepShot(positionStep, velocityStep, GameConfig::TRAJECTORY_STEP, shot.gravity);
 
         if (positionStep.y > groundY || positionStep.x < 0.0f ||
@@ -448,6 +450,8 @@ void Player::RenderTrajectory(float groundY) const
         {
             break;
         }
+
+        if (isBlocked && isBlocked(previousStep, positionStep)) break;
 
         const float fade = 1.0f - static_cast<float>(i) / static_cast<float>(GameConfig::TRAJECTORY_POINTS);
         DrawCircleV(positionStep, static_cast<float>(GameConfig::TRAJECTORY_DOT_RADIUS),

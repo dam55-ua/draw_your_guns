@@ -24,6 +24,14 @@ namespace GameConfig
     const float GRAVESTONE_WIDTH = 37.0f;
     const float GRAVESTONE_HEIGHT = 64.0f;
 
+    // Estructuras colocables (issue #74)
+    const float STRUCTURE_MAX_HP = 100.0f;
+    const int   STRUCTURES_PER_TURN = 1;
+    // Daño de una explosión que alcanza de lleno a una estructura (2 impactos la rompen).
+    const float STRUCTURE_EXPLOSION_DAMAGE = 60.0f;
+    // Margen que puede hundirse en el terreno para poder apoyarla en el suelo.
+    const float STRUCTURE_TERRAIN_TOLERANCE = 6.0f;
+
     // Escenario
     const float GROUND_HEIGHT = 48.0f;
 

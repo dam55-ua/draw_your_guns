@@ -5,6 +5,8 @@
 #include <ResourceManager.hpp>
 #include <raylib.h>
 #include <memory>
+#include <algorithm>
+#include <cmath>
 #include <vector>
 
 MainGameState::MainGameState(MapEventConfig config, TeamAccessories accessories): players{}, projectile(), explosion(), currentPlayerIndex(0), eventConfig(config), teamAccessories(accessories), events(config), pendingShot(std::nullopt), 
@@ -32,6 +34,9 @@ void MainGameState::init()
 
     resources.GetTexture( "assets/sprites/structures/lapida.png" );
 
+    for (int i = 0; i < static_cast<int>(StructureType::Count); ++i)
+        resources.GetTexture( Structure::GetTexturePath(static_cast<StructureType>(i)) );
+
     for (int i = static_cast<int>(Accessory::None) + 1; i < static_cast<int>(Accessory::Count); ++i)
         resources.GetTexture( GetAccessoryFile(static_cast<Accessory>(i)) );
 
@@ -57,6 +62,11 @@ void MainGameState::init()
     }
 
     gravestones.clear();
+    structures.clear();
+    structureMenu.Close();
+    buildType.reset();
+    buildFlipped = false;
+    structuresPlacedThisTurn = 0;
 
     projectile = Projectile();
     explosion = Explosion();
@@ -80,6 +90,17 @@ void MainGameState::handleInput()
 {
     if (IsKeyPressed(KEY_ESCAPE))
     {
+        // ESC primero cierra el menú de estructuras o cancela la construcción.
+        if (structureMenu.IsOpen())
+        {
+            structureMenu.Close();
+            return;
+        }
+        if (buildType.has_value())
+        {
+            buildType.reset();
+            return;
+        }
         state_machine->add_state(std::make_unique<PauseState>(*this), false);
         return;
     }
@@ -88,7 +109,52 @@ void MainGameState::handleInput()
     Player& current = players[currentPlayerIndex];
     if (!current.IsAlive()) return;
 
+    if (IsKeyPressed(KEY_E))
+    {
+        if (structureMenu.IsOpen())
+        {
+            structureMenu.Close();
+        }
+        else if (CanBuildThisTurn())
+        {
+            buildType.reset();
+            current.ClearAim();
+            structureMenu.Open();
+        }
+        return;
+    }
+
+    if (structureMenu.IsOpen())
+    {
+        // Con el menú abierto el resto de controles del turno quedan bloqueados.
+        if (const std::optional<StructureType> chosen = structureMenu.Update())
+        {
+            buildType = chosen;
+        }
+        return;
+    }
+
     if (IsKeyPressed(KEY_W) || IsKeyPressed(KEY_UP)) current.Jump();
+
+    if (buildType.has_value())
+    {
+        // Modo construcción: clic coloca, R voltea, clic derecho cancela. ENTER sigue pasando turno.
+        if (IsKeyPressed(KEY_R)) buildFlipped = !buildFlipped;
+
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+        {
+            const Structure ghost = GetGhostStructure();
+            if (CanPlaceStructure(ghost))
+            {
+                structures.push_back(ghost);
+                ++structuresPlacedThisTurn;
+                buildType.reset();
+            }
+        }
+        else if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) buildType.reset();
+        else if (IsKeyPressed(KEY_ENTER)) NextTurn();
+        return;
+    }
 
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && current.CanShoot())
     {
@@ -130,7 +196,7 @@ void MainGameState::update(float deltaTime)
 
     Player& current = players[currentPlayerIndex];
 
-    if (!projectile.IsActive() && !deathSequence.IsActive())
+    if (!projectile.IsActive() && !deathSequence.IsActive() && !structureMenu.IsOpen())
     {
         float direction = 0.0f;
         if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT))  direction -= 1.0f;
@@ -142,21 +208,19 @@ void MainGameState::update(float deltaTime)
             float maxX = 0.0f;
             ClampPlayerBounds(current, minX, maxX);
 
-            if (!current.HasWallAhead(direction, deltaTime, map))
+            if (!HasWallAhead(current, direction, deltaTime))
             {
                 current.Move(direction, deltaTime, minX, maxX);
             }
         }
 
-        current.UpdateAim(GetMousePosition());
+        if (!buildType.has_value()) current.UpdateAim(GetMousePosition());
     }
 
     for (Player& player : players)
     {
         const Vector2 position = player.GetPosition();
-        const float groundY = static_cast<float>(
-            map.getGroundYAt(position.x, position.y)
-        );
+        const float groundY = GetGroundYAt(position.x, GameConfig::PLAYER_WIDTH * 0.5f, position.y);
 
         player.Update(deltaTime, groundY);
 
@@ -190,8 +254,14 @@ void MainGameState::update(float deltaTime)
     {
         const Vector2 positionNow = projectile.GetPosition();
         const float radius = projectile.GetRadius();
+        const std::optional<Vector2> structureImpact = FindStructureImpact(projectile.GetPreviousPosition(), positionNow, radius);
 
-        if (map.checkCollisionProjectile(positionNow, radius))
+        if (structureImpact.has_value())
+        {
+            // Las estructuras paran el proyectil: la pared sirve de cobertura.
+            ResolveImpact(*structureImpact);
+        }
+        else if (map.checkCollisionProjectile(positionNow, radius))
         {
             ResolveImpact(positionNow);
         }
@@ -236,6 +306,117 @@ void MainGameState::update(float deltaTime)
     UpdateGravestones(deltaTime);
 }
 
+float MainGameState::GetGroundYAt(float x, float halfWidth, float feetY) const
+{
+    float groundY = static_cast<float>(map.getGroundYAt(x, feetY));
+
+    // Una estructura cuenta como suelo si su superficie no está más alta que un
+    // escalón: así se sube por la escalera andando y se aterriza encima del suelo
+    // al caer, pero se puede atravesar desde abajo al saltar.
+    const float minX = x - halfWidth;
+    const float maxX = x + halfWidth;
+    const float stepLimit = feetY - GameConfig::MAX_STEP_HEIGHT;
+
+    for (const Structure& structure : structures)
+    {
+        const Rectangle bounds = structure.GetBounds();
+        if (maxX <= bounds.x || minX >= bounds.x + bounds.width) continue;
+
+        const float top = structure.GetTopYOver(minX, maxX);
+        if (top >= stepLimit && top < groundY) groundY = top;
+    }
+
+    return groundY;
+}
+
+bool MainGameState::HasWallAhead(const Player& player, float direction, float deltaTime) const
+{
+    if (player.HasWallAhead(direction, deltaTime, map)) return true;
+
+    // Misma sonda que Player::HasWallAhead pero cubriendo todo el cuerpo por
+    // encima de un escalón: la pared (o el lado alto de la escalera) frena al jugador.
+    const Rectangle bounds = player.GetBounds();
+    const float feetY = bounds.y + bounds.height;
+    const float probeWidth = GameConfig::MOVE_SPEED * deltaTime + 2.0f;
+
+    Rectangle probe = { 0.0f, bounds.y, probeWidth, feetY - GameConfig::MAX_STEP_HEIGHT - bounds.y };
+    probe.x = (direction > 0.0f) ? bounds.x + bounds.width : bounds.x - probeWidth;
+
+    for (const Structure& structure : structures)
+    {
+        if (structure.CollidesWith(probe)) return true;
+    }
+
+    return false;
+}
+
+Structure MainGameState::GetGhostStructure() const
+{
+    // Solo se usa en modo construcción; el fantasma va centrado en el ratón.
+    return Structure(buildType.value_or(StructureType::Floor), GetMousePosition(), buildFlipped);
+}
+
+bool MainGameState::CanPlaceStructure(const Structure& structure) const
+{
+    const Rectangle bounds = structure.GetBounds();
+
+    // Dentro de la pantalla y por encima del agua.
+    if (bounds.x < GameConfig::SCREEN_MARGIN || bounds.y < 0.0f ||
+        bounds.x + bounds.width > static_cast<float>(GetScreenWidth()) - GameConfig::SCREEN_MARGIN ||
+        bounds.y + bounds.height > static_cast<float>(map.getWaterTopY()))
+    {
+        return false;
+    }
+
+    // Sin meterse en el terreno (se permite hundir un poco los bordes para apoyarla).
+    const float t = GameConfig::STRUCTURE_TERRAIN_TOLERANCE;
+    const Rectangle inner = { bounds.x + t, bounds.y + t, bounds.width - 2.0f * t, bounds.height - 2.0f * t };
+    if (map.checkCollision(inner)) return false;
+
+    for (const Player& player : players)
+    {
+        if (player.IsAlive() && CheckCollisionRecs(bounds, player.GetBounds())) return false;
+    }
+
+    for (const Gravestone& gravestone : gravestones)
+    {
+        if (CheckCollisionRecs(bounds, gravestone.GetBounds())) return false;
+    }
+
+    for (const Structure& other : structures)
+    {
+        if (CheckCollisionRecs(bounds, other.GetBounds())) return false;
+    }
+
+    return true;
+}
+
+std::optional<Vector2> MainGameState::FindStructureImpact(Vector2 from, Vector2 to, float radius) const
+{
+    if (structures.empty()) return std::nullopt;
+
+    // Se recorre el tramo del último frame a pasos de un radio: a máxima potencia
+    // el proyectil avanza más que el ancho de la pared y la atravesaría.
+    const float dx = to.x - from.x;
+    const float dy = to.y - from.y;
+    const float distance = std::sqrt(dx * dx + dy * dy);
+    const int steps = std::max(1, static_cast<int>(std::ceil(distance / radius)));
+
+    for (int i = 1; i <= steps; ++i)
+    {
+        const float t = static_cast<float>(i) / static_cast<float>(steps);
+        const Vector2 point = { from.x + dx * t, from.y + dy * t };
+        const Rectangle box = { point.x - radius, point.y - radius, radius * 2.0f, radius * 2.0f };
+
+        for (const Structure& structure : structures)
+        {
+            if (structure.CollidesWith(box)) return point;
+        }
+    }
+
+    return std::nullopt;
+}
+
 bool MainGameState::CheckPlayerImpact(Vector2 impactPosition) const
 {
     const float radius = projectile.GetRadius();
@@ -268,9 +449,7 @@ void MainGameState::UpdateGravestones(float deltaTime)
     for (Gravestone& gravestone : gravestones)
     {
         const Vector2 position = gravestone.GetPosition();
-        const float groundY = static_cast<float>(
-            map.getGroundYAt(position.x, position.y)
-        );
+        const float groundY = GetGroundYAt(position.x, GameConfig::GRAVESTONE_WIDTH * 0.5f, position.y);
 
         gravestone.Update(deltaTime, groundY);
     }
@@ -303,6 +482,7 @@ void MainGameState::ProcessDeathEvent(DeathEvent event)
     deathExplosions.push_back(deathExplosion);
 
     map.destroyTerrainAt(deathPosition, deathExplosion.GetRadius());
+    DamageStructuresAt(deathPosition, deathExplosion.GetRadius());
 
     for (int i = 0; i < static_cast<int>(players.size()); ++i)
     {
@@ -333,12 +513,30 @@ void MainGameState::ProcessDeathEvent(DeathEvent event)
 }
 
 
+void MainGameState::DamageStructuresAt(Vector2 center, float radius)
+{
+    for (Structure& structure : structures)
+    {
+        const float distance = structure.DistanceTo(center);
+        if (distance >= radius) continue;
+
+        // Igual que el daño a jugadores: máximo en el centro y 0 en el borde.
+        structure.ApplyDamage(GameConfig::STRUCTURE_EXPLOSION_DAMAGE * (1.0f - distance / radius));
+    }
+
+    // Las destruidas desaparecen; lo que tuvieran encima cae solo en el siguiente frame.
+    structures.erase(std::remove_if(structures.begin(), structures.end(),
+                                    [](const Structure& s) { return s.IsDestroyed(); }),
+                     structures.end());
+}
+
 void MainGameState::ResolveImpact(Vector2 impactPosition)
 {
     projectile.Deactivate();
     explosion.Activate(impactPosition);
 
     map.destroyTerrainAt(impactPosition, explosion.GetRadius());
+    DamageStructuresAt(impactPosition, explosion.GetRadius());
 
     std::vector<DeathEvent> deaths;
 
@@ -428,6 +626,9 @@ void MainGameState::NextTurn()
     for (const Player& player : players) alive.push_back(player.GetHp() > 0);
     const int next = rounds.Advance(currentPlayerIndex, alive);
     players[currentPlayerIndex].ClearAim();   // que no se quede en pose de apuntar
+    structureMenu.Close();
+    buildType.reset();
+    structuresPlacedThisTurn = 0;
     if (next >= 0) {
         currentPlayerIndex = next;
         players[next].ResetTurn();
@@ -472,7 +673,18 @@ void MainGameState::RenderHud() const
     }
     
 
-    DrawText("Raton: apuntar | Click: disparar | ENTER: pasar turno",
+    if (buildType.has_value())
+    {
+        DrawText(TextFormat("Construyendo: %s  (click: colocar | R: voltear | clic dcho. o ESC: cancelar)",
+                            Structure::GetName(*buildType)),
+                 20, GetScreenHeight() - 82, 18, MAROON);
+    }
+    else if (!CanBuildThisTurn())
+    {
+        DrawText("Ya has colocado la estructura de este turno", 20, GetScreenHeight() - 82, 18, GRAY);
+    }
+
+    DrawText("Raton: apuntar | Click: disparar | E: estructuras | ENTER: pasar turno",
              20, GetScreenHeight() - 56, 18, GRAY);
     DrawText("A/D o Flechas: mover | W: saltar | ESC: pausa",
               20, GetScreenHeight() - 30, 18, DARKGRAY);
@@ -484,6 +696,11 @@ void MainGameState::render()
 
         ClearBackground(SKYBLUE);
    		map.draw();
+
+        for (const Structure& structure : structures)
+        {
+            structure.Render(structure.GetDamageTint());
+        }
 
         for (const Gravestone& gravestone : gravestones)
         {
@@ -497,11 +714,25 @@ void MainGameState::render()
         }
 
         if (!projectile.IsActive() && !deathSequence.IsActive() && !events.IsActive() &&
-            players[currentPlayerIndex].IsAlive())
+            !IsChoosingStructure() && players[currentPlayerIndex].IsAlive())
         {
             const Player& current = players[currentPlayerIndex];
             current.RenderAim();
-            current.RenderTrajectory(GetGroundY());
+            // Se corta donde el proyectil real chocaría con una estructura.
+            current.RenderTrajectory(GetGroundY(), [this](Vector2 from, Vector2 to) {
+                return FindStructureImpact(from, to, projectile.GetRadius()).has_value();
+            });
+        }
+
+        if (buildType.has_value() && !projectile.IsActive() && !events.IsActive() &&
+            !deathSequence.IsActive())
+        {
+            // Fantasma: verde si se puede colocar ahí, rojo si no.
+            const Structure ghost = GetGhostStructure();
+            const bool valid = CanPlaceStructure(ghost);
+            const Color tint = valid ? Color{ 160, 255, 160, 170 } : Color{ 255, 120, 120, 170 };
+            ghost.Render(tint);
+            DrawRectangleLinesEx(ghost.GetBounds(), 2.0f, valid ? DARKGREEN : RED);
         }
 
         projectile.Render();
@@ -513,6 +744,7 @@ void MainGameState::render()
 
         events.Render();
         RenderHud();
+        structureMenu.Render();
         deathSequence.RenderMessage();
 
     EndDrawing();

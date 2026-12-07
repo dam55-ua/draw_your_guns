@@ -4,6 +4,8 @@
 #include <Projectile.hpp>
 #include <Explosion.hpp>
 #include <Gravestone.hpp>
+#include <Structure.hpp>
+#include <StructureMenu.hpp>
 #include <vector>
 #include <optional>
 #include <array>
@@ -35,17 +37,33 @@ class MainGameState : public GameState
         float GetGroundY() const;
         void NextTurn();
         void ResolveImpact(Vector2 impactPosition);
+        // Daña las estructuras alcanzadas por una explosión y quita las destruidas.
+        void DamageStructuresAt(Vector2 center, float radius);
         bool CheckGameOver();
         bool CheckPlayerImpact(Vector2 impactPosition) const;
+        // Primer punto del tramo from->to en el que el proyectil toca una estructura.
+        std::optional<Vector2> FindStructureImpact(Vector2 from, Vector2 to, float radius) const;
         void UpdateGravestones(float deltaTime);
         void ClampPlayerBounds(Player& player, float& minX, float& maxX) const;
         bool HasWallAhead(const Player& player, float direction, float deltaTime) const;
+        // Suelo bajo unos pies (terreno o estructura) para un cuerpo de ancho 2*halfWidth.
+        float GetGroundYAt(float x, float halfWidth, float feetY) const;
         void RenderHud() const;
+        // Menú de estructuras abierto o modo construcción activo: no se apunta ni se dispara.
+        bool IsChoosingStructure() const { return structureMenu.IsOpen() || buildType.has_value(); }
+        bool CanBuildThisTurn() const { return structuresPlacedThisTurn < GameConfig::STRUCTURES_PER_TURN; }
+        Structure GetGhostStructure() const;
+        bool CanPlaceStructure(const Structure& structure) const;
 
         void ProcessDeathEvent(DeathEvent event);
 
         std::vector<Player> players;
         std::vector<Gravestone> gravestones;
+        std::vector<Structure> structures;   // estructuras colocadas por los jugadores
+        StructureMenu structureMenu;
+        std::optional<StructureType> buildType;   // tipo elegido en el menú (modo construcción)
+        bool buildFlipped = false;                // espejo horizontal del fantasma (tecla R)
+        int structuresPlacedThisTurn = 0;
         Projectile projectile;
         Explosion explosion;
         std::vector<Explosion> deathExplosions;
