@@ -13,12 +13,18 @@ void OptionsState::handleInput()
 
     if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE))
     {
-        // En GNOME la ventana del tamano del monitor queda maximizada, y
-        // entonces raylib no puede devolverle su tamano. Se desmaximiza antes.
-        if (IsWindowMaximized())
-            RestoreWindow();
-
-        ToggleBorderlessWindowed();
+        if (IsWindowFullscreen())
+        {
+            ToggleFullscreen();
+            SetWindowSize(1280, 720);
+        }
+        else
+        {
+            // Resolucion nativa del monitor: asi no cambia de modo de video.
+            const int monitor = GetCurrentMonitor();
+            SetWindowSize(GetMonitorWidth(monitor), GetMonitorHeight(monitor));
+            ToggleFullscreen();
+        }
     }
 }
 
@@ -41,7 +47,7 @@ void OptionsState::render()
              Color{ 46, 19, 5, 255 });
 
     const char* fullscreenText = "Pantalla completa: NO";
-    if (IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE))
+    if (IsWindowFullscreen())
         fullscreenText = "Pantalla completa: SI";
 
     DrawText(fullscreenText, (width - MeasureText(fullscreenText, 30)) / 2,

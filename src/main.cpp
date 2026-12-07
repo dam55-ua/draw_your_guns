@@ -12,7 +12,11 @@ int main()
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "Draw your guns!");
     SetExitKey(KEY_NULL);
-    ToggleBorderlessWindowed();
+    // Pantalla completa a la resolucion nativa del monitor, para que no
+    // tenga que cambiar de modo de video (en una VM no lo cambia).
+    const int monitor = GetCurrentMonitor();
+    SetWindowSize(GetMonitorWidth(monitor), GetMonitorHeight(monitor));
+    ToggleFullscreen();
     SetTargetFPS(60);
 
     float delta_time = 0.0f;
