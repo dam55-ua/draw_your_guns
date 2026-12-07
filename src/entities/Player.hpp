@@ -1,6 +1,7 @@
 #pragma once
 #include <GameTypes.hpp>
 #include <Accessory.hpp>
+#include <functional>
 
 class Map;
 
@@ -27,7 +28,10 @@ class Player
         // Solo el personaje (sin barra de vida), p. ej. para previsualizarlo en menús.
         void RenderCharacter() const { RenderBody(); }
         void RenderAim() const;
-        void RenderTrajectory(float groundY) const;
+        // isBlocked(desde, hasta) corta la trayectoria si ese tramo choca con algo
+        // (p. ej. una estructura). Es opcional.
+        void RenderTrajectory(float groundY,
+                              const std::function<bool(Vector2, Vector2)>& isBlocked = nullptr) const;
 
         Team GetTeam() const { return team; }
         Vector2 GetPosition() const { return position; }

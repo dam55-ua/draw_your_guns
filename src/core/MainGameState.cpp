@@ -718,7 +718,10 @@ void MainGameState::render()
         {
             const Player& current = players[currentPlayerIndex];
             current.RenderAim();
-            current.RenderTrajectory(GetGroundY());
+            // Se corta donde el proyectil real chocaría con una estructura.
+            current.RenderTrajectory(GetGroundY(), [this](Vector2 from, Vector2 to) {
+                return FindStructureImpact(from, to, projectile.GetRadius()).has_value();
+            });
         }
 
         if (buildType.has_value() && !projectile.IsActive() && !events.IsActive() &&
