@@ -690,11 +690,47 @@ void MainGameState::RenderHud() const
               20, GetScreenHeight() - 30, 18, DARKGRAY);
 }
 
+void MainGameState::DrawBackground() const
+{
+    const Texture2D background =
+        ResourceManager::Get().GetTexture("assets/sprites/environment/background.png");
+
+    if (background.id != 0)
+    {
+        const float screenWidth  = GetScreenWidth();
+        const float screenHeight = GetScreenHeight();
+        const float textureWidth  = background.width;
+        const float textureHeight = background.height;
+
+        float scale = screenWidth / textureWidth;
+        const float scaleY = screenHeight / textureHeight;
+
+        if (scaleY > scale)
+        {
+            scale = scaleY;
+        }
+
+        const float drawWidth  = textureWidth * scale;
+        const float drawHeight = textureHeight * scale;
+        const float drawX      = (screenWidth - drawWidth) * 0.5f;
+
+        DrawTexturePro(
+            background,
+            { 0.0f, 0.0f, textureWidth, textureHeight },
+            { drawX, 0.0f, drawWidth, drawHeight },
+            { 0.0f, 0.0f },
+            0.0f,
+            WHITE
+        );
+    }
+}
+
 void MainGameState::render()
 {
     BeginDrawing();
 
         ClearBackground(SKYBLUE);
+        DrawBackground();
    		map.draw();
 
         for (const Structure& structure : structures)
