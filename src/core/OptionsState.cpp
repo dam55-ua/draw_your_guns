@@ -12,7 +12,14 @@ void OptionsState::handleInput()
     }
 
     if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE))
+    {
+        // En GNOME la ventana del tamano del monitor queda maximizada, y
+        // entonces raylib no puede devolverle su tamano. Se desmaximiza antes.
+        if (IsWindowMaximized())
+            RestoreWindow();
+
         ToggleBorderlessWindowed();
+    }
 }
 
 void OptionsState::update(float deltaTime)
