@@ -14,7 +14,7 @@
 #include <cmath>
 #include <vector>
 
-MainGameState::MainGameState(MapEventConfig config, TeamAccessories accessories): players{}, projectile(), explosion(), currentPlayerIndex(0), eventConfig(config), teamAccessories(accessories), events(config), pendingShot(std::nullopt), 
+MainGameState::MainGameState(MapEventConfig config, TeamAccessories accessories): players{}, projectiles{}, shotActive(false), explosion(), currentPlayerIndex(0), eventConfig(config), teamAccessories(accessories), events(config), pendingShot(std::nullopt), 
 								map(GetScreenWidth(), GetScreenHeight())
 {
 }
@@ -40,6 +40,8 @@ void MainGameState::init()
     resources.GetTexture( "assets/sprites/projectiles/misil.png" );
 
     resources.GetTexture( "assets/sprites/projectiles/bala.png" );
+
+    resources.GetTexture( "assets/sprites/projectiles/bala_escopeta.png" );
 
     resources.GetTexture( "assets/sprites/weapons/bazoca.png" );
 
@@ -85,7 +87,8 @@ void MainGameState::init()
     inventory.Load();
     inventory.Reset();
 
-    projectile = Projectile();
+    projectiles.clear();
+    shotActive = false;
     explosion = Explosion();
 
     currentPlayerIndex = 0;
@@ -147,7 +150,7 @@ void MainGameState::handleInput()
         return;
     }
 
-    if (projectile.IsActive() || events.IsActive() || deathSequence.IsActive()) return;
+    if (shotActive || events.IsActive() || deathSequence.IsActive()) return;
 
     Player& current = players[currentPlayerIndex];
     if (!current.IsAlive()) return;
@@ -213,13 +216,42 @@ void MainGameState::handleInput()
         const Weapon weapon(current.GetSelectedItem());
         const WeaponStats& stats = weapon.GetStats();
 
-        // El arma elegida define el proyectil que se lanza.
-        pendingShot = current.BuildShot();
-        projectile.Launch(*pendingShot);
-        projectile.Configure(stats.projectileTexture,
+        // El arma elegida define los proyectiles que se lanzan.
+        const ShotData base = current.BuildShot();
+        pendingShot = base;
+
+        projectiles.clear();
+        shotActive = true;
+
+        const int pellets = stats.pellets > 0 ? stats.pellets : 1;
+        for (int i = 0; i < pellets; ++i)
+        {
+            ShotData shot = base;
+
+            // La escopeta abre los perdigones en abanico.
+            if (pellets > 1)
+            {
+                const float t = static_cast<float>(i) / static_cast<float>(pellets - 1);
+                const float offset = (t - 0.5f) * stats.spreadDeg;
+                const float rad = offset * DEG2RAD;
+                const float c = std::cos(rad);
+                const float s = std::sin(rad);
+
+                shot.velocity = {
+                    base.velocity.x * c - base.velocity.y * s,
+                    base.velocity.x * s + base.velocity.y * c
+                };
+                shot.angleDeg += offset;
+            }
+
+            Projectile pellet;
+            pellet.Launch(shot);
+            pellet.Configure(stats.projectileTexture,
                              stats.projectileRadius,
                              stats.projectileWidth,
                              stats.maxRange);
+            projectiles.push_back(pellet);
+        }
     }
     else if (IsKeyPressed(KEY_ENTER))
     {
@@ -270,7 +302,7 @@ void MainGameState::update(float deltaTime)
 
     Player& current = players[currentPlayerIndex];
 
-    if (!projectile.IsActive() && !deathSequence.IsActive() && !structureMenu.IsOpen() &&
+    if (!shotActive && !deathSequence.IsActive() && !structureMenu.IsOpen() &&
         !inventory.IsOpen())
     {
         float direction = 0.0f;
@@ -307,77 +339,13 @@ void MainGameState::update(float deltaTime)
     {
         if (CheckGameOver()) return;
 
-        if (!projectile.IsActive() && players[currentPlayerIndex].GetHp() <= 0)
+        if (!shotActive && players[currentPlayerIndex].GetHp() <= 0)
         {
             NextTurn();
         }
     }
 
-    projectile.Update(deltaTime);
-
-    if (projectile.IsActive())
-    {
-        const Vector2 positionNow = projectile.GetPosition();
-        const Vector2 previous = projectile.GetPreviousPosition();
-        const float radius = projectile.GetRadius();
-        const std::optional<Vector2> structureImpact = FindStructureImpact(previous, positionNow, radius);
-
-        if (positionNow.y + radius >= map.getWaterTopY())
-        {
-            projectile.Deactivate();
-            pendingShot.reset();
-            NextTurn();
-        }
-        else if (structureImpact.has_value())
-        {
-            // Las estructuras paran el proyectil: la pared sirve de cobertura.
-            ResolveImpact(*structureImpact);
-        }
-        else
-        {
-            // Barrido del tramo recorrido: evita que una bala rápida atraviese
-            // el terreno o un jugador entre dos frames.
-            const float dx = positionNow.x - previous.x;
-            const float dy = positionNow.y - previous.y;
-            const float distance = std::sqrt(dx * dx + dy * dy);
-            const int steps = std::max(1, static_cast<int>(std::ceil(distance / radius)));
-
-            Vector2 impactPoint = positionNow;
-            bool hit = false;
-
-            for (int i = 1; i <= steps; ++i)
-            {
-                const float t = static_cast<float>(i) / static_cast<float>(steps);
-                const Vector2 point = { previous.x + dx * t, previous.y + dy * t };
-
-                if (map.checkCollisionProjectile(point, radius) || CheckPlayerImpact(point))
-                {
-                    impactPoint = point;
-                    hit = true;
-                    break;
-                }
-            }
-
-            if (hit)
-            {
-                ResolveImpact(impactPoint);
-            }
-            else if (positionNow.x < -radius ||
-                     positionNow.x > GetScreenWidth() + radius ||
-                     positionNow.y > GetScreenHeight() + radius)
-            {
-                projectile.Deactivate();
-                NextTurn();
-            }
-            else if (projectile.GetMaxRange() > 0.0f &&
-                     projectile.GetTraveledDistance() >= projectile.GetMaxRange())
-            {
-                // Se acabó el alcance del arma: el proyectil desaparece.
-                projectile.Deactivate();
-                NextTurn();
-            }
-        }
-    }
+    UpdateProjectiles(deltaTime);
 
     explosion.Update(deltaTime);
 
@@ -519,10 +487,99 @@ std::optional<Vector2> MainGameState::FindStructureImpact(Vector2 from, Vector2 
     return std::nullopt;
 }
 
-bool MainGameState::CheckPlayerImpact(Vector2 impactPosition) const
+void MainGameState::UpdateProjectiles(float deltaTime)
 {
-    const float radius = projectile.GetRadius();
+    if (!shotActive) return;
 
+    bool anyActive = false;
+
+    for (Projectile& projectile : projectiles)
+    {
+        if (!projectile.IsActive()) continue;
+
+        projectile.Update(deltaTime);
+
+        if (!projectile.IsActive()) continue;
+
+        const Vector2 positionNow = projectile.GetPosition();
+        const Vector2 previous = projectile.GetPreviousPosition();
+        const float radius = projectile.GetRadius();
+
+        if (positionNow.y + radius >= map.getWaterTopY())
+        {
+            // El agua se traga el proyectil sin explosión.
+            projectile.Deactivate();
+            continue;
+        }
+
+        const std::optional<Vector2> structureImpact = FindStructureImpact(previous, positionNow, radius);
+        if (structureImpact.has_value())
+        {
+            // Las estructuras paran el proyectil: la pared sirve de cobertura.
+            projectile.Deactivate();
+            ApplyImpact(*structureImpact);
+            continue;
+        }
+
+        // Barrido del tramo recorrido: evita que una bala rápida atraviese
+        // el terreno o un jugador entre dos frames.
+        const float dx = positionNow.x - previous.x;
+        const float dy = positionNow.y - previous.y;
+        const float distance = std::sqrt(dx * dx + dy * dy);
+        const int steps = std::max(1, static_cast<int>(std::ceil(distance / radius)));
+
+        Vector2 impactPoint = positionNow;
+        bool hit = false;
+
+        for (int i = 1; i <= steps; ++i)
+        {
+            const float t = static_cast<float>(i) / static_cast<float>(steps);
+            const Vector2 point = { previous.x + dx * t, previous.y + dy * t };
+
+            if (map.checkCollisionProjectile(point, radius) || CheckPlayerImpact(point, radius))
+            {
+                impactPoint = point;
+                hit = true;
+                break;
+            }
+        }
+
+        if (hit)
+        {
+            projectile.Deactivate();
+            ApplyImpact(impactPoint);
+        }
+        else if (positionNow.x < -radius ||
+                 positionNow.x > GetScreenWidth() + radius ||
+                 positionNow.y > GetScreenHeight() + radius)
+        {
+            projectile.Deactivate();
+        }
+        else if (projectile.GetMaxRange() > 0.0f &&
+                 projectile.GetTraveledDistance() >= projectile.GetMaxRange())
+        {
+            // Se acabó el alcance del arma: el proyectil desaparece.
+            projectile.Deactivate();
+        }
+
+        if (projectile.IsActive()) anyActive = true;
+    }
+
+    // Todos los perdigones han terminado: acaba el disparo.
+    if (!anyActive)
+    {
+        projectiles.clear();
+        shotActive = false;
+
+        if (!deathSequence.IsActive() && !CheckGameOver())
+        {
+            NextTurn();
+        }
+    }
+}
+
+bool MainGameState::CheckPlayerImpact(Vector2 impactPosition, float radius) const
+{
     for (const Gravestone& gravestone : gravestones)
     {
         if (CheckCollisionCircleRec(impactPosition, radius, gravestone.GetBounds()))
@@ -635,13 +692,12 @@ void MainGameState::DamageStructuresAt(Vector2 center, float radius)
                      structures.end());
 }
 
-void MainGameState::ResolveImpact(Vector2 impactPosition)
+void MainGameState::ApplyImpact(Vector2 impactPosition)
 {
     // El arma elegida define el tamaño y el daño de la explosión.
     const Weapon weapon(players[currentPlayerIndex].GetSelectedItem());
     const WeaponStats& stats = weapon.GetStats();
 
-    projectile.Deactivate();
     explosion.Activate(impactPosition, stats.largeExplosion, stats.explosionRadius);
     map.destroyTerrainAt(impactPosition, stats.explosionRadius);
     DamageStructuresAt(impactPosition, stats.explosionRadius);
@@ -672,13 +728,17 @@ void MainGameState::ResolveImpact(Vector2 impactPosition)
         }
     }
 
-    if (deaths.empty())
+    if (!deaths.empty())
     {
-        if (!CheckGameOver()) NextTurn();
-    }
-    else
-    {
-        deathSequence.Start(deaths);
+        // Si ya hay una secuencia (varios perdigones), añadimos las muertes nuevas.
+        if (deathSequence.IsActive())
+        {
+            for (const DeathEvent& death : deaths) deathSequence.Add(death);
+        }
+        else
+        {
+            deathSequence.Start(deaths);
+        }
     }
 }
 
@@ -882,19 +942,22 @@ void MainGameState::render()
         // Agua semitransparente encima: lo sumergido se ve a través.
         map.drawWaterOverlay();
 
-        if (!projectile.IsActive() && !deathSequence.IsActive() && !events.IsActive() &&
+        if (!shotActive && !deathSequence.IsActive() && !events.IsActive() &&
             !IsChoosingStructure() && !inventory.IsOpen() &&
             players[currentPlayerIndex].IsAlive())
         {
             const Player& current = players[currentPlayerIndex];
+            const Weapon weapon(current.GetSelectedItem());
+            const float radius = weapon.GetStats().projectileRadius;
+
             current.RenderAim();
             // Se corta donde el proyectil real chocaría con una estructura.
-            current.RenderTrajectory(GetGroundY(), [this](Vector2 from, Vector2 to) {
-                return FindStructureImpact(from, to, projectile.GetRadius()).has_value();
+            current.RenderTrajectory(GetGroundY(), [this, radius](Vector2 from, Vector2 to) {
+                return FindStructureImpact(from, to, radius).has_value();
             });
         }
 
-        if (buildType.has_value() && !projectile.IsActive() && !events.IsActive() &&
+        if (buildType.has_value() && !shotActive && !events.IsActive() &&
             !deathSequence.IsActive())
         {
             // Fantasma: verde si se puede colocar ahí, rojo si no.
@@ -905,7 +968,11 @@ void MainGameState::render()
             DrawRectangleLinesEx(ghost.GetBounds(), 2.0f, valid ? DARKGREEN : RED);
         }
 
-        projectile.Render();
+        for (const Projectile& projectile : projectiles)
+        {
+            projectile.Render();
+        }
+
         explosion.Render();
         for (const Explosion& deathExplosion : deathExplosions)
         {

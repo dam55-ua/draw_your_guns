@@ -16,6 +16,8 @@ struct WeaponStats
     float speedScale;
     float fixedSpeed;
     float gravityScale;
+    int pellets;       // 1 = un solo proyectil
+    float spreadDeg;   // dispersión total en grados
 
     // Proyectil.
     const char* projectileTexture;

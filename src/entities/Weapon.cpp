@@ -15,6 +15,8 @@ Weapon::Weapon(Item item)
         stats.speedScale = GameConfig::SHOT_SPEED_SCALE;
         stats.fixedSpeed = 0.0f;
         stats.gravityScale = 1.0f;
+        stats.pellets = 1;
+        stats.spreadDeg = 0.0f;
 
         stats.projectileTexture = "assets/sprites/projectiles/misil.png";
         stats.projectileRadius = GameConfig::BAZOOKA_PROJECTILE_RADIUS;
@@ -39,6 +41,8 @@ Weapon::Weapon(Item item)
         stats.speedScale = 0.0f;
         stats.fixedSpeed = 4000.0f;
         stats.gravityScale = 0.0f;
+        stats.pellets = 1;
+        stats.spreadDeg = 0.0f;
 
         stats.projectileTexture = "assets/sprites/projectiles/bala.png";
         stats.projectileRadius = 4.0f;
@@ -47,6 +51,32 @@ Weapon::Weapon(Item item)
 
         stats.explosionRadius = 20.0f;
         stats.maxDamage = 50;
+        stats.largeExplosion = false;
+        return;
+    }
+
+    if (item == Item::Shotgun)
+    {
+        // Escopeta: 8 perdigones pequeños que se abren en abanico.
+        stats.weaponTexture = "assets/sprites/weapons/escopeta.png";
+        stats.weaponWidth = 56.0f;
+        stats.textureWidthPx = 800.0f;
+        stats.gripPx = { 300.0f, 280.0f };
+        stats.muzzlePx = { 750.0f, 180.0f };
+
+        stats.speedScale = 0.0f;
+        stats.fixedSpeed = 1800.0f;
+        stats.gravityScale = 0.0f;
+        stats.pellets = 8;
+        stats.spreadDeg = 24.0f;
+
+        stats.projectileTexture = "assets/sprites/projectiles/bala_escopeta.png";
+        stats.projectileRadius = 3.0f;
+        stats.projectileWidth = 10.0f;
+        stats.maxRange = 450.0f;
+
+        stats.explosionRadius = 8.0f;
+        stats.maxDamage = 10;
         stats.largeExplosion = false;
         return;
     }
@@ -62,6 +92,8 @@ Weapon::Weapon(Item item)
     stats.speedScale = 0.0f;
     stats.fixedSpeed = GameConfig::PISTOL_FIXED_SPEED;
     stats.gravityScale = GameConfig::PISTOL_GRAVITY_SCALE;
+    stats.pellets = 1;
+    stats.spreadDeg = 0.0f;
 
     stats.projectileTexture = "assets/sprites/projectiles/bala.png";
     stats.projectileRadius = GameConfig::PISTOL_PROJECTILE_RADIUS;

@@ -44,11 +44,12 @@ class MainGameState : public GameState
     private:
         float GetGroundY() const;
         void NextTurn();
-        void ResolveImpact(Vector2 impactPosition);
+        void ApplyImpact(Vector2 impactPosition);
+        void UpdateProjectiles(float deltaTime);
         // Daña las estructuras alcanzadas por una explosión y quita las destruidas.
         void DamageStructuresAt(Vector2 center, float radius);
         bool CheckGameOver();
-        bool CheckPlayerImpact(Vector2 impactPosition) const;
+        bool CheckPlayerImpact(Vector2 impactPosition, float radius) const;
         // Primer punto del tramo from->to en el que el proyectil toca una estructura.
         std::optional<Vector2> FindStructureImpact(Vector2 from, Vector2 to, float radius) const;
         void UpdateGravestones(float deltaTime);
@@ -75,7 +76,8 @@ class MainGameState : public GameState
         bool buildFlipped = false;                // espejo horizontal del fantasma (tecla R)
         int structuresPlacedThisTurn = 0;
         Inventory inventory;
-        Projectile projectile;
+        std::vector<Projectile> projectiles;
+        bool shotActive = false;
         Explosion explosion;
         std::vector<Explosion> deathExplosions;
         DeathSequence deathSequence;
