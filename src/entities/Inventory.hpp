@@ -58,4 +58,5 @@ class Inventory
         bool jetpackRecharged[2] = { false, false };
 
         Texture2D wheelTexture = {};
+        Texture2D itemTextures[ITEM_COUNT] = {};
 };

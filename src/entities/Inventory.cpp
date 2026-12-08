@@ -55,7 +55,16 @@ void Inventory::Load()
     for (int i = 0; i < ITEM_COUNT; ++i)
     {
         const char* path = ItemTexturePath(static_cast<Item>(i));
-        if (path != nullptr) ResourceManager::Get().GetTexture(path);
+        if (path == nullptr) continue;
+
+        itemTextures[i] = ResourceManager::Get().GetTexture(path);
+        if (itemTextures[i].id != 0)
+        {
+            // Igual que la rueda: mipmaps y filtro suave para que no dé un
+            // tirón al dibujarlos escalados la primera vez.
+            GenTextureMipmaps(&itemTextures[i]);
+            SetTextureFilter(itemTextures[i], TEXTURE_FILTER_BILINEAR);
+        }
     }
 }
 
@@ -273,29 +282,26 @@ void Inventory::Render(const Player& player) const
 
         // Icono: sprite del arma o etiqueta corta para los especiales.
         const float maxSize = wheelSize * 0.26f;
-        const char* path = ItemTexturePath(item);
-        if (path != nullptr)
-        {
-            const Texture2D texture = ResourceManager::Get().GetTexture(path);
-            if (texture.id != 0)
-            {
-                float scale = maxSize / static_cast<float>(texture.width);
-                if (static_cast<float>(texture.height) * scale > maxSize)
-                {
-                    scale = maxSize / static_cast<float>(texture.height);
-                }
+        const Texture2D texture = itemTextures[i];
 
-                const float width = static_cast<float>(texture.width) * scale;
-                const float height = static_cast<float>(texture.height) * scale;
-                DrawTexturePro(
-                    texture,
-                    { 0.0f, 0.0f, static_cast<float>(texture.width), static_cast<float>(texture.height) },
-                    { pos.x - width * 0.5f, pos.y - height * 0.5f, width, height },
-                    { 0.0f, 0.0f },
-                    0.0f,
-                    available ? WHITE : Fade(WHITE, 0.3f)
-                );
+        if (ItemTexturePath(item) != nullptr && texture.id != 0)
+        {
+            float scale = maxSize / static_cast<float>(texture.width);
+            if (static_cast<float>(texture.height) * scale > maxSize)
+            {
+                scale = maxSize / static_cast<float>(texture.height);
             }
+
+            const float width = static_cast<float>(texture.width) * scale;
+            const float height = static_cast<float>(texture.height) * scale;
+            DrawTexturePro(
+                texture,
+                { 0.0f, 0.0f, static_cast<float>(texture.width), static_cast<float>(texture.height) },
+                { pos.x - width * 0.5f, pos.y - height * 0.5f, width, height },
+                { 0.0f, 0.0f },
+                0.0f,
+                available ? WHITE : Fade(WHITE, 0.3f)
+            );
         }
         else
         {
