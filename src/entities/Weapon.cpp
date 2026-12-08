@@ -8,6 +8,7 @@ Weapon::Weapon(Item item)
         // Bazooka: potencia variable, gravedad normal y explosión grande.
         stats.weaponTexture = "assets/sprites/weapons/bazoca.png";
         stats.weaponWidth = 42.0f;
+        stats.textureWidthPx = 768.0f;
         stats.gripPx = { 420.0f, 270.0f };
         stats.muzzlePx = { 715.0f, 175.0f };
 
@@ -26,10 +27,35 @@ Weapon::Weapon(Item item)
         return;
     }
 
+    if (item == Item::Sniper)
+    {
+        // Francotirador: bala recta, muy rápida, rango infinito y daño alto.
+        stats.weaponTexture = "assets/sprites/weapons/francotirador_derecha.png";
+        stats.weaponWidth = 56.0f;
+        stats.textureWidthPx = 800.0f;
+        stats.gripPx = { 300.0f, 200.0f };
+        stats.muzzlePx = { 740.0f, 150.0f };
+
+        stats.speedScale = 0.0f;
+        stats.fixedSpeed = 4000.0f;
+        stats.gravityScale = 0.0f;
+
+        stats.projectileTexture = "assets/sprites/projectiles/bala.png";
+        stats.projectileRadius = 4.0f;
+        stats.projectileWidth = 24.0f;
+        stats.maxRange = 0.0f;   // sin límite
+
+        stats.explosionRadius = 20.0f;
+        stats.maxDamage = 50;
+        stats.largeExplosion = false;
+        return;
+    }
+
     // Pistola por defecto (arma inicial). También sirve de fallback para
     // objetos que todavía no tienen arma implementada (granada, jetpack...).
     stats.weaponTexture = "assets/sprites/weapons/pistola.png";
     stats.weaponWidth = 34.0f;
+    stats.textureWidthPx = 768.0f;
     stats.gripPx = { 220.0f, 420.0f };
     stats.muzzlePx = { 710.0f, 210.0f };
 

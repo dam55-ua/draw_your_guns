@@ -43,6 +43,8 @@ void MainGameState::init()
 
     resources.GetTexture( "assets/sprites/weapons/bazoca.png" );
 
+    resources.GetTexture( "assets/sprites/weapons/francotirador_derecha.png" );
+
     resources.GetTexture( "assets/sprites/structures/lapida.png" );
 
     for (int i = 0; i < static_cast<int>(StructureType::Count); ++i)

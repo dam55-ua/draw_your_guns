@@ -287,7 +287,7 @@ Vector2 Player::GetMuzzle() const
     // El muzzle sale del grip del arma elegida.
     const Weapon weapon(selectedItem);
     const WeaponStats& stats = weapon.GetStats();
-    const float scale = stats.weaponWidth / 768.0f;
+    const float scale = stats.weaponWidth / stats.textureWidthPx;
     // Mirando a la izquierda el arma va volteada en vertical: se invierte la Y local.
     const float flipY = facingLeft ? -1.0f : 1.0f;
     const Vector2 local = { (stats.muzzlePx.x - stats.gripPx.x) * scale,

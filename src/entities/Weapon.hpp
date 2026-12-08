@@ -8,6 +8,7 @@ struct WeaponStats
     // Aspecto del arma en la mano.
     const char* weaponTexture;
     float weaponWidth;
+    float textureWidthPx;   // ancho original del PNG, para calcular el muzzle
     Vector2 gripPx;
     Vector2 muzzlePx;
 
