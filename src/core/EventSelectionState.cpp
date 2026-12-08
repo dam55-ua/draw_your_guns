@@ -90,7 +90,7 @@ void EventSelectionState::update(float)
         if (buttons[i].Update(layout, focus == i, false)) {
             focus = i;
             Activate(i);
-            return;   // "Empezar partida" puede haber cambiado de estado
+            return;   // "Seleccionar accesorios" puede haber cambiado de estado
         }
     }
 }
@@ -101,7 +101,7 @@ void EventSelectionState::RefreshLabels()
     buttons[1].SetLabel(TextFormat("[%s] Subida del mar (ronda %d+)", Check(config.water), config.waterStartRound));
     buttons[2].SetLabel(TextFormat("[%s] Ataque aereo (ronda %d+, cada %d)", Check(config.airstrike),
                                    config.airstrikeStartRound, config.airstrikeInterval));
-    buttons[3].SetLabel("EMPEZAR PARTIDA");
+    buttons[3].SetLabel("Seleccionar accesorios de jugadores");
 }
 
 void EventSelectionState::DrawCenteredText(const char* text, float centerX, float y, float size, Color color) const
