@@ -161,7 +161,8 @@ void MainGameState::handleInput()
         return;
     }
 
-    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && current.CanShoot())
+    if ((IsMouseButtonPressed(MOUSE_BUTTON_LEFT) ||
+     IsKeyPressed(KEY_SPACE)) && current.CanShoot())
     {
         pendingShot = current.BuildShot();
         projectile.Launch(*pendingShot);
