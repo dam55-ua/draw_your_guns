@@ -21,6 +21,7 @@ struct MapConfig
     int baseWidthPercent = 6;
     int baseHeightPercent = 25;
     int waterHeightPercent = 2;
+    float waterRisePercent = 0.25f;
 
     int groundGrassDepth = 16;
 
@@ -33,6 +34,7 @@ private:
     int screenWidth;
     int screenHeight;
     MapConfig config;
+    float waterRise = 0.0f;
 
     std::vector<SpawnBase> spawnBases;
 
@@ -115,6 +117,8 @@ public:
     bool checkCollision(Rectangle entity) const;
     int getGroundYAt(float x, float feetY) const;
     int getWaterTopY() const;
+    float waterRiseForRound(int round, int startRound) const;
+    void raiseWater(float pixels);
     void destroyTerrainAt(Vector2 impactPoint, float radius);
     bool checkCollisionProjectile(Vector2 center, float radius) const;
 

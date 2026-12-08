@@ -26,6 +26,8 @@ class MainGameState : public GameState
         void render() override;
 
         void unloadResources();
+        float WaterRiseForRound(int round, int startRound) const;
+        void RaiseWater(float pixels);
         Vector2 GetUfoTarget() const;
         void ApplyEventBlast(Vector2 center, float radius, float damage);
 

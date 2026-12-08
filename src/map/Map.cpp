@@ -289,6 +289,7 @@ void Map::generateIslands()
 // 5. pinta las texturas.
 void Map::generateTerrain()
 {
+    waterRise = 0.0f;
     screenWidth = GetScreenWidth();
     screenHeight = GetScreenHeight();
 
@@ -456,6 +457,15 @@ void Map::drawWater() const
 
     DrawRectangle(0, waterTop, screenWidth, waterHeight, BLUE);
     DrawRectangle(0, waterTop, screenWidth, 2, SKYBLUE);
+    Texture2D waves = ResourceManager::Get().GetTexture("assets/sprites/events/agua_varias_olas.png");
+    if (waves.id && waves.width > 0) {
+        const float width = 160.0f;
+        const float height = std::min(12.0f, static_cast<float>(waterHeight));
+        const float offset = std::fmod(static_cast<float>(GetTime()) * 20.0f, width);
+        for (float x = -offset; x < screenWidth; x += width)
+            DrawTexturePro(waves, {0, 0, float(waves.width), float(waves.height)},
+                           {x, float(waterTop), width, height}, {0, 0}, 0, WHITE);
+    }
 }
 
 // Dibuja todas las islas de golpe con la textura generada.
@@ -499,7 +509,17 @@ int Map::getWaterTopY() const
         screenHeight * config.waterHeightPercent / 100
     );
 
-    return screenHeight - waterHeight;
+    return std::max(0, screenHeight - waterHeight - static_cast<int>(waterRise));
+}
+
+float Map::waterRiseForRound(int round, int startRound) const
+{
+    return screenHeight * config.waterRisePercent / 100.0f * std::max(0, round - startRound + 1);
+}
+
+void Map::raiseWater(float pixels)
+{
+    waterRise = std::min(static_cast<float>(screenHeight), waterRise + std::max(0.0f, pixels));
 }
 
 bool Map::checkCollision(Rectangle entity) const
