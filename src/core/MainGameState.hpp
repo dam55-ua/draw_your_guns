@@ -29,6 +29,8 @@ class MainGameState : public GameState
         float WaterRiseForRound(int round, int startRound) const;
         void RaiseWater(float pixels);
         Vector2 GetUfoTarget() const;
+        bool AirstrikeHitsWater(Vector2 position) const;
+        bool AirstrikeHits(Vector2 position) const;
         void ApplyEventBlast(Vector2 center, float radius, float damage);
 
 

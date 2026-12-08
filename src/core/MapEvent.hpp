@@ -8,6 +8,8 @@ struct MapEventConfig {
     bool airstrike = false;
     int ufoStartRound = 6;
     int waterStartRound = 17;
+    int airstrikeStartRound = 20;
+    int airstrikeInterval = 3;
 };
 
 enum class MapEventType { Ufo, Water, Airstrike };
