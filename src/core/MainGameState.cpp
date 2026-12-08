@@ -76,6 +76,10 @@ void MainGameState::init()
     buildFlipped = false;
     structuresPlacedThisTurn = 0;
 
+    // Inventario compartido: carga la rueda y reinicia los recursos de ambos equipos.
+    inventory.Load();
+    inventory.Reset();
+
     projectile = Projectile();
     explosion = Explosion();
 
@@ -112,7 +116,12 @@ void MainGameState::handleInput()
 {
     if (IsKeyPressed(KEY_ESCAPE))
     {
-        // ESC primero cierra el menú de estructuras o cancela la construcción.
+        // ESC primero cierra el inventario, el menú de estructuras o la construcción.
+        if (inventory.IsOpen())
+        {
+            inventory.Close();
+            return;
+        }
         if (structureMenu.IsOpen())
         {
             structureMenu.Close();
@@ -126,10 +135,25 @@ void MainGameState::handleInput()
         state_machine->add_state(std::make_unique<PauseState>(*this), false);
         return;
     }
+
+    if (inventory.IsOpen())
+    {
+        inventory.Update(players[currentPlayerIndex]);
+        return;
+    }
+
     if (projectile.IsActive() || events.IsActive() || deathSequence.IsActive()) return;
 
     Player& current = players[currentPlayerIndex];
     if (!current.IsAlive()) return;
+
+    if ((IsKeyPressed(KEY_TAB) || IsKeyPressed(KEY_I)) &&
+        !structureMenu.IsOpen() && !buildType.has_value())
+    {
+        current.ClearAim();
+        inventory.Open(current);
+        return;
+    }
 
     if (IsKeyPressed(KEY_E))
     {
@@ -210,6 +234,12 @@ void MainGameState::update(float deltaTime)
         return;
     }
 
+    if (inventory.IsOpen())
+    {
+        // La rueda es modal: congelamos el mundo mientras está abierta.
+        return;
+    }
+
     if (events.IsActive())
     {
         events.Update(*this, deltaTime);
@@ -227,7 +257,8 @@ void MainGameState::update(float deltaTime)
 
     Player& current = players[currentPlayerIndex];
 
-    if (!projectile.IsActive() && !deathSequence.IsActive() && !structureMenu.IsOpen())
+    if (!projectile.IsActive() && !deathSequence.IsActive() && !structureMenu.IsOpen() &&
+        !inventory.IsOpen())
     {
         float direction = 0.0f;
         if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT))  direction -= 1.0f;
@@ -655,17 +686,28 @@ void MainGameState::NextTurn()
 {
     std::vector<bool> alive;
     for (const Player& player : players) alive.push_back(player.GetHp() > 0);
+
+    const int roundBefore = rounds.GetRound();
     const int next = rounds.Advance(currentPlayerIndex, alive);
+
     players[currentPlayerIndex].ClearAim();   // que no se quede en pose de apuntar
     structureMenu.Close();
+    inventory.Close();
     buildType.reset();
     structuresPlacedThisTurn = 0;
+
     if (next >= 0) {
+        if (rounds.GetRound() != roundBefore)
+        {
+            inventory.Replenish(rounds.GetRound());
+        }
+
         currentPlayerIndex = next;
         players[next].ResetTurn();
         events.BeginRound(*this, rounds.GetRound());
     }
 }
+
 void MainGameState::RequestAbandon()
 {
     abandonRequested = true;
@@ -685,6 +727,20 @@ void MainGameState::RenderHud() const
     DrawText(TextFormat("Ronda: %d", rounds.GetRound()), GetScreenWidth() - 180, 20, 24, DARKGRAY);
     DrawText(TextFormat("Turno: equipo %s", teamName), 20, 20, 24, DARKGRAY);
     DrawText(TextFormat("Movimiento restante: %.0f px", current.GetRemainingMove()), 20, 50, 18, GRAY);
+
+    // Objeto equipado y cantidad del equipo.
+    const int team = static_cast<int>(current.GetTeam());
+    const Item item = current.GetSelectedItem();
+    if (ItemIsInfinite(item))
+    {
+        DrawText(TextFormat("Objeto: %s", ItemName(item)),
+                 GetScreenWidth() - 240, 50, 18, DARKGRAY);
+    }
+    else
+    {
+        DrawText(TextFormat("Objeto: %s (x%d)", ItemName(item), inventory.GetAmount(item, team)),
+                 GetScreenWidth() - 240, 50, 18, DARKGRAY);
+    }
 
     for (int i = 0; i < static_cast<int>(players.size()); ++i)
     {
@@ -715,7 +771,7 @@ void MainGameState::RenderHud() const
         DrawText("Ya has colocado la estructura de este turno", 20, GetScreenHeight() - 82, 18, GRAY);
     }
 
-    DrawText("Raton: apuntar | Click: disparar | E: estructuras | ENTER: pasar turno",
+    DrawText("Raton: apuntar | Click: disparar | E: estructuras | TAB/I: inventario | ENTER: pasar turno",
              20, GetScreenHeight() - 56, 18, GRAY);
     DrawText("A/D o Flechas: mover | W: saltar | ESC: pausa",
               20, GetScreenHeight() - 30, 18, DARKGRAY);
@@ -787,7 +843,8 @@ void MainGameState::render()
         map.drawWaterOverlay();
 
         if (!projectile.IsActive() && !deathSequence.IsActive() && !events.IsActive() &&
-            !IsChoosingStructure() && players[currentPlayerIndex].IsAlive())
+            !IsChoosingStructure() && !inventory.IsOpen() &&
+            players[currentPlayerIndex].IsAlive())
         {
             const Player& current = players[currentPlayerIndex];
             current.RenderAim();
@@ -819,6 +876,7 @@ void MainGameState::render()
         RenderHud();
         structureMenu.Render();
         deathSequence.RenderMessage();
+        inventory.Render(players[currentPlayerIndex]);
 
     EndDrawing();
 	

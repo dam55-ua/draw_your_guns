@@ -1,0 +1,285 @@
+#include "Inventory.hpp"
+#include <Player.hpp>
+#include <ResourceManager.hpp>
+#include <cmath>
+
+void Inventory::Load()
+{
+    wheelTexture = ResourceManager::Get().GetTexture("assets/sprites/ui/inventory_wheel.png");
+    if (wheelTexture.id != 0)
+    {
+        // La rueda se dibuja escalada: mipmaps y filtro suave para que no parpadee.
+        GenTextureMipmaps(&wheelTexture);
+        SetTextureFilter(wheelTexture, TEXTURE_FILTER_BILINEAR);
+    }
+
+    for (int i = 0; i < ITEM_COUNT; ++i)
+    {
+        const char* path = ItemTexturePath(static_cast<Item>(i));
+        if (path != nullptr) ResourceManager::Get().GetTexture(path);
+    }
+}
+
+void Inventory::Reset()
+{
+    open = false;
+    hovered = -1;
+
+    for (int i = 0; i < 2; ++i)
+    {
+        bazookaAmmo[i] = 1;
+        grenadeAmmo[i] = 2;
+        jetpackFuel[i] = 100.0f;
+        jetpackRecharged[i] = false;
+    }
+}
+
+void Inventory::Open(const Player& player)
+{
+    open = true;
+    hovered = static_cast<int>(player.GetSelectedItem());
+}
+
+void Inventory::Close()
+{
+    open = false;
+    hovered = -1;
+}
+
+int Inventory::GetAmount(Item item, int team) const
+{
+    switch (item)
+    {
+        case Item::Bazooka: return bazookaAmmo[team];
+        case Item::Grenade: return grenadeAmmo[team];
+        case Item::Jetpack: return static_cast<int>(jetpackFuel[team]);
+        default:            return -1;   // pistola, escopeta y franco son infinitas
+    }
+}
+
+void Inventory::Replenish(int round)
+{
+    for (int i = 0; i < 2; ++i)
+    {
+        // Un cohete extra de bazooka y una granada cada 5 rondas.
+        if (round % 5 == 0)
+        {
+            bazookaAmmo[i] += 1;
+            grenadeAmmo[i] += 1;
+            if (grenadeAmmo[i] > 3) grenadeAmmo[i] = 3;
+        }
+
+        // El jetpack recarga medio depósito en la ronda 10, una sola vez.
+        if (round == 10 && !jetpackRecharged[i])
+        {
+            jetpackFuel[i] += 50.0f;
+            if (jetpackFuel[i] > 100.0f) jetpackFuel[i] = 100.0f;
+            jetpackRecharged[i] = true;
+        }
+    }
+}
+
+void Inventory::Update(Player& player)
+{
+    if (!open) return;
+
+    const int team = static_cast<int>(player.GetTeam());
+
+    const Vector2 center = {
+        static_cast<float>(GetScreenWidth()) * 0.5f,
+        static_cast<float>(GetScreenHeight()) * 0.5f
+    };
+    const Vector2 mouse = GetMousePosition();
+    const float dx = mouse.x - center.x;
+    const float dy = mouse.y - center.y;
+    const float distance = std::sqrt(dx * dx + dy * dy);
+
+    // Mismos radios que usa Render() para que el ratón coincida con el dibujo.
+    float size = static_cast<float>(GetScreenWidth());
+    if (static_cast<float>(GetScreenHeight()) < size)
+    {
+        size = static_cast<float>(GetScreenHeight());
+    }
+    const float wheelSize = size * 0.68f;
+    const float inner = wheelSize * (132.0f / 986.0f);
+
+    if (distance < inner)
+    {
+        hovered = -1;
+    }
+    else
+    {
+        const float angle = std::atan2(dy, dx) * RAD2DEG;
+        const float slice = 360.0f / static_cast<float>(ITEM_COUNT);
+        const float start = -90.0f - slice * 0.5f;
+
+        float normalized = angle - start;
+        while (normalized < 0.0f) normalized += 360.0f;
+        while (normalized >= 360.0f) normalized -= 360.0f;
+
+        hovered = static_cast<int>(normalized / slice) % ITEM_COUNT;
+    }
+
+    if (IsKeyPressed(KEY_ESCAPE))
+    {
+        Close();
+        return;
+    }
+
+    // Clic en un sector: equipa y cierra.
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && hovered >= 0)
+    {
+        const Item item = static_cast<Item>(hovered);
+        if (ItemIsInfinite(item) || GetAmount(item, team) > 0)
+        {
+            player.SetSelectedItem(item);
+        }
+        Close();
+        return;
+    }
+
+    // Soltar TAB/I: equipa el sector que esté bajo el ratón.
+    if (!IsKeyDown(KEY_TAB) && !IsKeyDown(KEY_I))
+    {
+        if (hovered >= 0)
+        {
+            const Item item = static_cast<Item>(hovered);
+            if (ItemIsInfinite(item) || GetAmount(item, team) > 0)
+            {
+                player.SetSelectedItem(item);
+            }
+        }
+        Close();
+    }
+}
+
+void Inventory::Render(const Player& player) const
+{
+    if (!open) return;
+
+    const int team = static_cast<int>(player.GetTeam());
+    const int selectedSlot = static_cast<int>(player.GetSelectedItem());
+
+    const Vector2 center = {
+        static_cast<float>(GetScreenWidth()) * 0.5f,
+        static_cast<float>(GetScreenHeight()) * 0.5f
+    };
+
+    float size = static_cast<float>(GetScreenWidth());
+    if (static_cast<float>(GetScreenHeight()) < size)
+    {
+        size = static_cast<float>(GetScreenHeight());
+    }
+    const float wheelSize = size * 0.68f;
+    const float outer = wheelSize * 0.5f;
+    const float inner = wheelSize * (132.0f / 986.0f);
+    const float slice = 360.0f / static_cast<float>(ITEM_COUNT);
+
+    // Oscurece el juego para que la rueda destaque.
+    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.45f));
+
+    if (wheelTexture.id != 0)
+    {
+        DrawTexturePro(
+            wheelTexture,
+            { 0.0f, 0.0f, static_cast<float>(wheelTexture.width), static_cast<float>(wheelTexture.height) },
+            { center.x - wheelSize * 0.5f, center.y - wheelSize * 0.5f, wheelSize, wheelSize },
+            { 0.0f, 0.0f },
+            0.0f,
+            WHITE
+        );
+    }
+
+    // Resaltado del sector bajo el ratón.
+    if (hovered >= 0)
+    {
+        const float start = -90.0f - slice * 0.5f + static_cast<float>(hovered) * slice;
+        DrawRing(center, inner, outer, start, start + slice, 48, Fade(WHITE, 0.18f));
+    }
+
+    for (int i = 0; i < ITEM_COUNT; ++i)
+    {
+        const float start = -90.0f - slice * 0.5f + static_cast<float>(i) * slice;
+        const float mid = (start + start + slice) * 0.5f * DEG2RAD;
+        const float radius = (inner + outer) * 0.5f;
+        const Vector2 pos = {
+            center.x + std::cos(mid) * radius,
+            center.y + std::sin(mid) * radius
+        };
+
+        const Item item = static_cast<Item>(i);
+        const bool available = ItemIsInfinite(item) || GetAmount(item, team) > 0;
+
+        // Icono: sprite del arma o etiqueta corta para los especiales.
+        const float maxSize = wheelSize * 0.26f;
+        const char* path = ItemTexturePath(item);
+        if (path != nullptr)
+        {
+            const Texture2D texture = ResourceManager::Get().GetTexture(path);
+            if (texture.id != 0)
+            {
+                float scale = maxSize / static_cast<float>(texture.width);
+                if (static_cast<float>(texture.height) * scale > maxSize)
+                {
+                    scale = maxSize / static_cast<float>(texture.height);
+                }
+
+                const float width = static_cast<float>(texture.width) * scale;
+                const float height = static_cast<float>(texture.height) * scale;
+                DrawTexturePro(
+                    texture,
+                    { 0.0f, 0.0f, static_cast<float>(texture.width), static_cast<float>(texture.height) },
+                    { pos.x - width * 0.5f, pos.y - height * 0.5f, width, height },
+                    { 0.0f, 0.0f },
+                    0.0f,
+                    available ? WHITE : Fade(WHITE, 0.3f)
+                );
+            }
+        }
+        else
+        {
+            const char* label = ItemShortName(item);
+            const int labelSize = static_cast<int>(maxSize * 0.30f);
+            DrawText(
+                label,
+                static_cast<int>(pos.x - MeasureText(label, labelSize) * 0.5f),
+                static_cast<int>(pos.y - labelSize * 0.5f),
+                labelSize,
+                available ? WHITE : GRAY
+            );
+        }
+
+        // Marca del objeto equipado.
+        if (i == selectedSlot)
+        {
+            DrawCircleLinesV(pos, maxSize * 0.52f, WHITE);
+        }
+
+        // Contador solo para objetos limitados; los infinitos no muestran nada.
+        const int amountSize = static_cast<int>(maxSize * 0.16f);
+        const float countOffset = maxSize * 0.48f + 6.0f;
+
+        if (!ItemIsInfinite(item))
+        {
+            const char* amount = TextFormat("%d", GetAmount(item, team));
+            const int x = static_cast<int>(pos.x - MeasureText(amount, amountSize) * 0.5f);
+            const int y = static_cast<int>(pos.y + countOffset);
+
+            DrawText(amount, x + 2, y + 2, amountSize, Fade(BLACK, 0.6f));
+            DrawText(amount, x, y, amountSize, available ? WHITE : GRAY);
+        }
+    }
+
+    // Nombre del objeto bajo el ratón (o del equipado si no hay ninguno).
+    Item shown = player.GetSelectedItem();
+    if (hovered >= 0) shown = static_cast<Item>(hovered);
+
+    const char* name = ItemName(shown);
+    DrawText(
+        name,
+        static_cast<int>(center.x - MeasureText(name, 20) * 0.5f),
+        static_cast<int>(center.y - 10.0f),
+        20,
+        WHITE
+    );
+}

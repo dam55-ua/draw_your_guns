@@ -134,6 +134,8 @@ set(GAME_SOURCES
     src/entities/Explosion.hpp
     src/entities/Gravestone.cpp
     src/entities/Gravestone.hpp
+    src/entities/Inventory.cpp
+    src/entities/Inventory.hpp
     src/entities/Player.cpp
     src/entities/Player.hpp
     src/entities/Projectile.cpp

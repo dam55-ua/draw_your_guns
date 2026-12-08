@@ -6,6 +6,7 @@
 #include <Gravestone.hpp>
 #include <Structure.hpp>
 #include <StructureMenu.hpp>
+#include <Inventory.hpp>
 #include <vector>
 #include <optional>
 #include <array>
@@ -73,6 +74,7 @@ class MainGameState : public GameState
         std::optional<StructureType> buildType;   // tipo elegido en el menú (modo construcción)
         bool buildFlipped = false;                // espejo horizontal del fantasma (tecla R)
         int structuresPlacedThisTurn = 0;
+        Inventory inventory;
         Projectile projectile;
         Explosion explosion;
         std::vector<Explosion> deathExplosions;

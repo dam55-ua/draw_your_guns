@@ -1,6 +1,7 @@
 #pragma once
 #include <GameTypes.hpp>
 #include <Accessory.hpp>
+#include <Inventory.hpp>
 #include <functional>
 
 class Map;
@@ -41,6 +42,8 @@ class Player
         Rectangle GetBounds() const;
         float GetHp() const { return hp; }
         bool IsAlive() const { return hp > 0.0f; }
+        Item GetSelectedItem() const { return selectedItem; }
+        void SetSelectedItem(Item item) { selectedItem = item; }
         void ApplyDamage(float amount);
         Accessory GetAccessory() const { return accessory; }
         void SetAccessory(Accessory value) { accessory = value; }
@@ -78,4 +81,5 @@ class Player
         Animation animation;
         float animationTime;
         bool movedThisFrame;
+        Item selectedItem = Item::Bazooka;
 };
