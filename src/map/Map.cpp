@@ -456,15 +456,35 @@ void Map::drawWater() const
     const int waterHeight = screenHeight - waterTop;
 
     DrawRectangle(0, waterTop, screenWidth, waterHeight, BLUE);
-    DrawRectangle(0, waterTop, screenWidth, 2, SKYBLUE);
-    Texture2D waves = ResourceManager::Get().GetTexture("assets/sprites/events/agua_varias_olas.png");
-    if (waves.id && waves.width > 0) {
-        const float width = 160.0f;
-        const float height = std::min(12.0f, static_cast<float>(waterHeight));
-        const float offset = std::fmod(static_cast<float>(GetTime()) * 20.0f, width);
-        for (float x = -offset; x < screenWidth; x += width)
-            DrawTexturePro(waves, {0, 0, float(waves.width), float(waves.height)},
-                           {x, float(waterTop), width, height}, {0, 0}, 0, WHITE);
+
+    Texture2D waves = ResourceManager::Get().GetTexture(
+        "assets/sprites/events/agua.png"
+    );
+
+    if (waves.id != 0 && waterHeight > 0)
+    {
+        const float width = 120.0f;
+        const float height = std::min(
+            40.0f, static_cast<float>(waterHeight)
+        );
+
+        const float spacing = width * 0.80f;
+
+        const float offset = std::fmod(
+            static_cast<float>(GetTime()) * 20.0f, spacing
+        );
+
+        for (float x = -width - offset; x < screenWidth; x += spacing)
+        {
+            DrawTexturePro(
+                waves,
+                {0, 0, float(waves.width), float(waves.height)},
+                {x, float(waterTop), width, height},
+                {0, 0},
+                0,
+                WHITE
+            );
+        }
     }
 }
 
