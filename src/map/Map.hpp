@@ -94,7 +94,13 @@ private:
     void drawIslands() const;
     void updateIslandTexture();
 
+    // Capa del agua: se dibuja una vez por frame y se pinta dos veces,
+    // opaca detrás de todo y semitransparente encima de lo sumergido.
+    RenderTexture2D waterLayer = {};
+
     void drawWater() const;
+    void drawWaterDepthShade(float shadeTop) const;
+    void drawWaterLayer(unsigned char alpha) const;
 
 public:
     Map(
@@ -111,7 +117,13 @@ public:
     void generateHeightmap();
 
     // Dibujo
+    // Antes de BeginDrawing: dibuja el agua de este frame en su capa.
+    void updateWaterLayer();
+    // Terreno, agua opaca, islas y bases.
     void draw() const;
+    // Agua semitransparente encima de lo dibujado después de draw()
+    // (estructuras, jugadores...), para que lo sumergido se vea a través.
+    void drawWaterOverlay() const;
 
     // Métodos de Física y Colisión para Jugadores y Proyectiles
     bool checkCollision(Rectangle entity) const;

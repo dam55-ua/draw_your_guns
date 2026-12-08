@@ -7,6 +7,7 @@
 #include <StateMachine.hpp>
 #include <ResourceManager.hpp>
 #include <raylib.h>
+#include <initializer_list>
 #include <memory>
 #include <algorithm>
 #include <cmath>
@@ -86,7 +87,11 @@ void MainGameState::init()
         resources.GetTexture("assets/sprites/events/ufo.png");
         events.Add(std::make_unique<UfoEvent>(eventConfig.ufoStartRound));
     }
-    resources.GetTexture("assets/sprites/events/agua_varias_olas.png");
+    // El agua se dibuja reducida: el filtro bilineal evita bordes dentados.
+    for (const char* water : {"assets/sprites/events/agua.png", "assets/sprites/events/agua_varias_olas.png"}) {
+        Texture2D texture = resources.GetTexture(water);
+        if (texture.id != 0) SetTextureFilter(texture, TEXTURE_FILTER_BILINEAR);
+    }
     if (eventConfig.water) events.Add(std::make_unique<WaterRiseEvent>(eventConfig.waterStartRound));
     if (eventConfig.airstrike) {
         ResourceManager::Get().GetTexture("assets/sprites/events/misil.png");
@@ -249,20 +254,10 @@ void MainGameState::update(float deltaTime)
         const float groundY = GetGroundYAt(position.x, GameConfig::PLAYER_WIDTH * 0.5f, position.y);
 
         player.Update(deltaTime, groundY);
-
-        if (player.GetHp() > 0.0f &&
-            player.GetPosition().y >= static_cast<float>(map.getWaterTopY()))
-        {
-            player.ApplyDamage(GameConfig::PLAYER_MAX_HP);
-            if (!deathSequence.IsActive())
-            {
-                if (CheckGameOver())
-                {
-                    return;
-                }
-            }
-        }
     }
+
+    // Quien cae al agua muere en el momento, con su explosión y su lápida.
+    DrownPlayersInWater();
 
     if (!deathSequence.IsActive())
     {
@@ -760,6 +755,8 @@ void MainGameState::DrawBackground() const
 
 void MainGameState::render()
 {
+    map.updateWaterLayer();
+
     BeginDrawing();
 
         ClearBackground(SKYBLUE);
@@ -781,6 +778,9 @@ void MainGameState::render()
             if (deathSequence.HasExploded(i)) continue;
             players[i].Render();
         }
+
+        // Agua semitransparente encima: lo sumergido se ve a través.
+        map.drawWaterOverlay();
 
         if (!projectile.IsActive() && !deathSequence.IsActive() && !events.IsActive() &&
             !IsChoosingStructure() && players[currentPlayerIndex].IsAlive())
@@ -879,6 +879,13 @@ float MainGameState::WaterRiseForRound(int round, int startRound) const
 void MainGameState::RaiseWater(float pixels)
 {
     map.raiseWater(pixels);
+    DrownPlayersInWater();
+}
+
+// Mata a los jugadores vivos que están en el agua y lanza su secuencia de
+// muerte. Sirve tanto si el agua sube como si el jugador cae a ella.
+void MainGameState::DrownPlayersInWater()
+{
     std::vector<DeathEvent> deaths;
     for (int i = 0; i < static_cast<int>(players.size()); ++i) {
         Player& player = players[i];
@@ -887,11 +894,16 @@ void MainGameState::RaiseWater(float pixels)
             deaths.push_back({player.GetTeam(), i});
         }
     }
-    if (!deaths.empty()) {
+    if (deaths.empty()) return;
+
+    if (deathSequence.IsActive()) {
+        // Se suman a la secuencia en curso sin cambiar cómo acaba el turno:
+        // si la lanzó un disparo, el turno tiene que pasar igualmente.
+        for (const auto& death : deaths) deathSequence.Add(death);
+    } else {
+        // Muerte fuera del disparo: el turno solo pasa si muere el actual.
         eventDeaths = true;
-        if (deathSequence.IsActive()) {
-            for (const auto& death : deaths) deathSequence.Add(death);
-        } else deathSequence.Start(deaths);
+        deathSequence.Start(deaths);
     }
 }
 

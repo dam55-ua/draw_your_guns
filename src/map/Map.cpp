@@ -1,11 +1,52 @@
 #include "Map.hpp"
 #include <ResourceManager.hpp>
+#include <rlgl.h>
 #include <algorithm>
 #include <cmath>
 #include <vector>
 
 namespace
 {
+    // Sprites del agua: superficie con olas y cuerpo que se repite en vertical.
+    constexpr const char* WATER_SURFACE_SPRITE = "assets/sprites/events/agua.png";
+    constexpr const char* WATER_BODY_SPRITE = "assets/sprites/events/agua_varias_olas.png";
+
+    // Escala con la que se dibujan ambos sprites (512 px de ancho -> ~205 px).
+    constexpr float WATER_SCALE = 0.4f;
+    // Primera fila de agua.png que es opaca en todas las columnas.
+    constexpr float WATER_SURFACE_OPAQUE_ROW = 46.0f;
+    // Fila de agua.png donde el degradado coincide con el azul superior
+    // de agua_varias_olas.png; la superficie se corta ahí.
+    constexpr float WATER_SURFACE_SRC_HEIGHT = 128.0f;
+    // agua_varias_olas.png tiene bandas de 128 px que empiezan en la fila 16
+    // (16, 144, 272, 400). Cada banda empieza con el mismo azul claro con el
+    // que acaba la superficie, así que se pueden cortar y apilar sin costura.
+    // Se usan las tres bandas enteras (la cuarta cruza el borde del sprite).
+    constexpr float WATER_BAND_FIRST_ROW = 16.0f;
+    constexpr float WATER_BAND_SRC_HEIGHT = 128.0f;
+    constexpr int WATER_BAND_COUNT = 3;
+
+    // Velocidad de desplazamiento (px/s). Cada banda del cuerpo va más lenta
+    // que la de encima (parallax): WATER_BODY_SPEED * WATER_BAND_SLOWDOWN^i.
+    constexpr float WATER_SURFACE_SPEED = 20.0f;
+    constexpr float WATER_BODY_SPEED = 14.0f;
+    constexpr float WATER_BAND_SLOWDOWN = 0.8f;
+    // Desfase horizontal de cada banda (fracción áurea): así las olas de
+    // bandas vecinas no quedan alineadas en columna.
+    constexpr float WATER_BAND_PHASE_STEP = 0.618034f;
+
+    // Oscurecimiento por profundidad: un azul marino que va de transparente
+    // bajo la superficie hasta WATER_DEPTH_MAX_ALPHA a WATER_DEPTH_FULL de
+    // la altura de pantalla por debajo. Depende de la profundidad real,
+    // así que con poca agua apenas se oscurece.
+    constexpr Color WATER_DEPTH_COLOR = {8, 24, 52, 255};
+    constexpr float WATER_DEPTH_MAX_ALPHA = 150.0f;
+    constexpr float WATER_DEPTH_FULL = 0.45f;
+
+    // Opacidad del agua que se pinta encima de lo sumergido (islas,
+    // estructuras, jugadores...): se ve a través, pero teñido de agua.
+    constexpr unsigned char WATER_OVERLAY_ALPHA = 165;
+
     // Suma tres ondas de distinta velocidad para deformar el terreno.
     // Devuelve un valor aproximado entre -1 y 1.
     float TerrainWave(float x, int seed)
@@ -441,7 +482,16 @@ void Map::draw() const
         DrawTexture(terrainTexture, 0, 0, WHITE);
     }
 
-    drawWater();
+    // Sin capa preparada (p. ej. no se llamó a updateWaterLayer) se dibuja directo.
+    if (waterLayer.id != 0)
+    {
+        drawWaterLayer(255);
+    }
+    else
+    {
+        drawWater();
+    }
+
     drawIslands();
 
     for (const SpawnBase& base : spawnBases)
@@ -450,41 +500,151 @@ void Map::draw() const
     }
 }
 
+void Map::updateWaterLayer()
+{
+    if (waterLayer.id == 0)
+    {
+        waterLayer = LoadRenderTexture(screenWidth, screenHeight);
+    }
+
+    BeginTextureMode(waterLayer);
+    ClearBackground(BLANK);
+
+    // El color se mezcla como siempre, pero el alpha se acumula
+    // (ONE, 1-src): así el oscurecimiento no vuelve transparente el agua
+    // de la capa. El resultado queda con alpha premultiplicado.
+    rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA,
+                              RL_ONE, RL_ONE_MINUS_SRC_ALPHA,
+                              RL_FUNC_ADD, RL_FUNC_ADD);
+    BeginBlendMode(BLEND_CUSTOM_SEPARATE);
+    drawWater();
+    EndBlendMode();
+
+    EndTextureMode();
+}
+
+void Map::drawWaterOverlay() const
+{
+    if (waterLayer.id != 0)
+    {
+        drawWaterLayer(WATER_OVERLAY_ALPHA);
+    }
+}
+
+// Pinta la capa del agua con la opacidad dada (255 = opaca).
+void Map::drawWaterLayer(unsigned char alpha) const
+{
+    // La capa tiene alpha premultiplicado: el tinte escala también el color.
+    const Color tint = {alpha, alpha, alpha, alpha};
+
+    // Las RenderTexture de OpenGL están invertidas en vertical.
+    const Rectangle src = {
+        0, 0,
+        static_cast<float>(waterLayer.texture.width),
+        -static_cast<float>(waterLayer.texture.height)
+    };
+
+    BeginBlendMode(BLEND_ALPHA_PREMULTIPLY);
+    DrawTextureRec(waterLayer.texture, src, {0, 0}, tint);
+    EndBlendMode();
+}
+
 void Map::drawWater() const
 {
     const int waterTop = getWaterTopY();
     const int waterHeight = screenHeight - waterTop;
 
-    DrawRectangle(0, waterTop, screenWidth, waterHeight, BLUE);
-
-    Texture2D waves = ResourceManager::Get().GetTexture(
-        "assets/sprites/events/agua.png"
-    );
-
-    if (waves.id != 0 && waterHeight > 0)
+    if (waterHeight <= 0)
     {
-        const float width = 120.0f;
-        const float height = std::min(
-            40.0f, static_cast<float>(waterHeight)
-        );
+        return;
+    }
 
-        const float spacing = width * 0.80f;
+    ResourceManager& resources = ResourceManager::Get();
+    const Texture2D surface = resources.GetTexture(WATER_SURFACE_SPRITE);
+    const Texture2D body = resources.GetTexture(WATER_BODY_SPRITE);
 
-        const float offset = std::fmod(
-            static_cast<float>(GetTime()) * 20.0f, spacing
-        );
+    // Respaldo: si falta alguna textura, el agua se dibuja con color plano.
+    if (surface.id == 0 || body.id == 0)
+    {
+        DrawRectangle(0, waterTop, screenWidth, waterHeight, BLUE);
+        return;
+    }
 
-        for (float x = -width - offset; x < screenWidth; x += spacing)
+    const float time = static_cast<float>(GetTime());
+    const float bottom = static_cast<float>(screenHeight);
+
+    // La superficie se sube para que su primera fila opaca quede en waterTop:
+    // las crestas sobresalen un poco y por debajo del nivel no queda hueco.
+    const float surfaceTop = waterTop - WATER_SURFACE_OPAQUE_ROW * WATER_SCALE;
+    const float surfaceHeight = WATER_SURFACE_SRC_HEIGHT * WATER_SCALE;
+    const float bodyTop = surfaceTop + surfaceHeight;
+
+    // Cuerpo: bandas apiladas hasta el borde inferior, cada una con su
+    // desfase y su velocidad (más lenta cuanto más profunda).
+    const float bodyTileW = body.width * WATER_SCALE;
+    const float bandH = WATER_BAND_SRC_HEIGHT * WATER_SCALE;
+
+    int band = 0;
+    float speed = WATER_BODY_SPEED;
+    for (float y = bodyTop; y < bottom; y += bandH, ++band, speed *= WATER_BAND_SLOWDOWN)
+    {
+        const float phase = std::fmod(band * WATER_BAND_PHASE_STEP, 1.0f) * bodyTileW;
+        const float offset = std::fmod(phase + time * speed, bodyTileW);
+
+        // La última banda se recorta en el borde de la pantalla.
+        const float rowH = std::min(bandH, bottom - y);
+        const float srcY = WATER_BAND_FIRST_ROW + (band % WATER_BAND_COUNT) * WATER_BAND_SRC_HEIGHT;
+        const Rectangle src{0, srcY, float(body.width), rowH / WATER_SCALE};
+
+        for (float x = -offset; x < screenWidth; x += bodyTileW)
         {
-            DrawTexturePro(
-                waves,
-                {0, 0, float(waves.width), float(waves.height)},
-                {x, float(waterTop), width, height},
-                {0, 0},
-                0,
-                WHITE
-            );
+            DrawTexturePro(body, src, {x, y, bodyTileW, rowH}, {0, 0}, 0, WHITE);
         }
+    }
+
+    drawWaterDepthShade(bodyTop);
+
+    // Superficie: solo la mitad superior del sprite, cuyo degradado acaba
+    // en el mismo azul con el que empieza el cuerpo (unión sin costura).
+    const float surfaceTileW = surface.width * WATER_SCALE;
+    const float surfaceOffset = std::fmod(time * WATER_SURFACE_SPEED, surfaceTileW);
+    const float surfaceH = std::min(surfaceHeight, bottom - surfaceTop);
+    const Rectangle src{0, 0, float(surface.width), surfaceH / WATER_SCALE};
+
+    for (float x = -surfaceOffset; x < screenWidth; x += surfaceTileW)
+    {
+        DrawTexturePro(surface, src, {x, surfaceTop, surfaceTileW, surfaceH}, {0, 0}, 0, WHITE);
+    }
+}
+
+// Oscurece el cuerpo del agua cuanto más profundo, desde shadeTop hacia abajo.
+void Map::drawWaterDepthShade(float shadeTop) const
+{
+    const float bottom = static_cast<float>(screenHeight);
+    if (shadeTop >= bottom)
+    {
+        return;
+    }
+
+    const float fullDepth = screenHeight * WATER_DEPTH_FULL;
+    const float gradientEnd = std::min(bottom, shadeTop + fullDepth);
+
+    // Alpha que se alcanza donde acaba el degradado (menor si el agua es poco profunda).
+    const float endAlpha = WATER_DEPTH_MAX_ALPHA * (gradientEnd - shadeTop) / fullDepth;
+
+    Color top = WATER_DEPTH_COLOR;
+    top.a = 0;
+    Color end = WATER_DEPTH_COLOR;
+    end.a = static_cast<unsigned char>(endAlpha);
+
+    const int y0 = static_cast<int>(shadeTop);
+    const int y1 = static_cast<int>(std::ceil(gradientEnd));
+    DrawRectangleGradientV(0, y0, screenWidth, y1 - y0, top, end);
+
+    // Por debajo del degradado, oscuridad máxima uniforme.
+    if (y1 < screenHeight)
+    {
+        DrawRectangle(0, y1, screenWidth, screenHeight - y1, end);
     }
 }
 
@@ -1097,6 +1257,12 @@ void Map::unloadTerrain()
     {
         UnloadImage(terrainImage);
         terrainImage = {};
+    }
+
+    if (waterLayer.id != 0)
+    {
+        UnloadRenderTexture(waterLayer);
+        waterLayer = {};
     }
 }
 
