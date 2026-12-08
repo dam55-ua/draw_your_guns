@@ -727,9 +727,14 @@ void MainGameState::RenderHud() const
     // Objeto equipado y cantidad del equipo.
     const int team = static_cast<int>(current.GetTeam());
     const Item item = current.GetSelectedItem();
-    if (ItemIsInfinite(item))
+    if (item == Item::Grapple)
     {
-        DrawText(TextFormat("Objeto: %s (inf)", ItemName(item)),
+        DrawText("Objeto: Gancho (coming soon)",
+                 GetScreenWidth() - 240, 50, 18, DARKGRAY);
+    }
+    else if (ItemIsInfinite(item))
+    {
+        DrawText(TextFormat("Objeto: %s", ItemName(item)),
                  GetScreenWidth() - 240, 50, 18, DARKGRAY);
     }
     else

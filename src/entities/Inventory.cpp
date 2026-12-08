@@ -122,7 +122,7 @@ void Inventory::Update(Player& player)
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && hovered >= 0)
     {
         const Item item = static_cast<Item>(hovered);
-        if (ItemIsInfinite(item) || GetAmount(item, team) > 0)
+        if (item != Item::Grapple && (ItemIsInfinite(item) || GetAmount(item, team) > 0))
         {
             player.SetSelectedItem(item);
         }
@@ -136,7 +136,7 @@ void Inventory::Update(Player& player)
         if (hovered >= 0)
         {
             const Item item = static_cast<Item>(hovered);
-            if (ItemIsInfinite(item) || GetAmount(item, team) > 0)
+            if (item != Item::Grapple && (ItemIsInfinite(item) || GetAmount(item, team) > 0))
             {
                 player.SetSelectedItem(item);
             }
@@ -200,16 +200,17 @@ void Inventory::Render(const Player& player) const
         };
 
         const Item item = static_cast<Item>(i);
-        const bool available = ItemIsInfinite(item) || GetAmount(item, team) > 0;
+        const bool available = item != Item::Grapple &&
+                               (ItemIsInfinite(item) || GetAmount(item, team) > 0);
 
         // Icono: sprite del arma o etiqueta corta para los especiales.
+        const float maxSize = wheelSize * 0.26f;
         const char* path = ItemTexturePath(item);
         if (path != nullptr)
         {
             const Texture2D texture = ResourceManager::Get().GetTexture(path);
             if (texture.id != 0)
             {
-                const float maxSize = 54.0f;
                 float scale = maxSize / static_cast<float>(texture.width);
                 if (static_cast<float>(texture.height) * scale > maxSize)
                 {
@@ -228,14 +229,37 @@ void Inventory::Render(const Player& player) const
                 );
             }
         }
+        else if (item == Item::Grapple)
+        {
+            // El gancho aún no existe: mostramos solo el aviso.
+            const char* line1 = "COMING";
+            const char* line2 = "SOON";
+            const int labelSize = static_cast<int>(maxSize * 0.17f);
+
+            DrawText(
+                line1,
+                static_cast<int>(pos.x - MeasureText(line1, labelSize) * 0.5f),
+                static_cast<int>(pos.y - labelSize - 2.0f),
+                labelSize,
+                LIGHTGRAY
+            );
+            DrawText(
+                line2,
+                static_cast<int>(pos.x - MeasureText(line2, labelSize) * 0.5f),
+                static_cast<int>(pos.y + 2.0f),
+                labelSize,
+                LIGHTGRAY
+            );
+        }
         else
         {
             const char* label = ItemShortName(item);
+            const int labelSize = static_cast<int>(maxSize * 0.30f);
             DrawText(
                 label,
-                static_cast<int>(pos.x - MeasureText(label, 20) * 0.5f),
-                static_cast<int>(pos.y - 10.0f),
-                20,
+                static_cast<int>(pos.x - MeasureText(label, labelSize) * 0.5f),
+                static_cast<int>(pos.y - labelSize * 0.5f),
+                labelSize,
                 available ? WHITE : GRAY
             );
         }
@@ -243,30 +267,21 @@ void Inventory::Render(const Player& player) const
         // Marca del objeto equipado.
         if (i == selectedSlot)
         {
-            DrawCircleLinesV(pos, 32.0f, WHITE);
+            DrawCircleLinesV(pos, maxSize * 0.52f, WHITE);
         }
 
-        // Contador debajo del icono.
-        if (ItemIsInfinite(item))
-        {
-            DrawText(
-                "inf",
-                static_cast<int>(pos.x - MeasureText("inf", 16) * 0.5f),
-                static_cast<int>(pos.y + 22.0f),
-                16,
-                WHITE
-            );
-        }
-        else
+        // Contador solo para objetos limitados; los infinitos no muestran nada.
+        const int amountSize = static_cast<int>(maxSize * 0.16f);
+        const float countOffset = maxSize * 0.48f + 6.0f;
+
+        if (!ItemIsInfinite(item) && item != Item::Grapple)
         {
             const char* amount = TextFormat("%d", GetAmount(item, team));
-            DrawText(
-                amount,
-                static_cast<int>(pos.x - MeasureText(amount, 16) * 0.5f),
-                static_cast<int>(pos.y + 22.0f),
-                16,
-                available ? WHITE : GRAY
-            );
+            const int x = static_cast<int>(pos.x - MeasureText(amount, amountSize) * 0.5f);
+            const int y = static_cast<int>(pos.y + countOffset);
+
+            DrawText(amount, x + 2, y + 2, amountSize, Fade(BLACK, 0.6f));
+            DrawText(amount, x, y, amountSize, available ? WHITE : GRAY);
         }
     }
 
