@@ -6,6 +6,12 @@
 void Inventory::Load()
 {
     wheelTexture = ResourceManager::Get().GetTexture("assets/sprites/ui/inventory_wheel.png");
+    if (wheelTexture.id != 0)
+    {
+        // La rueda se dibuja escalada: mipmaps y filtro suave para que no parpadee.
+        GenTextureMipmaps(&wheelTexture);
+        SetTextureFilter(wheelTexture, TEXTURE_FILTER_BILINEAR);
+    }
 
     for (int i = 0; i < ITEM_COUNT; ++i)
     {

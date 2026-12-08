@@ -229,6 +229,12 @@ void MainGameState::update(float deltaTime)
         return;
     }
 
+    if (inventory.IsOpen())
+    {
+        // La rueda es modal: congelamos el mundo mientras está abierta.
+        return;
+    }
+
     if (events.IsActive())
     {
         events.Update(*this, deltaTime);
