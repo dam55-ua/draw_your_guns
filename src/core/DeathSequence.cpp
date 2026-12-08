@@ -29,11 +29,12 @@ bool DeathSequence::Update(float deltaTime)
 
     if (timer > 0.0f) return false;
 
-    // El mensaje ha terminado: toca explotar al jugador actual.
+    // El mensaje ha terminado: toca explotar (o ahogar) al jugador actual.
     if (!waitingForExplosion)
     {
         waitingForExplosion = true;
-        timer = GameConfig::DEATH_EXPLOSION_WAIT;
+        timer = events[currentIndex].drowned ? GameConfig::DROWN_DURATION
+                                             : GameConfig::DEATH_EXPLOSION_WAIT;
         return true;
     }
 
@@ -74,6 +75,19 @@ bool DeathSequence::HasExploded(int playerIndex) const
     }
 
     return false;
+}
+
+float DeathSequence::DrownProgress(int playerIndex) const
+{
+    if (!active || !waitingForExplosion || currentIndex >= events.size()) return -1.0f;
+
+    const DeathEvent& event = events[currentIndex];
+    if (!event.drowned || event.playerIndex != playerIndex) return -1.0f;
+
+    const float progress = 1.0f - timer / GameConfig::DROWN_DURATION;
+    if (progress < 0.0f) return 0.0f;
+    if (progress > 1.0f) return 1.0f;
+    return progress;
 }
 
 const DeathEvent& DeathSequence::Current() const

@@ -256,7 +256,7 @@ void MainGameState::update(float deltaTime)
         player.Update(deltaTime, groundY);
     }
 
-    // Quien cae al agua muere en el momento, con su explosión y su lápida.
+    // Quien cae al agua muere en el momento y se ahoga (sin explosión ni lápida).
     DrownPlayersInWater();
 
     if (!deathSequence.IsActive())
@@ -494,6 +494,9 @@ void MainGameState::UpdateGravestones(float deltaTime)
 
 void MainGameState::ProcessDeathEvent(DeathEvent event)
 {
+    // Ahogado: ni explosión, ni daño al terreno, ni lápida (el render lo hunde y lo desvanece).
+    if (event.drowned) return;
+
     // Posición actual del cuerpo: puede haber caído desde que murió.
     const Player& dead = players[event.playerIndex];
     const Rectangle deadBounds = dead.GetBounds();
@@ -775,8 +778,9 @@ void MainGameState::render()
 
         for (int i = 0; i < static_cast<int>(players.size()); ++i)
         {
-            if (deathSequence.HasExploded(i)) continue;
-            players[i].Render();
+            const float drownProgress = deathSequence.DrownProgress(i);
+            if (drownProgress >= 0.0f) players[i].RenderDrowning(drownProgress);
+            else if (!deathSequence.HasExploded(i)) players[i].Render();
         }
 
         // Agua semitransparente encima: lo sumergido se ve a través.
@@ -883,7 +887,7 @@ void MainGameState::RaiseWater(float pixels)
 }
 
 // Mata a los jugadores vivos que están en el agua y lanza su secuencia de
-// muerte. Sirve tanto si el agua sube como si el jugador cae a ella.
+// muerte como ahogamiento. Sirve tanto si el agua sube como si el jugador cae a ella.
 void MainGameState::DrownPlayersInWater()
 {
     std::vector<DeathEvent> deaths;
@@ -891,7 +895,7 @@ void MainGameState::DrownPlayersInWater()
         Player& player = players[i];
         if (player.IsAlive() && player.GetPosition().y >= map.getWaterTopY()) {
             player.ApplyDamage(GameConfig::PLAYER_MAX_HP);
-            deaths.push_back({player.GetTeam(), i});
+            deaths.push_back({player.GetTeam(), i, true});
         }
     }
     if (deaths.empty()) return;
