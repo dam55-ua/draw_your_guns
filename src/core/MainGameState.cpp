@@ -265,6 +265,7 @@ void MainGameState::handleInput()
                                  stats.projectileWidth,
                                  stats.maxRange,
                                  stats.fuseTime);
+                pellet.SetExplosion(stats.explosionRadius, stats.maxDamage, stats.largeExplosion);
                 projectiles.push_back(pellet);
             }
 
@@ -531,7 +532,7 @@ void MainGameState::UpdateProjectiles(float deltaTime)
         {
             const Vector2 explosionPosition = projectile.GetPosition();
             projectile.Deactivate();
-            ApplyImpact(explosionPosition);
+            ApplyImpact(explosionPosition, projectile);
             continue;
         }
 
@@ -579,7 +580,7 @@ void MainGameState::UpdateProjectiles(float deltaTime)
             {
                 // Las estructuras paran el proyectil: la pared sirve de cobertura.
                 projectile.Deactivate();
-                ApplyImpact(*structureImpact);
+                ApplyImpact(*structureImpact, projectile);
             }
             continue;
         }
@@ -626,7 +627,7 @@ void MainGameState::UpdateProjectiles(float deltaTime)
             else
             {
                 projectile.Deactivate();
-                ApplyImpact(impactPoint);
+                ApplyImpact(impactPoint, projectile);
             }
         }
         else if (!projectile.HasFuse() &&
@@ -773,15 +774,15 @@ void MainGameState::DamageStructuresAt(Vector2 center, float radius)
                      structures.end());
 }
 
-void MainGameState::ApplyImpact(Vector2 impactPosition)
+void MainGameState::ApplyImpact(Vector2 impactPosition, const Projectile& projectile)
 {
-    // El arma elegida define el tamaño y el daño de la explosión.
-    const Weapon weapon(players[currentPlayerIndex].GetSelectedItem());
-    const WeaponStats& stats = weapon.GetStats();
+    // El proyectil guarda cómo explota, aunque el arma equipada cambie después.
+    const float radius = projectile.GetExplosionRadius();
+    const int maxDamage = projectile.GetExplosionDamage();
 
-    explosion.Activate(impactPosition, stats.largeExplosion, stats.explosionRadius);
-    map.destroyTerrainAt(impactPosition, stats.explosionRadius);
-    DamageStructuresAt(impactPosition, stats.explosionRadius);
+    explosion.Activate(impactPosition, projectile.IsLargeExplosion(), radius);
+    map.destroyTerrainAt(impactPosition, radius);
+    DamageStructuresAt(impactPosition, radius);
 
     std::vector<DeathEvent> deaths;
 
@@ -791,13 +792,15 @@ void MainGameState::ApplyImpact(Vector2 impactPosition)
         if (player.GetHp() <= 0.0f) continue;
 
         const Rectangle bounds = player.GetBounds();
-        const Vector2 center = {
-            bounds.x + bounds.width * 0.5f,
-            bounds.y + bounds.height * 0.5f
+
+        // Punto del jugador más cercano a la explosión: un impacto directo
+        // cuenta como distancia 0 aunque el centro del jugador esté más lejos.
+        const Vector2 closest = {
+            std::clamp(impactPosition.x, bounds.x, bounds.x + bounds.width),
+            std::clamp(impactPosition.y, bounds.y, bounds.y + bounds.height)
         };
 
-        // Más cerca del centro = más daño.
-        const int damage = explosion.CalculateDamage(center, stats.maxDamage);
+        const int damage = explosion.CalculateDamage(closest, maxDamage);
         if (damage > 0)
         {
             player.ApplyDamage(static_cast<float>(damage));

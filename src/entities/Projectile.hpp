@@ -20,6 +20,11 @@ private:
     float fuseTime = 0.0f;   // 0 = explota al impactar
     float fuseTimer = 0.0f;  // tiempo transcurrido desde el lanzamiento
 
+    // Explosión que deja este proyectil al impactar o al agotar la mecha.
+    float explosionRadius = 0.0f;
+    int explosionDamage = 0;
+    bool largeExplosion = false;
+
 public:
     Projectile();
 
@@ -27,6 +32,8 @@ public:
     // maxRange 0 = sin límite. fuseTime 0 = explota al impactar.
     void Configure(const char* texture, float newRadius, float newWidth,
                    float newMaxRange = 0.0f, float newFuseTime = 0.0f);
+    // Guarda cómo debe explotar este proyectil (no depende del arma equipada después).
+    void SetExplosion(float radius, int damage, bool large);
 
     // Contrato con el turno del jugador: usa exactamente la fisica de GameTypes
     // (StepShot) para que la trayectoria previsualizada y la bala real coincidan.
@@ -49,6 +56,9 @@ public:
     bool IsResting() const;
     float GetFuseTime() const;
     float GetFuseTimer() const;
+    float GetExplosionRadius() const;
+    int GetExplosionDamage() const;
+    bool IsLargeExplosion() const;
 
     bool IsActive() const;
     Vector2 GetPosition() const;

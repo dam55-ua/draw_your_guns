@@ -44,7 +44,7 @@ class MainGameState : public GameState
     private:
         float GetGroundY() const;
         void NextTurn();
-        void ApplyImpact(Vector2 impactPosition);
+        void ApplyImpact(Vector2 impactPosition, const Projectile& projectile);
         void UpdateProjectiles(float deltaTime);
         // Daña las estructuras alcanzadas por una explosión y quita las destruidas.
         void DamageStructuresAt(Vector2 center, float radius);

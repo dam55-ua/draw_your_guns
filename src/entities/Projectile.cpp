@@ -29,6 +29,13 @@ void Projectile::Configure(const char* texture, float newRadius, float newWidth,
     fuseTime = newFuseTime;
 }
 
+void Projectile::SetExplosion(float radius, int damage, bool large)
+{
+    explosionRadius = radius;
+    explosionDamage = damage;
+    largeExplosion = large;
+}
+
 void Projectile::Launch(const ShotData& shot)
 {
     position = shot.origin;
@@ -206,4 +213,19 @@ float Projectile::GetFuseTime() const
 float Projectile::GetFuseTimer() const
 {
     return fuseTimer;
+}
+
+float Projectile::GetExplosionRadius() const
+{
+    return explosionRadius;
+}
+
+int Projectile::GetExplosionDamage() const
+{
+    return explosionDamage;
+}
+
+bool Projectile::IsLargeExplosion() const
+{
+    return largeExplosion;
 }
