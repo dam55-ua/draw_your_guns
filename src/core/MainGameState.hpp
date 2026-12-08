@@ -26,6 +26,9 @@ class MainGameState : public GameState
         void render() override;
 
         void unloadResources();
+        Vector2 GetUfoTarget() const;
+        void ApplyEventBlast(Vector2 center, float radius, float damage);
+
 
         void RequestAbandon();
         void RequestRestart();
@@ -69,6 +72,7 @@ class MainGameState : public GameState
         Explosion explosion;
         std::vector<Explosion> deathExplosions;
         DeathSequence deathSequence;
+        bool eventDeaths = false;
         int currentPlayerIndex;
         RoundTracker rounds;
         MapEventConfig eventConfig;
