@@ -307,7 +307,7 @@ void Player::ApplyDamage(float amount)
     if (!IsAlive()) ClearAim();
 }
 
-void Player::RenderBody() const
+void Player::RenderBody(Vector2 offset, Color tint) const
 {
     // Andando se ve la animación de andar aunque apunte; el disparo sale igual del arma.
     const bool aimPose = IsAiming() && grounded && animation != Animation::Walk;
@@ -327,11 +327,12 @@ void Player::RenderBody() const
     const int frame = aimPose ? 0 : GetAnimationFrame();
     const Rectangle source = { frame * frameW, 0.0f,
                                facingLeft ? -frameW : frameW, frameH };
-    const Rectangle dest = { position.x - FEET_IN_FRAME.x, position.y - FEET_IN_FRAME.y,
+    const Rectangle dest = { position.x + offset.x - FEET_IN_FRAME.x,
+                             position.y + offset.y - FEET_IN_FRAME.y,
                              FRAME_SIZE.x, FRAME_SIZE.y };
-    const Color teamColor = (team == Team::Left) ? BLUE : RED;
+    const Color teamColor = ColorTint((team == Team::Left) ? BLUE : RED, tint);
 
-    DrawTexturePro(body, source, dest, { 0.0f, 0.0f }, 0.0f, WHITE);
+    DrawTexturePro(body, source, dest, { 0.0f, 0.0f }, 0.0f, tint);
     DrawTexturePro(mask, source, dest, { 0.0f, 0.0f }, 0.0f, teamColor);
 
     const Texture2D face = resources.GetTexture(FACE_FILE);
@@ -343,14 +344,14 @@ void Player::RenderBody() const
     const Rectangle faceDest = { headCenter.x - FACE_SIZE.x * 0.5f,
                                  headCenter.y - FACE_SIZE.y * 0.5f,
                                  FACE_SIZE.x, FACE_SIZE.y };
-    DrawTexturePro(face, faceSource, faceDest, { 0.0f, 0.0f }, 0.0f, WHITE);
+    DrawTexturePro(face, faceSource, faceDest, { 0.0f, 0.0f }, 0.0f, tint);
 
-    RenderAccessory(headCenter);
+    RenderAccessory(headCenter, tint);
 
     if (aimPose) RenderArmAndWeapon();
 }
 
-void Player::RenderAccessory(Vector2 headCenter) const
+void Player::RenderAccessory(Vector2 headCenter, Color tint) const
 {
     const char* file = GetAccessoryFile(accessory);
     if (file == nullptr) return;
@@ -365,7 +366,7 @@ void Player::RenderAccessory(Vector2 headCenter) const
     const Rectangle dest = { headCenter.x - ACCESSORY_HEAD_CENTER.x,
                              headCenter.y - ACCESSORY_HEAD_CENTER.y,
                              ACCESSORY_SIZE.x, ACCESSORY_SIZE.y };
-    DrawTexturePro(texture, source, dest, { 0.0f, 0.0f }, 0.0f, WHITE);
+    DrawTexturePro(texture, source, dest, { 0.0f, 0.0f }, 0.0f, tint);
 }
 
 void Player::RenderArmAndWeapon() const
@@ -415,6 +416,26 @@ void Player::Render() const
     const Rectangle hpFill = { bounds.x, hpY, bounds.width * (hp / GameConfig::PLAYER_MAX_HP), 5.0f };
     DrawRectangleRec(hpBack, Fade(BLACK, 0.5f));
     DrawRectangleRec(hpFill, GREEN);
+}
+
+Color Player::GetDrownTint(float progress)
+{
+    if (progress < 0.0f) progress = 0.0f;
+    if (progress > 1.0f) progress = 1.0f;
+
+    // De WHITE a azul oscuro (como el tinte de daño de las estructuras) y alfa de 255 a 0.
+    const Color drowned = { 40, 60, 120, 255 };
+    Color tint = ColorLerp(WHITE, drowned, progress);
+    tint.a = static_cast<unsigned char>(255.0f * (1.0f - progress));
+    return tint;
+}
+
+void Player::RenderDrowning(float progress) const
+{
+    if (progress >= 1.0f) return;
+
+    const float sink = GameConfig::DROWN_SINK_DISTANCE * (progress < 0.0f ? 0.0f : progress);
+    RenderBody({ 0.0f, sink }, GetDrownTint(progress));
 }
 
 void Player::RenderAim() const

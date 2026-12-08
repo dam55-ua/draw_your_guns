@@ -247,4 +247,25 @@ if(BUILD_TESTING)
     endif()
 
     add_test(NAME round_events COMMAND round_events_test)
+
+    # Prueba DeathSequence (muertes normales y ahogamientos). Solo necesita
+    # DeathSequence.cpp; raylib llega a través de libCore.
+    add_executable(death_sequence_test
+        tests/death_sequence_test.cpp
+        src/core/DeathSequence.cpp
+    )
+    target_include_directories(death_sequence_test PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/core
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/entities
+    )
+    target_link_libraries(death_sequence_test PRIVATE libCore)
+    dyg_set_warnings(death_sequence_test)
+
+    if(MSVC)
+        target_compile_options(death_sequence_test PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(death_sequence_test PRIVATE -UNDEBUG)
+    endif()
+
+    add_test(NAME death_sequence COMMAND death_sequence_test)
 endif()

@@ -38,6 +38,9 @@ namespace GameConfig
     //Duración Muerte de jugador
     const float DEATH_MESSAGE_DURATION = 2.0f;
     const float DEATH_EXPLOSION_WAIT = 0.7f;
+    // Ahogamiento: el cuerpo se oscurece, se hunde y se desvanece en este tiempo.
+    const float DROWN_DURATION = 1.0f;
+    const float DROWN_SINK_DISTANCE = 14.0f;
 
     // Apuntado y trayectoria
     const float MAX_POWER = 700.0f;

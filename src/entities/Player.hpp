@@ -25,6 +25,9 @@ class Player
         bool HasWallAhead(float direction, float deltaTime, const Map& map) const;
 
         void Render() const;
+        // Ahogamiento (progress 0..1): se oscurece hacia azul, se hunde y se desvanece. Sin barra de vida.
+        void RenderDrowning(float progress) const;
+        static Color GetDrownTint(float progress);
         // Solo el personaje (sin barra de vida), p. ej. para previsualizarlo en menús.
         void RenderCharacter() const { RenderBody(); }
         void RenderAim() const;
@@ -55,8 +58,9 @@ class Player
         float GetAimScreenAngle() const;
         void UpdateAnimation(float dt);
         int GetAnimationFrame() const;
-        void RenderBody() const;
-        void RenderAccessory(Vector2 headCenter) const;
+        // offset desplaza el dibujo y tint se multiplica por todos sus colores (alfa incluido).
+        void RenderBody(Vector2 offset = { 0.0f, 0.0f }, Color tint = WHITE) const;
+        void RenderAccessory(Vector2 headCenter, Color tint = WHITE) const;
         void RenderArmAndWeapon() const;
 
         Team team;

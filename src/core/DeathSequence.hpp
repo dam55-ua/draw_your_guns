@@ -9,6 +9,8 @@ struct DeathEvent
 {
     Player::Team team;
     int playerIndex = -1;
+    // Muerte por agua: sin explosión ni lápida; el cuerpo se hunde y se desvanece.
+    bool drowned = false;
 };
 
 class DeathSequence
@@ -20,6 +22,8 @@ class DeathSequence
         bool Update(float deltaTime);
         bool IsActive() const;
         bool HasExploded(int playerIndex) const;
+        // Progreso (0..1) del ahogamiento de ese jugador si se está ahogando ahora; -1 si no.
+        float DrownProgress(int playerIndex) const;
 
         const DeathEvent& Current() const;
 
