@@ -56,7 +56,7 @@ Durante el turno del jugador este puede desplegar un menú emergente para poder 
 
 #### D. Eventos Dinámicos de Mapa
 Para evitar partidas estancadas y aportar dinamismo, el escenario evoluciona según el número de ronda actual. Estos se seleccionan en la pantalla antes de iniciar el mapa:
-* **Ataque Aéreo (A partir de la ronda 20 por multiplos de 3):** Caída masiva de proyectiles tipo racimo/misiles desde la parte superior de la pantalla. No cubren la totalidad del mapa, obligando a buscar cobertura.
+* **Ataque Aéreo (Cada 3 rondas desde la ronda 20: 20, 23, 26...):** Caída masiva de proyectiles tipo racimo/misiles desde la parte superior de la pantalla. No cubren la totalidad del mapa, obligando a buscar cobertura.
 * **Subida del Nivel del Mar (A partir de la ronda 17):** Un bloque que representa el agua asciende desde el límite inferior del mapa. La velocidad de ascenso se incrementa de forma exponencial o proporcional con cada nueva ronda transcurrida.
 * **UFO Loco (Ronda 6)**: Aparece un UFO que destruye una parte significativa del mapa. Normalmente el centro.  
 

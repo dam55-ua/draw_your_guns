@@ -3,10 +3,12 @@
 #include <cassert>
 #include <iostream>
 int main() {
-    AirstrikeEvent normal, custom(2, 2), invalid(0, 0);
-    assert(!normal.ShouldStart(20) && normal.ShouldStart(21) && normal.ShouldStart(24));
+    AirstrikeEvent normal, custom(2, 2), invalid(0, 0), everyRound(1, 1);
+    assert(!normal.ShouldStart(19) && normal.ShouldStart(20) && !normal.ShouldStart(21));
+    assert(normal.ShouldStart(23) && normal.ShouldStart(26) && !normal.ShouldStart(24));
+    for (int r = 1; r <= 10; ++r) assert(everyRound.ShouldStart(r));
     assert(!custom.ShouldStart(1) && custom.ShouldStart(2) && !custom.ShouldStart(3) && custom.ShouldStart(4));
-    assert(invalid.ShouldStart(1));
+    assert(invalid.ShouldStart(1) && invalid.ShouldStart(2));
     SetConfigFlags(FLAG_WINDOW_HIDDEN);
     InitWindow(1000, 700, "airstrike test");
     {

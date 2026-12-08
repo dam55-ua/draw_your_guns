@@ -16,7 +16,7 @@ public:
     explicit AirstrikeEvent(int round = 20, int every = 3)
         : startRound(round > 0 ? round : 1), interval(every > 0 ? every : 1) {}
     MapEventType Type() const override { return MapEventType::Airstrike; }
-    bool ShouldStart(int round) const override { return round >= startRound && round % interval == 0; }
+    bool ShouldStart(int round) const override { return round >= startRound && (round - startRound) % interval == 0; }
     bool IsActive() const override { return active; }
     void Start(MainGameState& game, int round) override;
     void Update(MainGameState& game, float dt) override;
