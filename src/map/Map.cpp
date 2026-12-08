@@ -17,9 +17,22 @@ namespace
     // Fila de agua.png donde el degradado coincide con el azul superior
     // de agua_varias_olas.png; la superficie se corta ahí.
     constexpr float WATER_SURFACE_SRC_HEIGHT = 128.0f;
-    // Velocidad de desplazamiento (px/s): el cuerpo va más lento (parallax).
+    // agua_varias_olas.png tiene bandas de 128 px que empiezan en la fila 16
+    // (16, 144, 272, 400). Cada banda empieza con el mismo azul claro con el
+    // que acaba la superficie, así que se pueden cortar y apilar sin costura.
+    // Se usan las tres bandas enteras (la cuarta cruza el borde del sprite).
+    constexpr float WATER_BAND_FIRST_ROW = 16.0f;
+    constexpr float WATER_BAND_SRC_HEIGHT = 128.0f;
+    constexpr int WATER_BAND_COUNT = 3;
+
+    // Velocidad de desplazamiento (px/s). Cada banda del cuerpo va más lenta
+    // que la de encima (parallax): WATER_BODY_SPEED * WATER_BAND_SLOWDOWN^i.
     constexpr float WATER_SURFACE_SPEED = 20.0f;
-    constexpr float WATER_BODY_SPEED = 8.0f;
+    constexpr float WATER_BODY_SPEED = 14.0f;
+    constexpr float WATER_BAND_SLOWDOWN = 0.8f;
+    // Desfase horizontal de cada banda (fracción áurea): así las olas de
+    // bandas vecinas no quedan alineadas en columna.
+    constexpr float WATER_BAND_PHASE_STEP = 0.618034f;
 
     // Oscurecimiento por profundidad: un azul marino que va de transparente
     // bajo la superficie hasta WATER_DEPTH_MAX_ALPHA a WATER_DEPTH_FULL de
@@ -503,18 +516,24 @@ void Map::drawWater() const
     const float surfaceHeight = WATER_SURFACE_SRC_HEIGHT * WATER_SCALE;
     const float bodyTop = surfaceTop + surfaceHeight;
 
-    // Cuerpo: mosaico en horizontal y en vertical hasta el borde inferior.
+    // Cuerpo: bandas apiladas hasta el borde inferior, cada una con su
+    // desfase y su velocidad (más lenta cuanto más profunda).
     const float bodyTileW = body.width * WATER_SCALE;
-    const float bodyTileH = body.height * WATER_SCALE;
-    const float bodyOffset = std::fmod(time * WATER_BODY_SPEED, bodyTileW);
+    const float bandH = WATER_BAND_SRC_HEIGHT * WATER_SCALE;
 
-    for (float y = bodyTop; y < bottom; y += bodyTileH)
+    int band = 0;
+    float speed = WATER_BODY_SPEED;
+    for (float y = bodyTop; y < bottom; y += bandH, ++band, speed *= WATER_BAND_SLOWDOWN)
     {
-        // La última fila se recorta en el borde de la pantalla.
-        const float rowH = std::min(bodyTileH, bottom - y);
-        const Rectangle src{0, 0, float(body.width), rowH / WATER_SCALE};
+        const float phase = std::fmod(band * WATER_BAND_PHASE_STEP, 1.0f) * bodyTileW;
+        const float offset = std::fmod(phase + time * speed, bodyTileW);
 
-        for (float x = -bodyOffset; x < screenWidth; x += bodyTileW)
+        // La última banda se recorta en el borde de la pantalla.
+        const float rowH = std::min(bandH, bottom - y);
+        const float srcY = WATER_BAND_FIRST_ROW + (band % WATER_BAND_COUNT) * WATER_BAND_SRC_HEIGHT;
+        const Rectangle src{0, srcY, float(body.width), rowH / WATER_SCALE};
+
+        for (float x = -offset; x < screenWidth; x += bodyTileW)
         {
             DrawTexturePro(body, src, {x, y, bodyTileW, rowH}, {0, 0}, 0, WHITE);
         }
