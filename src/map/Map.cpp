@@ -21,6 +21,14 @@ namespace
     constexpr float WATER_SURFACE_SPEED = 20.0f;
     constexpr float WATER_BODY_SPEED = 8.0f;
 
+    // Oscurecimiento por profundidad: un azul marino que va de transparente
+    // bajo la superficie hasta WATER_DEPTH_MAX_ALPHA a WATER_DEPTH_FULL de
+    // la altura de pantalla por debajo. Depende de la profundidad real,
+    // así que con poca agua apenas se oscurece.
+    constexpr Color WATER_DEPTH_COLOR = {8, 24, 52, 255};
+    constexpr float WATER_DEPTH_MAX_ALPHA = 150.0f;
+    constexpr float WATER_DEPTH_FULL = 0.45f;
+
     // Suma tres ondas de distinta velocidad para deformar el terreno.
     // Devuelve un valor aproximado entre -1 y 1.
     float TerrainWave(float x, int seed)
@@ -512,6 +520,8 @@ void Map::drawWater() const
         }
     }
 
+    drawWaterDepthShade(bodyTop);
+
     // Superficie: solo la mitad superior del sprite, cuyo degradado acaba
     // en el mismo azul con el que empieza el cuerpo (unión sin costura).
     const float surfaceTileW = surface.width * WATER_SCALE;
@@ -522,6 +532,37 @@ void Map::drawWater() const
     for (float x = -surfaceOffset; x < screenWidth; x += surfaceTileW)
     {
         DrawTexturePro(surface, src, {x, surfaceTop, surfaceTileW, surfaceH}, {0, 0}, 0, WHITE);
+    }
+}
+
+// Oscurece el cuerpo del agua cuanto más profundo, desde shadeTop hacia abajo.
+void Map::drawWaterDepthShade(float shadeTop) const
+{
+    const float bottom = static_cast<float>(screenHeight);
+    if (shadeTop >= bottom)
+    {
+        return;
+    }
+
+    const float fullDepth = screenHeight * WATER_DEPTH_FULL;
+    const float gradientEnd = std::min(bottom, shadeTop + fullDepth);
+
+    // Alpha que se alcanza donde acaba el degradado (menor si el agua es poco profunda).
+    const float endAlpha = WATER_DEPTH_MAX_ALPHA * (gradientEnd - shadeTop) / fullDepth;
+
+    Color top = WATER_DEPTH_COLOR;
+    top.a = 0;
+    Color end = WATER_DEPTH_COLOR;
+    end.a = static_cast<unsigned char>(endAlpha);
+
+    const int y0 = static_cast<int>(shadeTop);
+    const int y1 = static_cast<int>(std::ceil(gradientEnd));
+    DrawRectangleGradientV(0, y0, screenWidth, y1 - y0, top, end);
+
+    // Por debajo del degradado, oscuridad máxima uniforme.
+    if (y1 < screenHeight)
+    {
+        DrawRectangle(0, y1, screenWidth, screenHeight - y1, end);
     }
 }
 

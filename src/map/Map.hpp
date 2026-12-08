@@ -95,6 +95,7 @@ private:
     void updateIslandTexture();
 
     void drawWater() const;
+    void drawWaterDepthShade(float shadeTop) const;
 
 public:
     Map(
