@@ -14,6 +14,10 @@ void EventSelectionState::handleInput() {
         if (IsKeyPressed(KEY_LEFT) && config.ufoStartRound > 1) --config.ufoStartRound;
         if (IsKeyPressed(KEY_RIGHT) && config.ufoStartRound < 999) ++config.ufoStartRound;
     }
+    if (focus == 1) {
+        if (IsKeyPressed(KEY_LEFT) && config.waterStartRound > 1) --config.waterStartRound;
+        if (IsKeyPressed(KEY_RIGHT) && config.waterStartRound < 999) ++config.waterStartRound;
+    }
     if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE)) {
         switch (focus) {
             case 0: config.ufo = !config.ufo; break;
@@ -32,9 +36,10 @@ void EventSelectionState::render() {
     for (int i = 0; i < 4; ++i) {
         const char* label = i < 3 ? TextFormat("[%s] %s", enabled[i] ? "X" : " ", labels[i]) : labels[i];
         if (i == 0) label = TextFormat("[%s] UFO Loco (ronda %d)", config.ufo ? "X" : " ", config.ufoStartRound);
+        if (i == 1) label = TextFormat("[%s] Subida del mar (ronda %d+)", config.water ? "X" : " ", config.waterStartRound);
         DrawText(label, 60, 110 + i * 55, 28, focus == i ? MAROON : DARKGRAY);
     }
     DrawText("Flechas: seleccionar | ENTER: confirmar | ESC: volver", 40, 350, 20, DARKGRAY);
-    DrawText("UFO: izquierda/derecha para cambiar ronda", 40, 380, 20, DARKGRAY);
+    DrawText("UFO/Agua: izquierda/derecha para cambiar ronda", 40, 380, 20, DARKGRAY);
     EndDrawing();
 }

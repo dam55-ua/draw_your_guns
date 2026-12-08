@@ -1,5 +1,6 @@
 #include <MainGameState.hpp>
 #include <UfoEvent.hpp>
+#include <WaterRiseEvent.hpp>
 #include <GameOverState.hpp>
 #include <PauseState.hpp>
 #include <StateMachine.hpp>
@@ -80,6 +81,8 @@ void MainGameState::init()
         resources.GetTexture("assets/sprites/events/ufo.png");
         events.Add(std::make_unique<UfoEvent>(eventConfig.ufoStartRound));
     }
+    resources.GetTexture("assets/sprites/events/agua_varias_olas.png");
+    if (eventConfig.water) events.Add(std::make_unique<WaterRiseEvent>(eventConfig.waterStartRound));
     events.BeginRound(*this, rounds.GetRound());
 }
 
@@ -262,7 +265,13 @@ void MainGameState::update(float deltaTime)
         const float radius = projectile.GetRadius();
         const std::optional<Vector2> structureImpact = FindStructureImpact(projectile.GetPreviousPosition(), positionNow, radius);
 
-        if (structureImpact.has_value())
+        if (positionNow.y + radius >= map.getWaterTopY())
+        {
+            projectile.Deactivate();
+            pendingShot.reset();
+            NextTurn();
+        }
+        else if (structureImpact.has_value())
         {
             // Las estructuras paran el proyectil: la pared sirve de cobertura.
             ResolveImpact(*structureImpact);
@@ -836,4 +845,28 @@ void MainGameState::ApplyEventBlast(Vector2 center, float radius, float damage)
     }
     if (!deaths.empty()) eventDeaths = true;
     deathSequence.Start(deaths);
+}
+
+float MainGameState::WaterRiseForRound(int round, int startRound) const
+{
+    return map.waterRiseForRound(round, startRound);
+}
+
+void MainGameState::RaiseWater(float pixels)
+{
+    map.raiseWater(pixels);
+    std::vector<DeathEvent> deaths;
+    for (int i = 0; i < static_cast<int>(players.size()); ++i) {
+        Player& player = players[i];
+        if (player.IsAlive() && player.GetPosition().y >= map.getWaterTopY()) {
+            player.ApplyDamage(GameConfig::PLAYER_MAX_HP);
+            deaths.push_back({player.GetTeam(), i});
+        }
+    }
+    if (!deaths.empty()) {
+        eventDeaths = true;
+        if (deathSequence.IsActive()) {
+            for (const auto& death : deaths) deathSequence.Add(death);
+        } else deathSequence.Start(deaths);
+    }
 }
