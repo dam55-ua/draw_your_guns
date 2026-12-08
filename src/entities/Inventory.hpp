@@ -8,8 +8,8 @@ enum class Item
     Pistol,
     Shotgun,
     Sniper,
+    Grenade,
     Jetpack,
-    Grapple,
     Count
 };
 
@@ -23,8 +23,8 @@ inline const char* ItemName(Item item)
         case Item::Pistol:  return "Pistola";
         case Item::Shotgun: return "Escopeta";
         case Item::Sniper:  return "Franco";
+        case Item::Grenade: return "Granada";
         case Item::Jetpack: return "Jetpack";
-        case Item::Grapple: return "Gancho";
         default:            return "";
     }
 }
@@ -37,8 +37,8 @@ inline const char* ItemShortName(Item item)
         case Item::Pistol:  return "PIS";
         case Item::Shotgun: return "ESC";
         case Item::Sniper:  return "FRA";
+        case Item::Grenade: return "GRA";
         case Item::Jetpack: return "JET";
-        case Item::Grapple: return "GAN";
         default:            return "";
     }
 }
@@ -51,6 +51,7 @@ inline const char* ItemTexturePath(Item item)
         case Item::Pistol:  return "assets/sprites/weapons/pistola.png";
         case Item::Shotgun: return "assets/sprites/weapons/escopeta.png";
         case Item::Sniper:  return "assets/sprites/weapons/francotirador.png";
+        case Item::Grenade: return "assets/sprites/weapons/granada.png";
         default:            return nullptr;
     }
 }
@@ -83,8 +84,8 @@ class Inventory
         int hovered = -1;
 
         int bazookaAmmo[2] = { 1, 1 };
+        int grenadeAmmo[2] = { 2, 2 };
         float jetpackFuel[2] = { 100.0f, 100.0f };
-        int grappleUses[2] = { 3, 3 };
         bool jetpackRecharged[2] = { false, false };
 
         Texture2D wheelTexture = {};

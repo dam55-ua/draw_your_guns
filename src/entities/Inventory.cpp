@@ -22,8 +22,8 @@ void Inventory::Reset()
     for (int i = 0; i < 2; ++i)
     {
         bazookaAmmo[i] = 1;
+        grenadeAmmo[i] = 2;
         jetpackFuel[i] = 100.0f;
-        grappleUses[i] = 3;
         jetpackRecharged[i] = false;
     }
 }
@@ -45,8 +45,8 @@ int Inventory::GetAmount(Item item, int team) const
     switch (item)
     {
         case Item::Bazooka: return bazookaAmmo[team];
+        case Item::Grenade: return grenadeAmmo[team];
         case Item::Jetpack: return static_cast<int>(jetpackFuel[team]);
-        case Item::Grapple: return grappleUses[team];
         default:            return -1;   // pistola, escopeta y franco son infinitas
     }
 }
@@ -55,10 +55,12 @@ void Inventory::Replenish(int round)
 {
     for (int i = 0; i < 2; ++i)
     {
-        // Un cohete extra de bazooka cada 5 rondas.
+        // Un cohete extra de bazooka y una granada cada 5 rondas.
         if (round % 5 == 0)
         {
             bazookaAmmo[i] += 1;
+            grenadeAmmo[i] += 1;
+            if (grenadeAmmo[i] > 3) grenadeAmmo[i] = 3;
         }
 
         // El jetpack recarga medio depósito en la ronda 10, una sola vez.
@@ -122,7 +124,7 @@ void Inventory::Update(Player& player)
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && hovered >= 0)
     {
         const Item item = static_cast<Item>(hovered);
-        if (item != Item::Grapple && (ItemIsInfinite(item) || GetAmount(item, team) > 0))
+        if (ItemIsInfinite(item) || GetAmount(item, team) > 0)
         {
             player.SetSelectedItem(item);
         }
@@ -136,7 +138,7 @@ void Inventory::Update(Player& player)
         if (hovered >= 0)
         {
             const Item item = static_cast<Item>(hovered);
-            if (item != Item::Grapple && (ItemIsInfinite(item) || GetAmount(item, team) > 0))
+            if (ItemIsInfinite(item) || GetAmount(item, team) > 0)
             {
                 player.SetSelectedItem(item);
             }
@@ -200,8 +202,7 @@ void Inventory::Render(const Player& player) const
         };
 
         const Item item = static_cast<Item>(i);
-        const bool available = item != Item::Grapple &&
-                               (ItemIsInfinite(item) || GetAmount(item, team) > 0);
+        const bool available = ItemIsInfinite(item) || GetAmount(item, team) > 0;
 
         // Icono: sprite del arma o etiqueta corta para los especiales.
         const float maxSize = wheelSize * 0.26f;
@@ -229,28 +230,6 @@ void Inventory::Render(const Player& player) const
                 );
             }
         }
-        else if (item == Item::Grapple)
-        {
-            // El gancho aún no existe: mostramos solo el aviso.
-            const char* line1 = "COMING";
-            const char* line2 = "SOON";
-            const int labelSize = static_cast<int>(maxSize * 0.17f);
-
-            DrawText(
-                line1,
-                static_cast<int>(pos.x - MeasureText(line1, labelSize) * 0.5f),
-                static_cast<int>(pos.y - labelSize - 2.0f),
-                labelSize,
-                LIGHTGRAY
-            );
-            DrawText(
-                line2,
-                static_cast<int>(pos.x - MeasureText(line2, labelSize) * 0.5f),
-                static_cast<int>(pos.y + 2.0f),
-                labelSize,
-                LIGHTGRAY
-            );
-        }
         else
         {
             const char* label = ItemShortName(item);
@@ -274,7 +253,7 @@ void Inventory::Render(const Player& player) const
         const int amountSize = static_cast<int>(maxSize * 0.16f);
         const float countOffset = maxSize * 0.48f + 6.0f;
 
-        if (!ItemIsInfinite(item) && item != Item::Grapple)
+        if (!ItemIsInfinite(item))
         {
             const char* amount = TextFormat("%d", GetAmount(item, team));
             const int x = static_cast<int>(pos.x - MeasureText(amount, amountSize) * 0.5f);
