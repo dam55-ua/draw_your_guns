@@ -81,5 +81,5 @@ class Player
         Animation animation;
         float animationTime;
         bool movedThisFrame;
-        Item selectedItem = Item::Bazooka;
+        Item selectedItem = Item::Pistol;
 };

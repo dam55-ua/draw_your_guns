@@ -1,0 +1,53 @@
+#include "Weapon.hpp"
+#include <GameTypes.hpp>
+
+Weapon::Weapon(Item item)
+{
+    if (item == Item::Bazooka)
+    {
+        // Bazooka: potencia variable, gravedad normal y explosión grande.
+        stats.weaponTexture = "assets/sprites/weapons/bazoca.png";
+        stats.weaponWidth = 42.0f;
+        stats.gripPx = { 420.0f, 270.0f };
+        stats.muzzlePx = { 715.0f, 175.0f };
+
+        stats.speedScale = GameConfig::SHOT_SPEED_SCALE;
+        stats.fixedSpeed = 0.0f;
+        stats.gravityScale = 1.0f;
+
+        stats.projectileTexture = "assets/sprites/projectiles/misil.png";
+        stats.projectileRadius = GameConfig::BAZOOKA_PROJECTILE_RADIUS;
+        stats.projectileWidth = GameConfig::BAZOOKA_PROJECTILE_WIDTH;
+        stats.maxRange = 0.0f;   // sin límite de distancia
+
+        stats.explosionRadius = 50.0f;
+        stats.maxDamage = static_cast<int>(GameConfig::EXPLOSION_MAX_DAMAGE);
+        stats.largeExplosion = true;
+        return;
+    }
+
+    // Pistola por defecto (arma inicial). También sirve de fallback para
+    // objetos que todavía no tienen arma implementada (granada, jetpack...).
+    stats.weaponTexture = "assets/sprites/weapons/pistola.png";
+    stats.weaponWidth = 34.0f;
+    stats.gripPx = { 220.0f, 420.0f };
+    stats.muzzlePx = { 710.0f, 210.0f };
+
+    stats.speedScale = 0.0f;
+    stats.fixedSpeed = GameConfig::PISTOL_FIXED_SPEED;
+    stats.gravityScale = GameConfig::PISTOL_GRAVITY_SCALE;
+
+    stats.projectileTexture = "assets/sprites/projectiles/bala.png";
+    stats.projectileRadius = GameConfig::PISTOL_PROJECTILE_RADIUS;
+    stats.projectileWidth = GameConfig::PISTOL_PROJECTILE_WIDTH;
+    stats.maxRange = 700.0f;
+
+    stats.explosionRadius = GameConfig::PISTOL_EXPLOSION_RADIUS;
+    stats.maxDamage = static_cast<int>(GameConfig::PISTOL_MAX_DAMAGE);
+    stats.largeExplosion = false;
+}
+
+const WeaponStats& Weapon::GetStats() const
+{
+    return stats;
+}

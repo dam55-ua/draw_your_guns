@@ -6,6 +6,7 @@
 #include <PauseState.hpp>
 #include <StateMachine.hpp>
 #include <ResourceManager.hpp>
+#include <Weapon.hpp>
 #include <raylib.h>
 #include <initializer_list>
 #include <memory>
@@ -37,6 +38,8 @@ void MainGameState::init()
     resources.GetTexture("assets/sprites/effects/explosion_grande2.png");
 
     resources.GetTexture( "assets/sprites/projectiles/misil.png" );
+
+    resources.GetTexture( "assets/sprites/projectiles/bala.png" );
 
     resources.GetTexture( "assets/sprites/weapons/bazoca.png" );
 
@@ -205,8 +208,16 @@ void MainGameState::handleInput()
     if ((IsMouseButtonPressed(MOUSE_BUTTON_LEFT) ||
      IsKeyPressed(KEY_SPACE)) && current.CanShoot())
     {
+        const Weapon weapon(current.GetSelectedItem());
+        const WeaponStats& stats = weapon.GetStats();
+
+        // El arma elegida define el proyectil que se lanza.
         pendingShot = current.BuildShot();
         projectile.Launch(*pendingShot);
+        projectile.Configure(stats.projectileTexture,
+                             stats.projectileRadius,
+                             stats.projectileWidth,
+                             stats.maxRange);
     }
     else if (IsKeyPressed(KEY_ENTER))
     {
@@ -305,8 +316,9 @@ void MainGameState::update(float deltaTime)
     if (projectile.IsActive())
     {
         const Vector2 positionNow = projectile.GetPosition();
+        const Vector2 previous = projectile.GetPreviousPosition();
         const float radius = projectile.GetRadius();
-        const std::optional<Vector2> structureImpact = FindStructureImpact(projectile.GetPreviousPosition(), positionNow, radius);
+        const std::optional<Vector2> structureImpact = FindStructureImpact(previous, positionNow, radius);
 
         if (positionNow.y + radius >= map.getWaterTopY())
         {
@@ -319,20 +331,49 @@ void MainGameState::update(float deltaTime)
             // Las estructuras paran el proyectil: la pared sirve de cobertura.
             ResolveImpact(*structureImpact);
         }
-        else if (map.checkCollisionProjectile(positionNow, radius))
+        else
         {
-            ResolveImpact(positionNow);
-        }
-        else if (CheckPlayerImpact(positionNow))
-        {
-            ResolveImpact(positionNow);
-        }
-        else if (positionNow.x < -radius ||
-                 positionNow.x > GetScreenWidth() + radius ||
-                 positionNow.y > GetScreenHeight() + radius)
-        {
-            projectile.Deactivate();
-            NextTurn();
+            // Barrido del tramo recorrido: evita que una bala rápida atraviese
+            // el terreno o un jugador entre dos frames.
+            const float dx = positionNow.x - previous.x;
+            const float dy = positionNow.y - previous.y;
+            const float distance = std::sqrt(dx * dx + dy * dy);
+            const int steps = std::max(1, static_cast<int>(std::ceil(distance / radius)));
+
+            Vector2 impactPoint = positionNow;
+            bool hit = false;
+
+            for (int i = 1; i <= steps; ++i)
+            {
+                const float t = static_cast<float>(i) / static_cast<float>(steps);
+                const Vector2 point = { previous.x + dx * t, previous.y + dy * t };
+
+                if (map.checkCollisionProjectile(point, radius) || CheckPlayerImpact(point))
+                {
+                    impactPoint = point;
+                    hit = true;
+                    break;
+                }
+            }
+
+            if (hit)
+            {
+                ResolveImpact(impactPoint);
+            }
+            else if (positionNow.x < -radius ||
+                     positionNow.x > GetScreenWidth() + radius ||
+                     positionNow.y > GetScreenHeight() + radius)
+            {
+                projectile.Deactivate();
+                NextTurn();
+            }
+            else if (projectile.GetMaxRange() > 0.0f &&
+                     projectile.GetTraveledDistance() >= projectile.GetMaxRange())
+            {
+                // Se acabó el alcance del arma: el proyectil desaparece.
+                projectile.Deactivate();
+                NextTurn();
+            }
         }
     }
 
@@ -594,11 +635,14 @@ void MainGameState::DamageStructuresAt(Vector2 center, float radius)
 
 void MainGameState::ResolveImpact(Vector2 impactPosition)
 {
-    projectile.Deactivate();
-    explosion.Activate(impactPosition, true);
+    // El arma elegida define el tamaño y el daño de la explosión.
+    const Weapon weapon(players[currentPlayerIndex].GetSelectedItem());
+    const WeaponStats& stats = weapon.GetStats();
 
-    map.destroyTerrainAt(impactPosition, explosion.GetRadius());
-    DamageStructuresAt(impactPosition, explosion.GetRadius());
+    projectile.Deactivate();
+    explosion.Activate(impactPosition, stats.largeExplosion, stats.explosionRadius);
+    map.destroyTerrainAt(impactPosition, stats.explosionRadius);
+    DamageStructuresAt(impactPosition, stats.explosionRadius);
 
     std::vector<DeathEvent> deaths;
 
@@ -613,11 +657,8 @@ void MainGameState::ResolveImpact(Vector2 impactPosition)
             bounds.y + bounds.height * 0.5f
         };
 
-        const int damage = explosion.CalculateDamage(
-            center,
-            GameConfig::EXPLOSION_MAX_DAMAGE
-        );
-
+        // Más cerca del centro = más daño.
+        const int damage = explosion.CalculateDamage(center, stats.maxDamage);
         if (damage > 0)
         {
             player.ApplyDamage(static_cast<float>(damage));
@@ -631,10 +672,7 @@ void MainGameState::ResolveImpact(Vector2 impactPosition)
 
     if (deaths.empty())
     {
-        if (!CheckGameOver())
-        {
-            NextTurn();
-        }
+        if (!CheckGameOver()) NextTurn();
     }
     else
     {

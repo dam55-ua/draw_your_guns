@@ -50,6 +50,18 @@ namespace GameConfig
 
     // Combate
     const float EXPLOSION_MAX_DAMAGE = 30.0f;
+
+    // Pistola
+    const float PISTOL_FIXED_SPEED = 2000.0f;
+    const float PISTOL_GRAVITY_SCALE = 0.0f;
+    const float PISTOL_PROJECTILE_RADIUS = 5.0f;
+    const float PISTOL_PROJECTILE_WIDTH = 18.0f;
+    const float PISTOL_EXPLOSION_RADIUS = 20.0f;
+    const float PISTOL_MAX_DAMAGE = 15.0f;
+
+    // Proyectiles
+    const float BAZOOKA_PROJECTILE_RADIUS = 8.0f;
+    const float BAZOOKA_PROJECTILE_WIDTH = 24.0f;
 }
 
 // Informacion completa de un disparo: es el contrato entre el turno actual

@@ -9,8 +9,20 @@ Projectile::Projectile()
       previousPosition{0.0f, 0.0f},
       radius(8.0f),
       gravity(GameConfig::GRAVITY),
-      active(false)
+      active(false),
+      texturePath("assets/sprites/projectiles/misil.png"),
+      renderWidth(24.0f),
+      maxRange(0.0f),
+      traveledDistance(0.0f)
 {
+}
+
+void Projectile::Configure(const char* texture, float newRadius, float newWidth, float newMaxRange)
+{
+    texturePath = texture;
+    radius = newRadius;
+    renderWidth = newWidth;
+    maxRange = newMaxRange;
 }
 
 void Projectile::Launch(const ShotData& shot)
@@ -19,6 +31,7 @@ void Projectile::Launch(const ShotData& shot)
     previousPosition = shot.origin;
     velocity = shot.velocity;
     gravity = shot.gravity;
+    traveledDistance = 0.0f;
     active = true;
 }
 
@@ -33,6 +46,7 @@ void Projectile::Launch(Vector2 origin, float angle, float power)
     velocity.x = std::cos(angleRadians) * power;
     velocity.y = -std::sin(angleRadians) * power;
 
+    traveledDistance = 0.0f;
     active = true;
 }
 
@@ -46,6 +60,11 @@ void Projectile::Update(float deltaTime)
     previousPosition = position;
     position.x += velocity.x * deltaTime;
     position.y += velocity.y * deltaTime;
+
+    // Distancia recorrida para saber cuándo se agota el alcance del arma.
+    const float dx = position.x - previousPosition.x;
+    const float dy = position.y - previousPosition.y;
+    traveledDistance += std::sqrt(dx * dx + dy * dy);
 }
 
 void Projectile::Render() const
@@ -54,14 +73,14 @@ void Projectile::Render() const
         return;
     }
 
-    const Texture2D texture = ResourceManager::Get().GetTexture("assets/sprites/projectiles/misil.png");
+    const Texture2D texture = ResourceManager::Get().GetTexture(texturePath);
 
     if (texture.id == 0) {
         DrawCircleV(position, radius, RED);
         return;
     }
 
-    const float width = radius * 3.0f;
+    const float width = renderWidth;
 
     const float height = width * texture.height / texture.width;
 
@@ -95,6 +114,16 @@ void Projectile::Deactivate()
 float Projectile::GetRadius() const
 {
     return radius;
+}
+
+float Projectile::GetMaxRange() const
+{
+    return maxRange;
+}
+
+float Projectile::GetTraveledDistance() const
+{
+    return traveledDistance;
 }
 
 Vector2 Projectile::GetPreviousPosition() const

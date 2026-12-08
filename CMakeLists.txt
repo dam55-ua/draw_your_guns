@@ -140,6 +140,8 @@ set(GAME_SOURCES
     src/entities/Player.hpp
     src/entities/Projectile.cpp
     src/entities/Projectile.hpp
+    src/entities/Weapon.cpp
+    src/entities/Weapon.hpp
     src/entities/Structure.cpp
     src/entities/Structure.hpp
     src/map/Map.cpp

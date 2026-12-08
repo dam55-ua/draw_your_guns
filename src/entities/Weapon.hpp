@@ -1,0 +1,41 @@
+#pragma once
+#include <raylib.h>
+#include <Inventory.hpp>
+
+// Valores de un arma: visual del personaje, proyectil y explosión.
+struct WeaponStats
+{
+    // Aspecto del arma en la mano.
+    const char* weaponTexture;
+    float weaponWidth;
+    Vector2 gripPx;
+    Vector2 muzzlePx;
+
+    // Disparo: si fixedSpeed es 0, se usa speedScale * potencia.
+    float speedScale;
+    float fixedSpeed;
+    float gravityScale;
+
+    // Proyectil.
+    const char* projectileTexture;
+    float projectileRadius;
+    float projectileWidth;
+    float maxRange;   // 0 = sin límite
+
+    // Explosión.
+    float explosionRadius;
+    int maxDamage;
+    bool largeExplosion;
+};
+
+// Arma construida a partir del objeto elegido en el inventario.
+class Weapon
+{
+    public:
+        explicit Weapon(Item item);
+
+        const WeaponStats& GetStats() const;
+
+    private:
+        WeaponStats stats{};
+};
