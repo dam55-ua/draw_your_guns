@@ -1,5 +1,6 @@
 #include <Player.hpp>
 #include <ResourceManager.hpp>
+#include <Weapon.hpp>
 #include <cmath>
 #include "map/Map.hpp" 
 
@@ -60,12 +61,6 @@ namespace
     const Vector2 ARM_PIVOT = { 4.0f, 5.0f };
     const Vector2 ARM_HAND = { 16.0f, 5.0f };
     const Vector2 SHOULDER_IN_FRAME = { 26.5f, 32.0f };
-
-    // Bazoca (assets/sprites/weapons/bazoca.png, 768x432). Puntos en píxeles del PNG.
-    const char* WEAPON_FILE = "assets/sprites/weapons/bazoca.png";
-    const float WEAPON_WIDTH = 42.0f;
-    const Vector2 WEAPON_GRIP_PX = { 420.0f, 270.0f };
-    const Vector2 WEAPON_MUZZLE_PX = { 715.0f, 175.0f };
 
     Vector2 Rotate(Vector2 v, float angleDeg)
     {
@@ -233,9 +228,16 @@ ShotData Player::BuildShot() const
     const Vector2 direction = Normalize(toMouse);
 
     // Sale por la boca del arma, con la dirección de la línea de apuntado.
+    const Weapon weapon(selectedItem);
+    const WeaponStats& stats = weapon.GetStats();
+
+    // La pistola usa velocidad fija; el resto usa potencia * escala.
+    float speed = aimPower * stats.speedScale;
+    if (stats.fixedSpeed > 0.0f) speed = stats.fixedSpeed;
+
     shot.origin = GetMuzzle();
-    shot.velocity = { direction.x * aimPower * GameConfig::SHOT_SPEED_SCALE,
-                      direction.y * aimPower * GameConfig::SHOT_SPEED_SCALE };
+    shot.velocity = { direction.x * speed, direction.y * speed };
+    shot.gravity = GameConfig::GRAVITY * stats.gravityScale;
     shot.angleDeg = aimAngleDeg;
     shot.power = aimPower;
     return shot;
@@ -282,11 +284,14 @@ Vector2 Player::GetHand() const
 
 Vector2 Player::GetMuzzle() const
 {
-    const float scale = WEAPON_WIDTH / 768.0f;
+    // El muzzle sale del grip del arma elegida.
+    const Weapon weapon(selectedItem);
+    const WeaponStats& stats = weapon.GetStats();
+    const float scale = stats.weaponWidth / stats.textureWidthPx;
     // Mirando a la izquierda el arma va volteada en vertical: se invierte la Y local.
     const float flipY = facingLeft ? -1.0f : 1.0f;
-    const Vector2 local = { (WEAPON_MUZZLE_PX.x - WEAPON_GRIP_PX.x) * scale,
-                            (WEAPON_MUZZLE_PX.y - WEAPON_GRIP_PX.y) * scale * flipY };
+    const Vector2 local = { (stats.muzzlePx.x - stats.gripPx.x) * scale,
+                            (stats.muzzlePx.y - stats.gripPx.y) * scale * flipY };
     const Vector2 hand = GetHand();
     const Vector2 offset = Rotate(local, GetAimScreenAngle());
     return { hand.x + offset.x, hand.y + offset.y };
@@ -375,20 +380,23 @@ void Player::RenderArmAndWeapon() const
     const float angle = GetAimScreenAngle();
     const Color teamColor = (team == Team::Left) ? BLUE : RED;
 
-    // Mirando a la izquierda se voltea en vertical para que no quede boca abajo al girar.
-    const Texture2D weapon = resources.GetTexture(WEAPON_FILE);
-    if (weapon.id != 0)
+    // Dibuja el arma elegida en la mano. Mirando a la izquierda se voltea en vertical
+    // para que no quede boca abajo al girar.
+    const Weapon weapon(selectedItem);
+    const WeaponStats& stats = weapon.GetStats();
+    const Texture2D texture = resources.GetTexture(stats.weaponTexture);
+    if (texture.id != 0)
     {
-        const float scale = WEAPON_WIDTH / static_cast<float>(weapon.width);
-        const float height = weapon.height * scale;
+        const float scale = stats.weaponWidth / static_cast<float>(texture.width);
+        const float height = texture.height * scale;
         const Vector2 hand = GetHand();
-        const Rectangle source = { 0.0f, 0.0f, static_cast<float>(weapon.width),
-                                   facingLeft ? -static_cast<float>(weapon.height)
-                                              : static_cast<float>(weapon.height) };
-        const Vector2 origin = { WEAPON_GRIP_PX.x * scale,
-                                 facingLeft ? height - WEAPON_GRIP_PX.y * scale
-                                            : WEAPON_GRIP_PX.y * scale };
-        DrawTexturePro(weapon, source, { hand.x, hand.y, WEAPON_WIDTH, height }, origin, angle, WHITE);
+        const Rectangle source = { 0.0f, 0.0f, static_cast<float>(texture.width),
+                                   facingLeft ? -static_cast<float>(texture.height)
+                                              : static_cast<float>(texture.height) };
+        const Vector2 origin = { stats.gripPx.x * scale,
+                                 facingLeft ? height - stats.gripPx.y * scale
+                                            : stats.gripPx.y * scale };
+        DrawTexturePro(texture, source, { hand.x, hand.y, stats.weaponWidth, height }, origin, angle, WHITE);
     }
 
     const Texture2D arm = resources.GetTexture(ARM_FILE);
@@ -448,7 +456,19 @@ void Player::RenderAim() const
     DrawLineEx(muzzle, aimPoint, 2.0f, Fade(color, 0.7f));
     DrawCircleV(aimPoint, 5.0f, Fade(color, 0.9f));
 
-    const char* label = TextFormat("%.0f deg | power %.0f", aimAngleDeg, aimPower);
+    const Weapon currentWeapon(selectedItem);
+    const WeaponStats& stats = currentWeapon.GetStats();
+
+    const char* label = nullptr;
+    if (stats.fixedSpeed > 0.0f)
+    {
+        label = TextFormat("%.0f deg | velocidad fija", aimAngleDeg);
+    }
+    else
+    {
+        label = TextFormat("%.0f deg | power %.0f", aimAngleDeg, aimPower);
+    }
+
     DrawText(label, static_cast<int>(aimPoint.x) + 10, static_cast<int>(aimPoint.y) - 10, 18, DARKGRAY);
 }
 

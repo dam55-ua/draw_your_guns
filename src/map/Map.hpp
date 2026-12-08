@@ -133,6 +133,8 @@ public:
     void raiseWater(float pixels);
     void destroyTerrainAt(Vector2 impactPoint, float radius);
     bool checkCollisionProjectile(Vector2 center, float radius) const;
+    // Normal media de la superficie sólida más cercana (para los rebotes de la granada).
+    Vector2 getCollisionNormal(Vector2 center, float radius) const;
 
     // Getters por referencia constante
     const std::vector<SpawnBase>& getSpawnBases() const;

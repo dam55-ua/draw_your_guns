@@ -3,8 +3,47 @@
 #include <ResourceManager.hpp>
 #include <cmath>
 
+// La tabla sigue el mismo orden que el enum Item.
+struct ItemInfo
+{
+    const char* name;
+    const char* texture;
+    bool infinite;
+};
+
+static const ItemInfo ITEM_INFO[ITEM_COUNT] =
+{
+    { "Bazooka", "assets/sprites/weapons/bazoca.png", false },
+    { "Pistola", "assets/sprites/weapons/pistola.png", true },
+    { "Escopeta", "assets/sprites/weapons/escopeta.png", true },
+    { "Franco", "assets/sprites/weapons/francotirador.png", true },
+    { "Granada", "assets/sprites/weapons/granada.png", false },
+    { "Jetpack", nullptr, false },
+};
+
+const char* ItemName(Item item)
+{
+    return ITEM_INFO[static_cast<int>(item)].name;
+}
+
+const char* ItemTexturePath(Item item)
+{
+    return ITEM_INFO[static_cast<int>(item)].texture;
+}
+
+bool ItemIsInfinite(Item item)
+{
+    return ITEM_INFO[static_cast<int>(item)].infinite;
+}
+
+bool Inventory::IsOpen() const
+{
+    return open;
+}
+
 void Inventory::Load()
 {
+    // La rueda se carga una sola vez; los iconos de las armas también.
     wheelTexture = ResourceManager::Get().GetTexture("assets/sprites/ui/inventory_wheel.png");
     if (wheelTexture.id != 0)
     {
@@ -16,12 +55,22 @@ void Inventory::Load()
     for (int i = 0; i < ITEM_COUNT; ++i)
     {
         const char* path = ItemTexturePath(static_cast<Item>(i));
-        if (path != nullptr) ResourceManager::Get().GetTexture(path);
+        if (path == nullptr) continue;
+
+        itemTextures[i] = ResourceManager::Get().GetTexture(path);
+        if (itemTextures[i].id != 0)
+        {
+            // Igual que la rueda: mipmaps y filtro suave para que no dé un
+            // tirón al dibujarlos escalados la primera vez.
+            GenTextureMipmaps(&itemTextures[i]);
+            SetTextureFilter(itemTextures[i], TEXTURE_FILTER_BILINEAR);
+        }
     }
 }
 
 void Inventory::Reset()
 {
+    // Recursos iniciales: bazooka y granada limitadas, jetpack con depósito lleno.
     open = false;
     hovered = -1;
 
@@ -57,6 +106,23 @@ int Inventory::GetAmount(Item item, int team) const
     }
 }
 
+bool Inventory::IsAvailable(Item item, int team) const
+{
+    return ItemIsInfinite(item) || GetAmount(item, team) > 0;
+}
+
+void Inventory::Consume(Item item, int team)
+{
+    if (item == Item::Bazooka && bazookaAmmo[team] > 0)
+    {
+        --bazookaAmmo[team];
+    }
+    else if (item == Item::Grenade && grenadeAmmo[team] > 0)
+    {
+        --grenadeAmmo[team];
+    }
+}
+
 void Inventory::Replenish(int round)
 {
     for (int i = 0; i < 2; ++i)
@@ -82,6 +148,8 @@ void Inventory::Replenish(int round)
 void Inventory::Update(Player& player)
 {
     if (!open) return;
+
+    // El equipo del jugador actual es el dueño del inventario.
 
     const int team = static_cast<int>(player.GetTeam());
 
@@ -130,7 +198,7 @@ void Inventory::Update(Player& player)
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && hovered >= 0)
     {
         const Item item = static_cast<Item>(hovered);
-        if (ItemIsInfinite(item) || GetAmount(item, team) > 0)
+        if (IsAvailable(item, team))
         {
             player.SetSelectedItem(item);
         }
@@ -144,7 +212,7 @@ void Inventory::Update(Player& player)
         if (hovered >= 0)
         {
             const Item item = static_cast<Item>(hovered);
-            if (ItemIsInfinite(item) || GetAmount(item, team) > 0)
+            if (IsAvailable(item, team))
             {
                 player.SetSelectedItem(item);
             }
@@ -156,6 +224,8 @@ void Inventory::Update(Player& player)
 void Inventory::Render(const Player& player) const
 {
     if (!open) return;
+
+    // La rueda se dibuja centrada y escala con la pantalla.
 
     const int team = static_cast<int>(player.GetTeam());
     const int selectedSlot = static_cast<int>(player.GetSelectedItem());
@@ -208,41 +278,38 @@ void Inventory::Render(const Player& player) const
         };
 
         const Item item = static_cast<Item>(i);
-        const bool available = ItemIsInfinite(item) || GetAmount(item, team) > 0;
+        const bool available = IsAvailable(item, team);
 
         // Icono: sprite del arma o etiqueta corta para los especiales.
         const float maxSize = wheelSize * 0.26f;
-        const char* path = ItemTexturePath(item);
-        if (path != nullptr)
-        {
-            const Texture2D texture = ResourceManager::Get().GetTexture(path);
-            if (texture.id != 0)
-            {
-                float scale = maxSize / static_cast<float>(texture.width);
-                if (static_cast<float>(texture.height) * scale > maxSize)
-                {
-                    scale = maxSize / static_cast<float>(texture.height);
-                }
+        const Texture2D texture = itemTextures[i];
 
-                const float width = static_cast<float>(texture.width) * scale;
-                const float height = static_cast<float>(texture.height) * scale;
-                DrawTexturePro(
-                    texture,
-                    { 0.0f, 0.0f, static_cast<float>(texture.width), static_cast<float>(texture.height) },
-                    { pos.x - width * 0.5f, pos.y - height * 0.5f, width, height },
-                    { 0.0f, 0.0f },
-                    0.0f,
-                    available ? WHITE : Fade(WHITE, 0.3f)
-                );
+        if (ItemTexturePath(item) != nullptr && texture.id != 0)
+        {
+            float scale = maxSize / static_cast<float>(texture.width);
+            if (static_cast<float>(texture.height) * scale > maxSize)
+            {
+                scale = maxSize / static_cast<float>(texture.height);
             }
+
+            const float width = static_cast<float>(texture.width) * scale;
+            const float height = static_cast<float>(texture.height) * scale;
+            DrawTexturePro(
+                texture,
+                { 0.0f, 0.0f, static_cast<float>(texture.width), static_cast<float>(texture.height) },
+                { pos.x - width * 0.5f, pos.y - height * 0.5f, width, height },
+                { 0.0f, 0.0f },
+                0.0f,
+                available ? WHITE : Fade(WHITE, 0.3f)
+            );
         }
         else
         {
-            const char* label = ItemShortName(item);
+            // El jetpack no tiene sprite de arma: etiqueta corta.
             const int labelSize = static_cast<int>(maxSize * 0.30f);
             DrawText(
-                label,
-                static_cast<int>(pos.x - MeasureText(label, labelSize) * 0.5f),
+                "JET",
+                static_cast<int>(pos.x - MeasureText("JET", labelSize) * 0.5f),
                 static_cast<int>(pos.y - labelSize * 0.5f),
                 labelSize,
                 available ? WHITE : GRAY

@@ -50,6 +50,27 @@ namespace GameConfig
 
     // Combate
     const float EXPLOSION_MAX_DAMAGE = 30.0f;
+
+    // Pistola
+    const float PISTOL_FIXED_SPEED = 2000.0f;
+    const float PISTOL_GRAVITY_SCALE = 0.0f;
+    const float PISTOL_PROJECTILE_RADIUS = 5.0f;
+    const float PISTOL_PROJECTILE_WIDTH = 18.0f;
+    const float PISTOL_EXPLOSION_RADIUS = 20.0f;
+    const float PISTOL_MAX_DAMAGE = 15.0f;
+
+    // Proyectiles
+    const float BAZOOKA_PROJECTILE_RADIUS = 8.0f;
+    const float BAZOOKA_PROJECTILE_WIDTH = 24.0f;
+
+    // Granada: se lanza como la bazooka, pero explota tras la mecha.
+    const float GRENADE_FUSE_SECONDS = 3.0f;
+    const float GRENADE_PROJECTILE_RADIUS = 8.0f;
+    const float GRENADE_PROJECTILE_WIDTH = 20.0f;
+    const float GRENADE_EXPLOSION_RADIUS = 45.0f;
+    const float GRENADE_BOUNCE = 0.4f;      // cuánto rebota al chocar
+    const float GRENADE_FRICTION = 0.85f;   // frenado en cada choque
+    const float GRENADE_STOP_SPEED = 40.0f; // por debajo, se detiene del todo
 }
 
 // Informacion completa de un disparo: es el contrato entre el turno actual
