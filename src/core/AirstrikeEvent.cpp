@@ -48,7 +48,15 @@ void AirstrikeEvent::Render() const {
     const float strip = GetScreenWidth() / 5.0f;
     if (elapsed <= 1.5f) {
         DrawText("ATAQUE AEREO!", GetScreenWidth()/2-100, 25, 24, MAROON);
-        DrawRectangle((int)(safeStrip*strip), 0, (int)strip, GetScreenHeight(), Fade(GREEN, 0.18f));
+        const Rectangle zone{safeStrip * strip, 0, strip, (float)GetScreenHeight()};
+        DrawRectangleRec(zone, Fade(GREEN, 0.35f));
+        DrawRectangleLinesEx(zone, 3, Fade(DARKGREEN, 0.9f));
+        const char* label = "ZONA SEGURA";
+        const int fontSize = 20;
+        const int labelX = (int)(zone.x + (zone.width - MeasureText(label, fontSize)) / 2);
+        const int labelY = (int)(zone.height / 2 - fontSize / 2);
+        DrawText(label, labelX + 2, labelY + 2, fontSize, Fade(BLACK, 0.6f));
+        DrawText(label, labelX, labelY, fontSize, WHITE);
         for (const auto& m : missiles) DrawLineEx({m.position.x, 0}, {m.position.x, (float)GetScreenHeight()}, 2, Fade(RED, 0.5f));
         return;
     }
