@@ -31,6 +31,10 @@ void MainGameState::init()
 
     resources.GetTexture( "assets/sprites/effects/explosion2.png" );
 
+    resources.GetTexture("assets/sprites/effects/explosion_grande1.png");
+    
+    resources.GetTexture("assets/sprites/effects/explosion_grande2.png");
+
     resources.GetTexture( "assets/sprites/projectiles/misil.png" );
 
     resources.GetTexture( "assets/sprites/weapons/bazoca.png" );
@@ -204,6 +208,14 @@ void MainGameState::update(float deltaTime)
     if (events.IsActive())
     {
         events.Update(*this, deltaTime);
+
+        explosion.Update(deltaTime);
+
+        for (Explosion& deathExplosion : deathExplosions)
+        {
+            deathExplosion.Update(deltaTime);
+        }
+
         UpdateGravestones(deltaTime);
         return;
     }
@@ -499,7 +511,7 @@ void MainGameState::ProcessDeathEvent(DeathEvent event)
     gravestones.emplace_back(dead.GetPosition());
 
     Explosion deathExplosion;
-    deathExplosion.Activate(deathPosition);
+    deathExplosion.Activate(deathPosition, true);
     deathExplosions.push_back(deathExplosion);
 
     map.destroyTerrainAt(deathPosition, deathExplosion.GetRadius());
@@ -554,7 +566,7 @@ void MainGameState::DamageStructuresAt(Vector2 center, float radius)
 void MainGameState::ResolveImpact(Vector2 impactPosition)
 {
     projectile.Deactivate();
-    explosion.Activate(impactPosition);
+    explosion.Activate(impactPosition, true);
 
     map.destroyTerrainAt(impactPosition, explosion.GetRadius());
     DamageStructuresAt(impactPosition, explosion.GetRadius());
@@ -839,6 +851,9 @@ Vector2 MainGameState::GetUfoTarget() const
 
 void MainGameState::ApplyEventBlast(Vector2 center, float radius, float damage)
 {
+    Explosion eventExplosion;
+    eventExplosion.Activate(center, true, radius);
+    deathExplosions.push_back(eventExplosion);
     map.destroyTerrainAt(center, radius);
     DamageStructuresAt(center, radius);
     std::vector<DeathEvent> deaths;
