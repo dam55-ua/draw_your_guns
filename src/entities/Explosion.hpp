@@ -9,11 +9,12 @@ private:
     float duration;
     float elapsedTime;
     bool active;
+    bool large;
 
 public:
     Explosion();
 
-    void Activate(Vector2 impactPosition);
+    void Activate(Vector2 impactPosition, bool largeExplosion = false, float explosionRadius = 50.0f);
     void Update(float deltaTime);
     void Render() const;
 
