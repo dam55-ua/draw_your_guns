@@ -42,6 +42,8 @@ class Inventory
         // Repone munición/fuel al cambiar de ronda.
         void Replenish(int round);
         int GetAmount(Item item, int team) const;
+        // Gasta una unidad de un objeto limitado (bazooka, granada).
+        void Consume(Item item, int team);
 
     private:
         bool IsAvailable(Item item, int team) const;

@@ -24,6 +24,7 @@ struct WeaponStats
     float projectileRadius;
     float projectileWidth;
     float maxRange;   // 0 = sin límite
+    float fuseTime;   // 0 = explota al impactar; >0 = mecha en segundos
 
     // Explosión.
     float explosionRadius;

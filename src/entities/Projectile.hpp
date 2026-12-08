@@ -12,17 +12,21 @@ private:
     float radius;
     float gravity;
     bool active;
+    bool resting = false;   // parada en el suelo esperando la mecha
     const char* texturePath;
     float renderWidth;
     float maxRange;
     float traveledDistance;
+    float fuseTime = 0.0f;   // 0 = explota al impactar
+    float fuseTimer = 0.0f;  // tiempo transcurrido desde el lanzamiento
 
 public:
     Projectile();
 
-    // Cambia el aspecto, el radio de colisión y el alcance del proyectil.
-    // maxRange 0 = sin límite.
-    void Configure(const char* texture, float newRadius, float newWidth, float newMaxRange = 0.0f);
+    // Cambia el aspecto, el radio de colisión, el alcance y la mecha del proyectil.
+    // maxRange 0 = sin límite. fuseTime 0 = explota al impactar.
+    void Configure(const char* texture, float newRadius, float newWidth,
+                   float newMaxRange = 0.0f, float newFuseTime = 0.0f);
 
     // Contrato con el turno del jugador: usa exactamente la fisica de GameTypes
     // (StepShot) para que la trayectoria previsualizada y la bala real coincidan.
@@ -31,11 +35,20 @@ public:
     void Update(float deltaTime);
     void Render() const;
     void Deactivate();
+    // Detiene el proyectil en un punto (granada en el agua) sin desactivarlo.
+    void Stop(Vector2 point);
+    // Al chocar: rebota un poco y frena según la normal de la superficie.
+    void Bounce(Vector2 impactPoint, Vector2 normal, float bounce, float friction, float stopSpeed);
 
     float GetRadius() const;
     float GetMaxRange() const;
     float GetTraveledDistance() const;
     Vector2 GetPreviousPosition() const;
+    Vector2 GetVelocity() const;
+    bool HasFuse() const;
+    bool IsResting() const;
+    float GetFuseTime() const;
+    float GetFuseTimer() const;
 
     bool IsActive() const;
     Vector2 GetPosition() const;

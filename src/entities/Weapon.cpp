@@ -22,6 +22,7 @@ Weapon::Weapon(Item item)
         stats.projectileRadius = GameConfig::BAZOOKA_PROJECTILE_RADIUS;
         stats.projectileWidth = GameConfig::BAZOOKA_PROJECTILE_WIDTH;
         stats.maxRange = 0.0f;   // sin límite de distancia
+        stats.fuseTime = 0.0f;   // explota al impactar
 
         stats.explosionRadius = 50.0f;
         stats.maxDamage = static_cast<int>(GameConfig::EXPLOSION_MAX_DAMAGE);
@@ -48,6 +49,7 @@ Weapon::Weapon(Item item)
         stats.projectileRadius = 4.0f;
         stats.projectileWidth = 24.0f;
         stats.maxRange = 0.0f;   // sin límite
+        stats.fuseTime = 0.0f;   // explota al impactar
 
         stats.explosionRadius = 20.0f;
         stats.maxDamage = 50;
@@ -74,6 +76,7 @@ Weapon::Weapon(Item item)
         stats.projectileRadius = 3.0f;
         stats.projectileWidth = 10.0f;
         stats.maxRange = 450.0f;
+        stats.fuseTime = 0.0f;   // explota al impactar
 
         stats.explosionRadius = 8.0f;
         stats.maxDamage = 10;
@@ -81,8 +84,36 @@ Weapon::Weapon(Item item)
         return;
     }
 
+    if (item == Item::Grenade)
+    {
+        // Granada: mismo lanzamiento parabólico que la bazooka, pero en vez
+        // de explotar al impactar espera 3 segundos de mecha.
+        stats.weaponTexture = "assets/sprites/weapons/granada.png";
+        stats.weaponWidth = 18.0f;
+        stats.textureWidthPx = 544.0f;
+        stats.gripPx = { 272.0f, 480.0f };
+        stats.muzzlePx = { 272.0f, 480.0f };   // sale de la mano
+
+        stats.speedScale = GameConfig::SHOT_SPEED_SCALE;
+        stats.fixedSpeed = 0.0f;
+        stats.gravityScale = 1.0f;
+        stats.pellets = 1;
+        stats.spreadDeg = 0.0f;
+
+        stats.projectileTexture = "assets/sprites/projectiles/granada_lanzada.png";
+        stats.projectileRadius = GameConfig::GRENADE_PROJECTILE_RADIUS;
+        stats.projectileWidth = GameConfig::GRENADE_PROJECTILE_WIDTH;
+        stats.maxRange = 0.0f;
+        stats.fuseTime = GameConfig::GRENADE_FUSE_SECONDS;
+
+        stats.explosionRadius = GameConfig::GRENADE_EXPLOSION_RADIUS;
+        stats.maxDamage = static_cast<int>(GameConfig::EXPLOSION_MAX_DAMAGE);
+        stats.largeExplosion = true;
+        return;
+    }
+
     // Pistola por defecto (arma inicial). También sirve de fallback para
-    // objetos que todavía no tienen arma implementada (granada, jetpack...).
+    // objetos que todavía no tienen arma implementada (jetpack).
     stats.weaponTexture = "assets/sprites/weapons/pistola.png";
     stats.weaponWidth = 34.0f;
     stats.textureWidthPx = 768.0f;
@@ -99,6 +130,7 @@ Weapon::Weapon(Item item)
     stats.projectileRadius = GameConfig::PISTOL_PROJECTILE_RADIUS;
     stats.projectileWidth = GameConfig::PISTOL_PROJECTILE_WIDTH;
     stats.maxRange = 700.0f;
+    stats.fuseTime = 0.0f;   // explota al impactar
 
     stats.explosionRadius = GameConfig::PISTOL_EXPLOSION_RADIUS;
     stats.maxDamage = static_cast<int>(GameConfig::PISTOL_MAX_DAMAGE);

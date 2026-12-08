@@ -62,6 +62,15 @@ namespace GameConfig
     // Proyectiles
     const float BAZOOKA_PROJECTILE_RADIUS = 8.0f;
     const float BAZOOKA_PROJECTILE_WIDTH = 24.0f;
+
+    // Granada: se lanza como la bazooka, pero explota tras la mecha.
+    const float GRENADE_FUSE_SECONDS = 3.0f;
+    const float GRENADE_PROJECTILE_RADIUS = 8.0f;
+    const float GRENADE_PROJECTILE_WIDTH = 20.0f;
+    const float GRENADE_EXPLOSION_RADIUS = 45.0f;
+    const float GRENADE_BOUNCE = 0.4f;      // cuánto rebota al chocar
+    const float GRENADE_FRICTION = 0.85f;   // frenado en cada choque
+    const float GRENADE_STOP_SPEED = 40.0f; // por debajo, se detiene del todo
 }
 
 // Informacion completa de un disparo: es el contrato entre el turno actual

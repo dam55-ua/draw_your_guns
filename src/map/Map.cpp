@@ -794,6 +794,44 @@ bool Map::checkCollisionProjectile(Vector2 center, float radius) const
     return false;
 }
 
+Vector2 Map::getCollisionNormal(Vector2 center, float radius) const
+{
+    if ((terrainMask.empty() && islandMask.empty()) || radius <= 0.0f)
+    {
+        return { 0.0f, -1.0f };
+    }
+
+    const int minX = std::max(0, static_cast<int>(std::floor(center.x - radius)));
+    const int maxX = std::min(screenWidth - 1, static_cast<int>(std::ceil(center.x + radius)));
+    const int minY = std::max(0, static_cast<int>(std::floor(center.y - radius)));
+    const int maxY = std::min(screenHeight - 1, static_cast<int>(std::ceil(center.y + radius)));
+
+    // Suma las direcciones que van de cada píxel sólido al centro.
+    Vector2 normal = { 0.0f, 0.0f };
+
+    for (int y = minY; y <= maxY; ++y)
+    {
+        for (int x = minX; x <= maxX; ++x)
+        {
+            if (!isSolid(x, y) && !isIslandSolid(x, y)) continue;
+
+            const float dx = center.x - static_cast<float>(x);
+            const float dy = center.y - static_cast<float>(y);
+            const float distance = std::sqrt(dx * dx + dy * dy);
+
+            if (distance <= 0.0001f || distance > radius) continue;
+
+            normal.x += dx / distance;
+            normal.y += dy / distance;
+        }
+    }
+
+    const float length = std::sqrt(normal.x * normal.x + normal.y * normal.y);
+    if (length <= 0.0001f) return { 0.0f, -1.0f };
+
+    return { normal.x / length, normal.y / length };
+}
+
 // Borra todos los píxeles sólidos dentro del círculo de la explosión.
 void Map::destroyTerrainAt(Vector2 impactPoint, float radius)
 {

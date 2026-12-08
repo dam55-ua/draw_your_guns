@@ -102,6 +102,18 @@ bool Inventory::IsAvailable(Item item, int team) const
     return ItemIsInfinite(item) || GetAmount(item, team) > 0;
 }
 
+void Inventory::Consume(Item item, int team)
+{
+    if (item == Item::Bazooka && bazookaAmmo[team] > 0)
+    {
+        --bazookaAmmo[team];
+    }
+    else if (item == Item::Grenade && grenadeAmmo[team] > 0)
+    {
+        --grenadeAmmo[team];
+    }
+}
+
 void Inventory::Replenish(int round)
 {
     for (int i = 0; i < 2; ++i)
