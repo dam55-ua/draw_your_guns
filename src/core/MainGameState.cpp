@@ -7,6 +7,7 @@
 #include <StateMachine.hpp>
 #include <ResourceManager.hpp>
 #include <raylib.h>
+#include <initializer_list>
 #include <memory>
 #include <algorithm>
 #include <cmath>
@@ -86,7 +87,11 @@ void MainGameState::init()
         resources.GetTexture("assets/sprites/events/ufo.png");
         events.Add(std::make_unique<UfoEvent>(eventConfig.ufoStartRound));
     }
-    resources.GetTexture("assets/sprites/events/agua_varias_olas.png");
+    // El agua se dibuja reducida: el filtro bilineal evita bordes dentados.
+    for (const char* water : {"assets/sprites/events/agua.png", "assets/sprites/events/agua_varias_olas.png"}) {
+        Texture2D texture = resources.GetTexture(water);
+        if (texture.id != 0) SetTextureFilter(texture, TEXTURE_FILTER_BILINEAR);
+    }
     if (eventConfig.water) events.Add(std::make_unique<WaterRiseEvent>(eventConfig.waterStartRound));
     if (eventConfig.airstrike) {
         ResourceManager::Get().GetTexture("assets/sprites/events/misil.png");

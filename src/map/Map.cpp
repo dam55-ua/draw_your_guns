@@ -6,6 +6,21 @@
 
 namespace
 {
+    // Sprites del agua: superficie con olas y cuerpo que se repite en vertical.
+    constexpr const char* WATER_SURFACE_SPRITE = "assets/sprites/events/agua.png";
+    constexpr const char* WATER_BODY_SPRITE = "assets/sprites/events/agua_varias_olas.png";
+
+    // Escala con la que se dibujan ambos sprites (512 px de ancho -> ~205 px).
+    constexpr float WATER_SCALE = 0.4f;
+    // Primera fila de agua.png que es opaca en todas las columnas.
+    constexpr float WATER_SURFACE_OPAQUE_ROW = 46.0f;
+    // Fila de agua.png donde el degradado coincide con el azul superior
+    // de agua_varias_olas.png; la superficie se corta ahí.
+    constexpr float WATER_SURFACE_SRC_HEIGHT = 128.0f;
+    // Velocidad de desplazamiento (px/s): el cuerpo va más lento (parallax).
+    constexpr float WATER_SURFACE_SPEED = 20.0f;
+    constexpr float WATER_BODY_SPEED = 8.0f;
+
     // Suma tres ondas de distinta velocidad para deformar el terreno.
     // Devuelve un valor aproximado entre -1 y 1.
     float TerrainWave(float x, int seed)
@@ -455,36 +470,58 @@ void Map::drawWater() const
     const int waterTop = getWaterTopY();
     const int waterHeight = screenHeight - waterTop;
 
-    DrawRectangle(0, waterTop, screenWidth, waterHeight, BLUE);
-
-    Texture2D waves = ResourceManager::Get().GetTexture(
-        "assets/sprites/events/agua.png"
-    );
-
-    if (waves.id != 0 && waterHeight > 0)
+    if (waterHeight <= 0)
     {
-        const float width = 120.0f;
-        const float height = std::min(
-            40.0f, static_cast<float>(waterHeight)
-        );
+        return;
+    }
 
-        const float spacing = width * 0.80f;
+    ResourceManager& resources = ResourceManager::Get();
+    const Texture2D surface = resources.GetTexture(WATER_SURFACE_SPRITE);
+    const Texture2D body = resources.GetTexture(WATER_BODY_SPRITE);
 
-        const float offset = std::fmod(
-            static_cast<float>(GetTime()) * 20.0f, spacing
-        );
+    // Respaldo: si falta alguna textura, el agua se dibuja con color plano.
+    if (surface.id == 0 || body.id == 0)
+    {
+        DrawRectangle(0, waterTop, screenWidth, waterHeight, BLUE);
+        return;
+    }
 
-        for (float x = -width - offset; x < screenWidth; x += spacing)
+    const float time = static_cast<float>(GetTime());
+    const float bottom = static_cast<float>(screenHeight);
+
+    // La superficie se sube para que su primera fila opaca quede en waterTop:
+    // las crestas sobresalen un poco y por debajo del nivel no queda hueco.
+    const float surfaceTop = waterTop - WATER_SURFACE_OPAQUE_ROW * WATER_SCALE;
+    const float surfaceHeight = WATER_SURFACE_SRC_HEIGHT * WATER_SCALE;
+    const float bodyTop = surfaceTop + surfaceHeight;
+
+    // Cuerpo: mosaico en horizontal y en vertical hasta el borde inferior.
+    const float bodyTileW = body.width * WATER_SCALE;
+    const float bodyTileH = body.height * WATER_SCALE;
+    const float bodyOffset = std::fmod(time * WATER_BODY_SPEED, bodyTileW);
+
+    for (float y = bodyTop; y < bottom; y += bodyTileH)
+    {
+        // La última fila se recorta en el borde de la pantalla.
+        const float rowH = std::min(bodyTileH, bottom - y);
+        const Rectangle src{0, 0, float(body.width), rowH / WATER_SCALE};
+
+        for (float x = -bodyOffset; x < screenWidth; x += bodyTileW)
         {
-            DrawTexturePro(
-                waves,
-                {0, 0, float(waves.width), float(waves.height)},
-                {x, float(waterTop), width, height},
-                {0, 0},
-                0,
-                WHITE
-            );
+            DrawTexturePro(body, src, {x, y, bodyTileW, rowH}, {0, 0}, 0, WHITE);
         }
+    }
+
+    // Superficie: solo la mitad superior del sprite, cuyo degradado acaba
+    // en el mismo azul con el que empieza el cuerpo (unión sin costura).
+    const float surfaceTileW = surface.width * WATER_SCALE;
+    const float surfaceOffset = std::fmod(time * WATER_SURFACE_SPEED, surfaceTileW);
+    const float surfaceH = std::min(surfaceHeight, bottom - surfaceTop);
+    const Rectangle src{0, 0, float(surface.width), surfaceH / WATER_SCALE};
+
+    for (float x = -surfaceOffset; x < screenWidth; x += surfaceTileW)
+    {
+        DrawTexturePro(surface, src, {x, surfaceTop, surfaceTileW, surfaceH}, {0, 0}, 0, WHITE);
     }
 }
 
