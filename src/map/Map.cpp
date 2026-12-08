@@ -1,5 +1,6 @@
 #include "Map.hpp"
 #include <ResourceManager.hpp>
+#include <rlgl.h>
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -41,6 +42,10 @@ namespace
     constexpr Color WATER_DEPTH_COLOR = {8, 24, 52, 255};
     constexpr float WATER_DEPTH_MAX_ALPHA = 150.0f;
     constexpr float WATER_DEPTH_FULL = 0.45f;
+
+    // Opacidad del agua que se pinta encima de lo sumergido (islas,
+    // estructuras, jugadores...): se ve a través, pero teñido de agua.
+    constexpr unsigned char WATER_OVERLAY_ALPHA = 165;
 
     // Suma tres ondas de distinta velocidad para deformar el terreno.
     // Devuelve un valor aproximado entre -1 y 1.
@@ -477,13 +482,71 @@ void Map::draw() const
         DrawTexture(terrainTexture, 0, 0, WHITE);
     }
 
-    drawWater();
+    // Sin capa preparada (p. ej. no se llamó a updateWaterLayer) se dibuja directo.
+    if (waterLayer.id != 0)
+    {
+        drawWaterLayer(255);
+    }
+    else
+    {
+        drawWater();
+    }
+
     drawIslands();
 
     for (const SpawnBase& base : spawnBases)
     {
         base.draw();
     }
+}
+
+void Map::updateWaterLayer()
+{
+    if (waterLayer.id == 0)
+    {
+        waterLayer = LoadRenderTexture(screenWidth, screenHeight);
+    }
+
+    BeginTextureMode(waterLayer);
+    ClearBackground(BLANK);
+
+    // El color se mezcla como siempre, pero el alpha se acumula
+    // (ONE, 1-src): así el oscurecimiento no vuelve transparente el agua
+    // de la capa. El resultado queda con alpha premultiplicado.
+    rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA,
+                              RL_ONE, RL_ONE_MINUS_SRC_ALPHA,
+                              RL_FUNC_ADD, RL_FUNC_ADD);
+    BeginBlendMode(BLEND_CUSTOM_SEPARATE);
+    drawWater();
+    EndBlendMode();
+
+    EndTextureMode();
+}
+
+void Map::drawWaterOverlay() const
+{
+    if (waterLayer.id != 0)
+    {
+        drawWaterLayer(WATER_OVERLAY_ALPHA);
+    }
+}
+
+// Pinta la capa del agua con la opacidad dada (255 = opaca).
+void Map::drawWaterLayer(unsigned char alpha) const
+{
+    // La capa tiene alpha premultiplicado: el tinte escala también el color.
+    const Color tint = {alpha, alpha, alpha, alpha};
+
+    // Las RenderTexture de OpenGL están invertidas en vertical.
+    const Rectangle src = {
+        0, 0,
+        static_cast<float>(waterLayer.texture.width),
+        -static_cast<float>(waterLayer.texture.height)
+    };
+
+    BeginBlendMode(BLEND_ALPHA_PREMULTIPLY);
+    DrawTextureRec(waterLayer.texture, src, {0, 0}, tint);
+    EndBlendMode();
 }
 
 void Map::drawWater() const
@@ -1194,6 +1257,12 @@ void Map::unloadTerrain()
     {
         UnloadImage(terrainImage);
         terrainImage = {};
+    }
+
+    if (waterLayer.id != 0)
+    {
+        UnloadRenderTexture(waterLayer);
+        waterLayer = {};
     }
 }
 

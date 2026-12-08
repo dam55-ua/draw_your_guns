@@ -51,6 +51,7 @@ class MainGameState : public GameState
         // Primer punto del tramo from->to en el que el proyectil toca una estructura.
         std::optional<Vector2> FindStructureImpact(Vector2 from, Vector2 to, float radius) const;
         void UpdateGravestones(float deltaTime);
+        void DrownPlayersInWater();
         void ClampPlayerBounds(Player& player, float& minX, float& maxX) const;
         bool HasWallAhead(const Player& player, float direction, float deltaTime) const;
         // Suelo bajo unos pies (terreno o estructura) para un cuerpo de ancho 2*halfWidth.
