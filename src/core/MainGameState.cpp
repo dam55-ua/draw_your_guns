@@ -1,4 +1,5 @@
 #include <MainGameState.hpp>
+#include <UfoEvent.hpp>
 #include <GameOverState.hpp>
 #include <PauseState.hpp>
 #include <StateMachine.hpp>
@@ -75,6 +76,10 @@ void MainGameState::init()
     rounds.Reset(static_cast<int>(players.size()));
     pendingShot = std::nullopt;
     players[currentPlayerIndex].ResetTurn();
+    if (eventConfig.ufo) {
+        resources.GetTexture("assets/sprites/events/ufo.png");
+        events.Add(std::make_unique<UfoEvent>(eventConfig.ufoStartRound));
+    }
     events.BeginRound(*this, rounds.GetRound());
 }
 
@@ -298,8 +303,9 @@ void MainGameState::update(float deltaTime)
         {
             if (!CheckGameOver())
             {
-                NextTurn();
+                if (!eventDeaths || !players[currentPlayerIndex].IsAlive()) NextTurn();
             }
+            eventDeaths = false;
         }
     }
 
@@ -790,4 +796,43 @@ void MainGameState::render()
 void MainGameState::unloadResources()
 {
     map.unloadTerrain();
+}
+
+Vector2 MainGameState::GetUfoTarget() const
+{
+    const int centerX = GetScreenWidth() / 2;
+    const int waterY = map.getWaterTopY();
+
+    for (int offset = 0; offset < centerX; ++offset)
+    {
+        int x = centerX - offset;
+        int y = map.getGroundYAt(x, 0);
+
+        if (y < waterY)
+            return {static_cast<float>(x), static_cast<float>(y)};
+
+        x = centerX + offset;
+        y = map.getGroundYAt(x, 0);
+
+        if (y < waterY)
+            return {static_cast<float>(x), static_cast<float>(y)};
+    }
+
+    return {static_cast<float>(centerX),
+            static_cast<float>(waterY)};
+}
+
+void MainGameState::ApplyEventBlast(Vector2 center, float radius, float damage)
+{
+    map.destroyTerrainAt(center, radius);
+    DamageStructuresAt(center, radius);
+    std::vector<DeathEvent> deaths;
+    for (int i = 0; i < static_cast<int>(players.size()); ++i) {
+        Player& player = players[i];
+        if (!player.IsAlive() || !CheckCollisionCircleRec(center, radius, player.GetBounds())) continue;
+        player.ApplyDamage(damage);
+        if (!player.IsAlive()) deaths.push_back({player.GetTeam(), i});
+    }
+    if (!deaths.empty()) eventDeaths = true;
+    deathSequence.Start(deaths);
 }

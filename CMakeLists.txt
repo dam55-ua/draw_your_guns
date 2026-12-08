@@ -118,6 +118,8 @@ set(GAME_SOURCES
     src/core/MainMenuState.cpp
     src/core/MainMenuState.hpp
     src/core/MapEvent.hpp
+    src/core/UfoEvent.cpp
+    src/core/UfoEvent.hpp
     src/core/OptionsState.cpp
     src/core/OptionsState.hpp
     src/core/PauseState.cpp
