@@ -122,6 +122,8 @@ set(GAME_SOURCES
     src/core/UfoEvent.hpp
     src/core/WaterRiseEvent.cpp
     src/core/WaterRiseEvent.hpp
+    src/core/AirstrikeEvent.cpp
+    src/core/AirstrikeEvent.hpp
     src/core/OptionsState.cpp
     src/core/OptionsState.hpp
     src/core/PauseState.cpp

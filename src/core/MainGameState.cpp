@@ -1,6 +1,7 @@
 #include <MainGameState.hpp>
 #include <UfoEvent.hpp>
 #include <WaterRiseEvent.hpp>
+#include <AirstrikeEvent.hpp>
 #include <GameOverState.hpp>
 #include <PauseState.hpp>
 #include <StateMachine.hpp>
@@ -83,6 +84,10 @@ void MainGameState::init()
     }
     resources.GetTexture("assets/sprites/events/agua_varias_olas.png");
     if (eventConfig.water) events.Add(std::make_unique<WaterRiseEvent>(eventConfig.waterStartRound));
+    if (eventConfig.airstrike) {
+        ResourceManager::Get().GetTexture("assets/sprites/events/misil.png");
+        events.Add(std::make_unique<AirstrikeEvent>(eventConfig.airstrikeStartRound, eventConfig.airstrikeInterval));
+    }
     events.BeginRound(*this, rounds.GetRound());
 }
 
@@ -843,8 +848,12 @@ void MainGameState::ApplyEventBlast(Vector2 center, float radius, float damage)
         player.ApplyDamage(damage);
         if (!player.IsAlive()) deaths.push_back({player.GetTeam(), i});
     }
-    if (!deaths.empty()) eventDeaths = true;
-    deathSequence.Start(deaths);
+    if (!deaths.empty()) {
+        eventDeaths = true;
+        if (deathSequence.IsActive()) {
+            for (const auto& death : deaths) deathSequence.Add(death);
+        } else deathSequence.Start(deaths);
+    }
 }
 
 float MainGameState::WaterRiseForRound(int round, int startRound) const
@@ -869,4 +878,18 @@ void MainGameState::RaiseWater(float pixels)
             for (const auto& death : deaths) deathSequence.Add(death);
         } else deathSequence.Start(deaths);
     }
+}
+
+bool MainGameState::AirstrikeHitsWater(Vector2 position) const
+{
+    return position.y >= map.getWaterTopY();
+}
+
+bool MainGameState::AirstrikeHits(Vector2 position) const
+{
+    if (map.checkCollisionProjectile(position, 4)) return true;
+    if (FindStructureImpact(position, position, 4).has_value()) return true;
+    for (const auto& player : players)
+        if (player.IsAlive() && CheckCollisionCircleRec(position, 4, player.GetBounds())) return true;
+    return false;
 }
