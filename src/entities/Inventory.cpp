@@ -42,6 +42,7 @@ int ItemPrice(Item item)
     {
         case Item::Bazooka: return GameConfig::PRICE_BAZOOKA;
         case Item::Grenade: return GameConfig::PRICE_GRENADE;
+        case Item::Jetpack: return GameConfig::PRICE_JETPACK_REFILL;
         default:            return 0;
     }
 }
@@ -134,6 +135,7 @@ bool Inventory::TryBuy(Item item, int team, CreditWallet& wallet)
 
     if (item == Item::Bazooka) ++bazookaAmmo[team];
     else if (item == Item::Grenade) ++grenadeAmmo[team];
+    else if (item == Item::Jetpack) RefillJetpackFuel(team, GameConfig::JETPACK_REFILL_AMOUNT);
     return true;
 }
 
@@ -160,6 +162,13 @@ void Inventory::ConsumeJetpackFuel(int team, float amount)
     if (jetpackFuel[team] < 0.0f) jetpackFuel[team] = 0.0f;
 }
 
+void Inventory::RefillJetpackFuel(int team, float amount)
+{
+    if (amount <= 0.0f) return;
+    jetpackFuel[team] += amount;
+    if (jetpackFuel[team] > 100.0f) jetpackFuel[team] = 100.0f;
+}
+
 void Inventory::Replenish(int round)
 {
     for (int i = 0; i < 2; ++i)
@@ -175,8 +184,7 @@ void Inventory::Replenish(int round)
         // El jetpack recarga medio depósito en la ronda 10, una sola vez.
         if (round == 10 && !jetpackRecharged[i])
         {
-            jetpackFuel[i] += 50.0f;
-            if (jetpackFuel[i] > 100.0f) jetpackFuel[i] = 100.0f;
+            RefillJetpackFuel(i, 50.0f);
             jetpackRecharged[i] = true;
         }
     }
@@ -232,7 +240,8 @@ void Inventory::Update(Player& player, CreditWallet& wallet)
     }
 
     // Clic en un sector: equipa y cierra. Si está agotado, antes intenta
-    // comprar una unidad (tiene que ir antes de comprobar IsAvailable).
+    // comprar una unidad o una recarga del jetpack (tiene que ir antes de
+    // comprobar IsAvailable).
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && hovered >= 0)
     {
         const Item item = static_cast<Item>(hovered);
@@ -400,7 +409,8 @@ void Inventory::Render(const Player& player, const CreditWallet& wallet) const
     if (hovered >= 0 && ItemPrice(shown) > 0 && !IsAvailable(shown, team))
     {
         name = CanBuy(shown, team, wallet)
-            ? TextFormat("Comprar %s (%d cr)", ItemName(shown), ItemPrice(shown))
+            ? TextFormat("%s %s (%d cr)", shown == Item::Jetpack ? "Recargar" : "Comprar",
+                         ItemName(shown), ItemPrice(shown))
             : TextFormat("%s: sin créditos", ItemName(shown));
     }
     DrawText(

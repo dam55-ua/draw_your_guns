@@ -51,6 +51,8 @@ class Inventory
         // Combustible del jetpack (0..100) y gasto continuo mientras se impulsa.
         float GetJetpackFuel(int team) const;
         void ConsumeJetpackFuel(int team, float amount);
+        // Añade combustible al jetpack sin pasar de 100 (depósito lleno).
+        void RefillJetpackFuel(int team, float amount);
 
     private:
         bool IsAvailable(Item item, int team) const;
