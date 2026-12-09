@@ -1022,6 +1022,10 @@ void MainGameState::RenderHud() const
                  GetScreenWidth() - 240, 50, 18, DARKGRAY);
     }
 
+    // Créditos del equipo en turno (issue #94), debajo del objeto equipado.
+    DrawText(TextFormat("Créditos: %d", credits.Get(team)),
+             GetScreenWidth() - 240, 76, 18, GOLD);
+
     for (int i = 0; i < static_cast<int>(players.size()); ++i)
     {
         const char* name = (players[i].GetTeam() == Player::Team::Left) ? "IZQ" : "DER";
