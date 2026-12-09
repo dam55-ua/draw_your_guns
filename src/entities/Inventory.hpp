@@ -1,5 +1,6 @@
 #pragma once
 #include <raylib.h>
+#include <CreditWallet.hpp>
 
 // Objetos del inventario compartido por equipo.
 enum class Item
@@ -19,6 +20,8 @@ constexpr int ITEM_COUNT = static_cast<int>(Item::Count);
 const char* ItemName(Item item);
 const char* ItemTexturePath(Item item);
 bool ItemIsInfinite(Item item);
+// Precio en créditos de una unidad comprada desde la rueda; 0 = no se compra.
+int ItemPrice(Item item);
 
 class Player;
 
@@ -35,9 +38,10 @@ class Inventory
         void Open(const Player& player);
         void Close();
         // Lee el ratón y equipa el objeto al soltar TAB/I o hacer clic.
-        void Update(Player& player);
-        // Dibuja la rueda, los iconos, los contadores y el resaltado.
-        void Render(const Player& player) const;
+        // Un clic en un objeto agotado lo compra si el equipo tiene créditos.
+        void Update(Player& player, CreditWallet& wallet);
+        // Dibuja la rueda, los iconos, los contadores, los precios y el resaltado.
+        void Render(const Player& player, const CreditWallet& wallet) const;
 
         // Repone munición/fuel al cambiar de ronda.
         void Replenish(int round);
@@ -50,6 +54,10 @@ class Inventory
 
     private:
         bool IsAvailable(Item item, int team) const;
+        // Agotado, comprable y con saldo suficiente.
+        bool CanBuy(Item item, int team, const CreditWallet& wallet) const;
+        // Compra una unidad si CanBuy; devuelve si se ha comprado.
+        bool TryBuy(Item item, int team, CreditWallet& wallet);
 
         bool open = false;
         int hovered = -1;

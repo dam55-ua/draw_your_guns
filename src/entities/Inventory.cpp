@@ -36,6 +36,16 @@ bool ItemIsInfinite(Item item)
     return ITEM_INFO[static_cast<int>(item)].infinite;
 }
 
+int ItemPrice(Item item)
+{
+    switch (item)
+    {
+        case Item::Bazooka: return GameConfig::PRICE_BAZOOKA;
+        case Item::Grenade: return GameConfig::PRICE_GRENADE;
+        default:            return 0;
+    }
+}
+
 bool Inventory::IsOpen() const
 {
     return open;
@@ -111,6 +121,22 @@ bool Inventory::IsAvailable(Item item, int team) const
     return ItemIsInfinite(item) || GetAmount(item, team) > 0;
 }
 
+bool Inventory::CanBuy(Item item, int team, const CreditWallet& wallet) const
+{
+    const int price = ItemPrice(item);
+    return price > 0 && !IsAvailable(item, team) && wallet.CanAfford(team, price);
+}
+
+bool Inventory::TryBuy(Item item, int team, CreditWallet& wallet)
+{
+    if (!CanBuy(item, team, wallet)) return false;
+    if (!wallet.TrySpend(team, ItemPrice(item))) return false;
+
+    if (item == Item::Bazooka) ++bazookaAmmo[team];
+    else if (item == Item::Grenade) ++grenadeAmmo[team];
+    return true;
+}
+
 void Inventory::Consume(Item item, int team)
 {
     if (item == Item::Bazooka && bazookaAmmo[team] > 0)
@@ -156,7 +182,7 @@ void Inventory::Replenish(int round)
     }
 }
 
-void Inventory::Update(Player& player)
+void Inventory::Update(Player& player, CreditWallet& wallet)
 {
     if (!open) return;
 
@@ -205,10 +231,12 @@ void Inventory::Update(Player& player)
         return;
     }
 
-    // Clic en un sector: equipa y cierra.
+    // Clic en un sector: equipa y cierra. Si está agotado, antes intenta
+    // comprar una unidad (tiene que ir antes de comprobar IsAvailable).
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && hovered >= 0)
     {
         const Item item = static_cast<Item>(hovered);
+        TryBuy(item, team, wallet);
         if (IsAvailable(item, team))
         {
             player.SetSelectedItem(item);
@@ -232,7 +260,7 @@ void Inventory::Update(Player& player)
     }
 }
 
-void Inventory::Render(const Player& player) const
+void Inventory::Render(const Player& player, const CreditWallet& wallet) const
 {
     if (!open) return;
 
@@ -289,7 +317,8 @@ void Inventory::Render(const Player& player) const
         };
 
         const Item item = static_cast<Item>(i);
-        const bool available = IsAvailable(item, team);
+        // Un objeto agotado se ve disponible si se puede comprar con un clic.
+        const bool available = IsAvailable(item, team) || CanBuy(item, team, wallet);
 
         // Icono del objeto; si la textura no carga, su nombre como respaldo.
         const float maxSize = wheelSize * 0.26f;
@@ -345,6 +374,20 @@ void Inventory::Render(const Player& player) const
 
             DrawText(amount, x + 2, y + 2, amountSize, Fade(BLACK, 0.6f));
             DrawText(amount, x, y, amountSize, available ? WHITE : GRAY);
+
+            // Precio de los objetos comprables: dorado si hay saldo, gris si no.
+            const int price = ItemPrice(item);
+            if (price > 0)
+            {
+                const int priceSize = static_cast<int>(static_cast<float>(amountSize) * 0.8f);
+                const char* priceText = TextFormat("%d cr", price);
+                const int px = static_cast<int>(pos.x - MeasureText(priceText, priceSize) * 0.5f);
+                const int py = y + amountSize + 2;
+                const Color priceColor = wallet.CanAfford(team, price) ? GOLD : GRAY;
+
+                DrawText(priceText, px + 2, py + 2, priceSize, Fade(BLACK, 0.6f));
+                DrawText(priceText, px, py, priceSize, priceColor);
+            }
         }
     }
 
@@ -352,7 +395,14 @@ void Inventory::Render(const Player& player) const
     Item shown = player.GetSelectedItem();
     if (hovered >= 0) shown = static_cast<Item>(hovered);
 
+    // Un objeto agotado bajo el ratón indica si se compra con el clic.
     const char* name = ItemName(shown);
+    if (hovered >= 0 && ItemPrice(shown) > 0 && !IsAvailable(shown, team))
+    {
+        name = CanBuy(shown, team, wallet)
+            ? TextFormat("Comprar %s (%d cr)", ItemName(shown), ItemPrice(shown))
+            : TextFormat("%s: sin créditos", ItemName(shown));
+    }
     DrawText(
         name,
         static_cast<int>(center.x - MeasureText(name, 20) * 0.5f),

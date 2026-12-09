@@ -152,7 +152,7 @@ void MainGameState::handleInput()
 
     if (inventory.IsOpen())
     {
-        inventory.Update(players[currentPlayerIndex]);
+        inventory.Update(players[currentPlayerIndex], credits);
         return;
     }
 
@@ -1167,7 +1167,7 @@ void MainGameState::render()
         RenderHud();
         structureMenu.Render();
         deathSequence.RenderMessage();
-        inventory.Render(players[currentPlayerIndex]);
+        inventory.Render(players[currentPlayerIndex], credits);
 
     EndDrawing();
 	
