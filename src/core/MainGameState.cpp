@@ -221,6 +221,8 @@ void MainGameState::handleInput()
         return;
     }
 
+    HandlePowerLevelInput(current);
+
     if ((IsMouseButtonPressed(MOUSE_BUTTON_LEFT) ||
      IsKeyPressed(KEY_SPACE)) && current.CanShoot())
     {
@@ -236,6 +238,18 @@ void MainGameState::handleInput()
         {
             const Weapon weapon(item);
             const WeaponStats& stats = weapon.GetStats();
+
+            // Cobra el nivel de potencia. Si el saldo ya no llega (p. ej. tras
+            // comprar munición), baja al nivel más alto que se pueda pagar.
+            while (powerLevel > 1 && !credits.TrySpend(team, GetPowerLevelCost()))
+            {
+                --powerLevel;
+            }
+            const float powerScale = 1.0f + GameConfig::POWER_LEVEL_BONUS
+                                          * static_cast<float>(powerLevel - 1);
+            const float explosionRadius = stats.explosionRadius * powerScale;
+            const int maxDamage = static_cast<int>(
+                std::lround(static_cast<float>(stats.maxDamage) * powerScale));
 
             // El arma elegida define los proyectiles que se lanzan.
             const ShotData base = current.BuildShot();
@@ -273,7 +287,7 @@ void MainGameState::handleInput()
                                  stats.projectileWidth,
                                  stats.maxRange,
                                  stats.fuseTime);
-                pellet.SetExplosion(stats.explosionRadius, stats.maxDamage, stats.largeExplosion);
+                pellet.SetExplosion(explosionRadius, maxDamage, stats.largeExplosion);
                 pellet.SetOwnerTeam(team);
                 projectiles.push_back(pellet);
             }
@@ -855,6 +869,34 @@ void MainGameState::ApplyImpact(Vector2 impactPosition, const Projectile& projec
     }
 }
 
+int MainGameState::GetPowerLevelCost() const
+{
+    return CreditWallet::PowerLevelCost(powerLevel, GameConfig::POWER_LEVEL_BASE_COST);
+}
+
+void MainGameState::HandlePowerLevelInput(const Player& current)
+{
+    // El jetpack no dispara: no tiene nivel de potencia ni se cobra nada.
+    if (current.GetSelectedItem() == Item::Jetpack)
+    {
+        powerLevel = 1;
+        return;
+    }
+
+    const int team = static_cast<int>(current.GetTeam());
+    const float wheel = GetMouseWheelMove();
+
+    if (wheel > 0.0f && powerLevel < GameConfig::POWER_LEVEL_MAX)
+    {
+        const int cost = CreditWallet::PowerLevelCost(powerLevel + 1, GameConfig::POWER_LEVEL_BASE_COST);
+        if (credits.CanAfford(team, cost)) ++powerLevel;
+    }
+    else if (wheel < 0.0f && powerLevel > 1)
+    {
+        --powerLevel;
+    }
+}
+
 void MainGameState::RewardHit(int shooterTeam, int victimIndex, float hpLost)
 {
     // Solo paga el daño a jugadores del equipo contrario (sin fuego amigo).
@@ -930,6 +972,7 @@ void MainGameState::NextTurn()
     inventory.Close();
     buildType.reset();
     structuresPlacedThisTurn = 0;
+    powerLevel = 1;
 
     if (next >= 0) {
         if (rounds.GetRound() != roundBefore)
@@ -1025,6 +1068,20 @@ void MainGameState::RenderHud() const
     // Créditos del equipo en turno (issue #94), debajo del objeto equipado.
     DrawText(TextFormat("Créditos: %d", credits.Get(team)),
              GetScreenWidth() - 240, 76, 18, GOLD);
+
+    // Nivel de potencia mientras se apunta (el jetpack no dispara).
+    if (current.IsAiming() && item != Item::Jetpack)
+    {
+        const int cost = GetPowerLevelCost();
+        const char* costText = cost > 0 ? TextFormat("%d cr", cost) : "gratis";
+        const char* levelText = TextFormat("Potencia: nivel %d/%d (%s)",
+                                           powerLevel, GameConfig::POWER_LEVEL_MAX, costText);
+        const char* hintText = "Rueda del ratón: cambiar nivel";
+        // Alineados a la derecha para que no se salgan de la pantalla.
+        DrawText(levelText, GetScreenWidth() - 20 - MeasureText(levelText, 18), 100, 18,
+                 powerLevel > 1 ? ORANGE : DARKGRAY);
+        DrawText(hintText, GetScreenWidth() - 20 - MeasureText(hintText, 14), 122, 14, GRAY);
+    }
 
     for (int i = 0; i < static_cast<int>(players.size()); ++i)
     {
