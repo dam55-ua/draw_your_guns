@@ -51,7 +51,7 @@ ResourceManager& ResourceManager::Get()
     return instance;
 }
 
-Texture2D ResourceManager::GetTexture(const std::string& path)
+Texture2D ResourceManager::GetTexture(const std::string& path, bool smooth)
 {
     auto it = textures.find(path);
     if (it != textures.end())//No ha llegado al final, por lo que ha encontrado
@@ -67,6 +67,11 @@ Texture2D ResourceManager::GetTexture(const std::string& path)
         TraceLog(LOG_WARNING,
                  "ResourceManager: no se pudo cargar la textura %s",
                  path.c_str());
+    }
+    else if (smooth)
+    {
+        GenTextureMipmaps(&texture);
+        SetTextureFilter(texture, TEXTURE_FILTER_TRILINEAR);
     }
 
     textures[path] = texture;

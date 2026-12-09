@@ -59,6 +59,8 @@ class MainGameState : public GameState
         // Suelo bajo unos pies (terreno o estructura) para un cuerpo de ancho 2*halfWidth.
         float GetGroundYAt(float x, float halfWidth, float feetY) const;
         void RenderHud() const;
+        // Barra de combustible sobre el jugador actual si lleva el jetpack.
+        void RenderJetpackFuelBar() const;
         void DrawBackground() const;
         // Menú de estructuras abierto o modo construcción activo: no se apunta ni se dispara.
         bool IsChoosingStructure() const { return structureMenu.IsOpen() || buildType.has_value(); }

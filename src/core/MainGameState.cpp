@@ -192,7 +192,12 @@ void MainGameState::handleInput()
         return;
     }
 
-    if (IsKeyPressed(KEY_W) || IsKeyPressed(KEY_UP)) current.Jump();
+    // Con el jetpack equipado W/UP impulsa (en update) en lugar de saltar.
+    if ((IsKeyPressed(KEY_W) || IsKeyPressed(KEY_UP)) &&
+        current.GetSelectedItem() != Item::Jetpack)
+    {
+        current.Jump();
+    }
 
     if (buildType.has_value())
     {
@@ -344,6 +349,24 @@ void MainGameState::update(float deltaTime)
             if (!HasWallAhead(current, direction, deltaTime))
             {
                 current.Move(direction, deltaTime, minX, maxX);
+            }
+        }
+
+        // Jetpack: mientras se mantiene W/UP impulsa y gasta combustible.
+        if (current.GetSelectedItem() == Item::Jetpack &&
+            (IsKeyDown(KEY_W) || IsKeyDown(KEY_UP)))
+        {
+            const int team = static_cast<int>(current.GetTeam());
+            if (inventory.GetJetpackFuel(team) > 0.0f)
+            {
+                inventory.ConsumeJetpackFuel(team, GameConfig::JETPACK_FUEL_PER_SECOND * deltaTime);
+                current.Thrust();
+            }
+
+            // Depósito vacío: vuelve a la pistola, como con la munición.
+            if (inventory.GetJetpackFuel(team) <= 0.0f)
+            {
+                current.SetSelectedItem(Item::Pistol);
             }
         }
 
@@ -903,8 +926,53 @@ void MainGameState::RequestRestart()
 }
 
 
+void MainGameState::RenderJetpackFuelBar() const
+{
+    const Player& current = players[currentPlayerIndex];
+    if (!current.IsAlive() || current.GetSelectedItem() != Item::Jetpack) return;
+
+    // sprites.json -> jetpack.fuel_bar: marco 48x10 u y relleno 36x4 u en (9, 3).
+    const float scale = 4.0f;   // sprites.json -> "scale"
+    const Vector2 fillOffset = { 9.0f, 3.0f };
+    // Justo encima de la barra de vida (Player: HP_BAR_OFFSET_Y = 76).
+    const float barBottomOffset = 80.0f;
+
+    ResourceManager& resources = ResourceManager::Get();
+    const Texture2D frame = resources.GetTexture("assets/sprites/ui/barra_combustible_marco.png", true);
+    const Texture2D fill = resources.GetTexture("assets/sprites/ui/barra_combustible_relleno.png", true);
+    if (frame.id == 0 || fill.id == 0) return;
+
+    const int team = static_cast<int>(current.GetTeam());
+    float fuel = inventory.GetJetpackFuel(team) / 100.0f;
+    if (fuel < 0.0f) fuel = 0.0f;
+    if (fuel > 1.0f) fuel = 1.0f;
+
+    const Vector2 feet = current.GetPosition();
+    const float frameW = static_cast<float>(frame.width) / scale;
+    const float frameH = static_cast<float>(frame.height) / scale;
+    const Vector2 topLeft = { feet.x - frameW * 0.5f, feet.y - barBottomOffset - frameH };
+
+    DrawTexturePro(frame,
+                   { 0.0f, 0.0f, static_cast<float>(frame.width), static_cast<float>(frame.height) },
+                   { topLeft.x, topLeft.y, frameW, frameH },
+                   { 0.0f, 0.0f }, 0.0f, WHITE);
+
+    // El relleno se recorta en ancho según el combustible (0..1).
+    const float fillSrcW = static_cast<float>(fill.width) * fuel;
+    if (fillSrcW > 0.0f)
+    {
+        DrawTexturePro(fill,
+                       { 0.0f, 0.0f, fillSrcW, static_cast<float>(fill.height) },
+                       { topLeft.x + fillOffset.x, topLeft.y + fillOffset.y,
+                         fillSrcW / scale, static_cast<float>(fill.height) / scale },
+                       { 0.0f, 0.0f }, 0.0f, WHITE);
+    }
+}
+
 void MainGameState::RenderHud() const
 {
+    RenderJetpackFuelBar();
+
     const Player& current = players[currentPlayerIndex];
     const char* teamName = (current.GetTeam() == Player::Team::Left) ? "IZQUIERDA" : "DERECHA";
 

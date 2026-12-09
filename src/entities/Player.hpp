@@ -19,6 +19,9 @@ class Player
         void ClearAim();
         void Move(float direction, float dt, float minX, float maxX);
         void Jump();
+        // Impulso del jetpack para este fotograma (se aplica en Update).
+        void Thrust();
+        bool IsThrusting() const { return thrusting; }
         void Update(float dt, float groundY);
         void UpdateAim(Vector2 mousePosition);
         ShotData BuildShot() const;
@@ -64,6 +67,10 @@ class Player
         // offset desplaza el dibujo y tint se multiplica por todos sus colores (alfa incluido).
         void RenderBody(Vector2 offset = { 0.0f, 0.0f }, Color tint = WHITE) const;
         void RenderAccessory(Vector2 headCenter, Color tint = WHITE) const;
+        // Mochila o correa del jetpack sobre el lienzo del fotograma (dest).
+        void RenderJetpackLayer(const char* file, Rectangle dest, Color tint) const;
+        // Llama animada bajo cada tobera (solo mientras se impulsa).
+        void RenderJetpackFlames(Rectangle dest, Color tint) const;
         void RenderArmAndWeapon() const;
 
         Team team;
@@ -81,5 +88,7 @@ class Player
         Animation animation;
         float animationTime;
         bool movedThisFrame;
+        bool thrustRequested = false;
+        bool thrusting = false;
         Item selectedItem = Item::Pistol;
 };

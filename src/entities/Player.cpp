@@ -62,6 +62,22 @@ namespace
     const Vector2 ARM_HAND = { 16.0f, 5.0f };
     const Vector2 SHOULDER_IN_FRAME = { 26.5f, 32.0f };
 
+    // Jetpack (sprites.json -> jetpack): mochila detrás del cuerpo y correa
+    // delante, en el mismo lienzo que un fotograma. Siguen el balanceo
+    // desplazándose en Y por (heads[i].y - 18).
+    const char* JETPACK_BACK_FILE = "assets/sprites/player/jetpack.png";
+    const char* JETPACK_STRAP_FILE = "assets/sprites/player/jetpack_correa.png";
+    const float JETPACK_HEAD_REST_Y = 18.0f;
+
+    // Llama: tira de 4 fotogramas de 12x22 u a 16 fps, apuntando hacia abajo.
+    // Su punto FLAME_ORIGIN va sobre cada tobera (coordenadas del fotograma).
+    const char* JETPACK_FLAME_FILE = "assets/sprites/effects/jetpack_llama.png";
+    const Vector2 FLAME_FRAME_SIZE = { 12.0f, 22.0f };
+    const int FLAME_FRAMES = 4;
+    const float FLAME_FPS = 16.0f;
+    const Vector2 FLAME_ORIGIN = { 6.0f, 0.5f };
+    const Vector2 JETPACK_NOZZLES[] = { { 10.5f, 53.0f }, { 6.5f, 51.0f } };
+
     Vector2 Rotate(Vector2 v, float angleDeg)
     {
         const float rad = angleDeg * DEG2RAD;
@@ -130,8 +146,20 @@ void Player::Jump()
     grounded = false;
 }
 
+void Player::Thrust()
+{
+    if (!IsAlive()) return;
+    thrustRequested = true;
+    grounded = false;   // despega aunque estuviera en el suelo
+}
+
 void Player::Update(float dt, float groundY)
 {
+    // El impulso solo dura el fotograma en que se pidió; se guarda en
+    // 'thrusting' para que el dibujado sepa si hay que pintar la llama.
+    thrusting = thrustRequested;
+    thrustRequested = false;
+
     UpdateAnimation(dt);
 
     if (grounded)
@@ -148,8 +176,23 @@ void Player::Update(float dt, float groundY)
 
     if (grounded) return;
 
+    if (thrusting)
+    {
+        velocityY -= GameConfig::JETPACK_THRUST * dt;
+    }
     velocityY += GameConfig::GRAVITY * dt;
+    if (thrusting && velocityY < -GameConfig::JETPACK_MAX_RISE_SPEED)
+    {
+        velocityY = -GameConfig::JETPACK_MAX_RISE_SPEED;
+    }
     position.y += velocityY * dt;
+
+    // Techo: el sprite completo no puede salir por arriba de la pantalla.
+    if (position.y < FEET_IN_FRAME.y)
+    {
+        position.y = FEET_IN_FRAME.y;
+        if (velocityY < 0.0f) velocityY = 0.0f;
+    }
 
     if (position.y >= groundY)
     {
@@ -200,6 +243,13 @@ void Player::UpdateAim(Vector2 mousePosition)
 
     // Se puede apuntar en cualquier dirección. Andando mira hacia donde anda; parado, hacia el ratón.
     if (!movedThisFrame) facingLeft = (mousePosition.x < position.x);
+
+    // El jetpack no dispara: no hay apuntado (ni brazo, ni trayectoria).
+    if (selectedItem == Item::Jetpack)
+    {
+        ClearAim();
+        return;
+    }
 
     const Vector2 shoulder = GetShoulder();
     const Vector2 toMouse = { mousePosition.x - shoulder.x, mousePosition.y - shoulder.y };
@@ -337,8 +387,17 @@ void Player::RenderBody(Vector2 offset, Color tint) const
                              FRAME_SIZE.x, FRAME_SIZE.y };
     const Color teamColor = ColorTint((team == Team::Left) ? BLUE : RED, tint);
 
+    // Orden: llama -> mochila -> personaje -> correa.
+    const bool jetpack = (selectedItem == Item::Jetpack);
+    const Rectangle jetpackDest = { dest.x, dest.y + sheet.headY[frame] - JETPACK_HEAD_REST_Y,
+                                    dest.width, dest.height };
+    if (jetpack && thrusting) RenderJetpackFlames(jetpackDest, tint);
+    if (jetpack) RenderJetpackLayer(JETPACK_BACK_FILE, jetpackDest, tint);
+
     DrawTexturePro(body, source, dest, { 0.0f, 0.0f }, 0.0f, tint);
     DrawTexturePro(mask, source, dest, { 0.0f, 0.0f }, 0.0f, teamColor);
+
+    if (jetpack) RenderJetpackLayer(JETPACK_STRAP_FILE, jetpackDest, tint);
 
     const Texture2D face = resources.GetTexture(FACE_FILE);
     const float faceW = static_cast<float>(face.width);
@@ -354,6 +413,41 @@ void Player::RenderBody(Vector2 offset, Color tint) const
     RenderAccessory(headCenter, tint);
 
     if (aimPose) RenderArmAndWeapon();
+}
+
+void Player::RenderJetpackLayer(const char* file, Rectangle dest, Color tint) const
+{
+    const Texture2D texture = ResourceManager::Get().GetTexture(file, true);
+    if (texture.id == 0) return;
+
+    // Volteado junto al personaje (ancho negativo en el origen).
+    const float width = static_cast<float>(texture.width);
+    const Rectangle source = { 0.0f, 0.0f, facingLeft ? -width : width,
+                               static_cast<float>(texture.height) };
+    DrawTexturePro(texture, source, dest, { 0.0f, 0.0f }, 0.0f, tint);
+}
+
+void Player::RenderJetpackFlames(Rectangle dest, Color tint) const
+{
+    const Texture2D texture = ResourceManager::Get().GetTexture(JETPACK_FLAME_FILE, true);
+    if (texture.id == 0) return;
+
+    const int frame = static_cast<int>(animationTime * FLAME_FPS) % FLAME_FRAMES;
+    const float frameW = FLAME_FRAME_SIZE.x * SPRITE_SCALE;
+    const float frameH = FLAME_FRAME_SIZE.y * SPRITE_SCALE;
+    const Rectangle source = { frame * frameW, 0.0f,
+                               facingLeft ? -frameW : frameW, frameH };
+
+    for (const Vector2& nozzle : JETPACK_NOZZLES)
+    {
+        // Mirando a la izquierda la tobera se refleja dentro del fotograma.
+        const float nozzleX = facingLeft ? FRAME_SIZE.x - nozzle.x : nozzle.x;
+        const float originX = facingLeft ? FLAME_FRAME_SIZE.x - FLAME_ORIGIN.x : FLAME_ORIGIN.x;
+        const Rectangle flameDest = { dest.x + nozzleX - originX,
+                                      dest.y + nozzle.y - FLAME_ORIGIN.y,
+                                      FLAME_FRAME_SIZE.x, FLAME_FRAME_SIZE.y };
+        DrawTexturePro(texture, source, flameDest, { 0.0f, 0.0f }, 0.0f, tint);
+    }
 }
 
 void Player::RenderAccessory(Vector2 headCenter, Color tint) const

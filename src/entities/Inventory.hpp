@@ -44,6 +44,9 @@ class Inventory
         int GetAmount(Item item, int team) const;
         // Gasta una unidad de un objeto limitado (bazooka, granada).
         void Consume(Item item, int team);
+        // Combustible del jetpack (0..100) y gasto continuo mientras se impulsa.
+        float GetJetpackFuel(int team) const;
+        void ConsumeJetpackFuel(int team, float amount);
 
     private:
         bool IsAvailable(Item item, int team) const;
