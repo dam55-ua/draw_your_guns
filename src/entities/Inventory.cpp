@@ -18,7 +18,7 @@ static const ItemInfo ITEM_INFO[ITEM_COUNT] =
     { "Escopeta", "assets/sprites/weapons/escopeta.png", true },
     { "Franco", "assets/sprites/weapons/francotirador.png", true },
     { "Granada", "assets/sprites/weapons/granada.png", false },
-    { "Jetpack", nullptr, false },
+    { "Jetpack", "assets/sprites/ui/icono_jetpack.png", false },
 };
 
 const char* ItemName(Item item)
@@ -60,10 +60,10 @@ void Inventory::Load()
         itemTextures[i] = ResourceManager::Get().GetTexture(path);
         if (itemTextures[i].id != 0)
         {
-            // Igual que la rueda: mipmaps y filtro suave para que no dé un
-            // tirón al dibujarlos escalados la primera vez.
+            // Mipmaps + filtro trilinear (assets/README.txt): se dibujan mucho
+            // más pequeños que el PNG y así no salen dientes de sierra.
             GenTextureMipmaps(&itemTextures[i]);
-            SetTextureFilter(itemTextures[i], TEXTURE_FILTER_BILINEAR);
+            SetTextureFilter(itemTextures[i], TEXTURE_FILTER_TRILINEAR);
         }
     }
 }
@@ -280,11 +280,11 @@ void Inventory::Render(const Player& player) const
         const Item item = static_cast<Item>(i);
         const bool available = IsAvailable(item, team);
 
-        // Icono: sprite del arma o etiqueta corta para los especiales.
+        // Icono del objeto; si la textura no carga, su nombre como respaldo.
         const float maxSize = wheelSize * 0.26f;
         const Texture2D texture = itemTextures[i];
 
-        if (ItemTexturePath(item) != nullptr && texture.id != 0)
+        if (texture.id != 0)
         {
             float scale = maxSize / static_cast<float>(texture.width);
             if (static_cast<float>(texture.height) * scale > maxSize)
@@ -305,11 +305,11 @@ void Inventory::Render(const Player& player) const
         }
         else
         {
-            // El jetpack no tiene sprite de arma: etiqueta corta.
-            const int labelSize = static_cast<int>(maxSize * 0.30f);
+            const char* label = ItemName(item);
+            const int labelSize = static_cast<int>(maxSize * 0.20f);
             DrawText(
-                "JET",
-                static_cast<int>(pos.x - MeasureText("JET", labelSize) * 0.5f),
+                label,
+                static_cast<int>(pos.x - MeasureText(label, labelSize) * 0.5f),
                 static_cast<int>(pos.y - labelSize * 0.5f),
                 labelSize,
                 available ? WHITE : GRAY
