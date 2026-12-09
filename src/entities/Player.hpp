@@ -67,6 +67,8 @@ class Player
         // offset desplaza el dibujo y tint se multiplica por todos sus colores (alfa incluido).
         void RenderBody(Vector2 offset = { 0.0f, 0.0f }, Color tint = WHITE) const;
         void RenderAccessory(Vector2 headCenter, Color tint = WHITE) const;
+        // Mochila o correa del jetpack sobre el lienzo del fotograma (dest).
+        void RenderJetpackLayer(const char* file, Rectangle dest, Color tint) const;
         void RenderArmAndWeapon() const;
 
         Team team;

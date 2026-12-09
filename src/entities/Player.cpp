@@ -62,6 +62,13 @@ namespace
     const Vector2 ARM_HAND = { 16.0f, 5.0f };
     const Vector2 SHOULDER_IN_FRAME = { 26.5f, 32.0f };
 
+    // Jetpack (sprites.json -> jetpack): mochila detrás del cuerpo y correa
+    // delante, en el mismo lienzo que un fotograma. Siguen el balanceo
+    // desplazándose en Y por (heads[i].y - 18).
+    const char* JETPACK_BACK_FILE = "assets/sprites/player/jetpack.png";
+    const char* JETPACK_STRAP_FILE = "assets/sprites/player/jetpack_correa.png";
+    const float JETPACK_HEAD_REST_Y = 18.0f;
+
     Vector2 Rotate(Vector2 v, float angleDeg)
     {
         const float rad = angleDeg * DEG2RAD;
@@ -371,8 +378,16 @@ void Player::RenderBody(Vector2 offset, Color tint) const
                              FRAME_SIZE.x, FRAME_SIZE.y };
     const Color teamColor = ColorTint((team == Team::Left) ? BLUE : RED, tint);
 
+    // Orden: mochila -> personaje -> correa.
+    const bool jetpack = (selectedItem == Item::Jetpack);
+    const Rectangle jetpackDest = { dest.x, dest.y + sheet.headY[frame] - JETPACK_HEAD_REST_Y,
+                                    dest.width, dest.height };
+    if (jetpack) RenderJetpackLayer(JETPACK_BACK_FILE, jetpackDest, tint);
+
     DrawTexturePro(body, source, dest, { 0.0f, 0.0f }, 0.0f, tint);
     DrawTexturePro(mask, source, dest, { 0.0f, 0.0f }, 0.0f, teamColor);
+
+    if (jetpack) RenderJetpackLayer(JETPACK_STRAP_FILE, jetpackDest, tint);
 
     const Texture2D face = resources.GetTexture(FACE_FILE);
     const float faceW = static_cast<float>(face.width);
@@ -388,6 +403,18 @@ void Player::RenderBody(Vector2 offset, Color tint) const
     RenderAccessory(headCenter, tint);
 
     if (aimPose) RenderArmAndWeapon();
+}
+
+void Player::RenderJetpackLayer(const char* file, Rectangle dest, Color tint) const
+{
+    const Texture2D texture = ResourceManager::Get().GetTexture(file, true);
+    if (texture.id == 0) return;
+
+    // Volteado junto al personaje (ancho negativo en el origen).
+    const float width = static_cast<float>(texture.width);
+    const Rectangle source = { 0.0f, 0.0f, facingLeft ? -width : width,
+                               static_cast<float>(texture.height) };
+    DrawTexturePro(texture, source, dest, { 0.0f, 0.0f }, 0.0f, tint);
 }
 
 void Player::RenderAccessory(Vector2 headCenter, Color tint) const
