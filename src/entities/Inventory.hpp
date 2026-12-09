@@ -43,7 +43,8 @@ class Inventory
         // Dibuja la rueda, los iconos, los contadores, los precios y el resaltado.
         void Render(const Player& player, const CreditWallet& wallet) const;
 
-        // Repone munición/fuel al cambiar de ronda.
+        // Reposición gratuita al cambiar de ronda: cada 5 rondas, la munición
+        // agotada vuelve a 1 (no se acumula). Lo demás se compra con créditos.
         void Replenish(int round);
         int GetAmount(Item item, int team) const;
         // Gasta una unidad de un objeto limitado (bazooka, granada).
@@ -68,7 +69,6 @@ class Inventory
         int bazookaAmmo[2] = { 1, 1 };
         int grenadeAmmo[2] = { 2, 2 };
         float jetpackFuel[2] = { 100.0f, 100.0f };
-        bool jetpackRecharged[2] = { false, false };
 
         Texture2D wheelTexture = {};
         Texture2D itemTextures[ITEM_COUNT] = {};

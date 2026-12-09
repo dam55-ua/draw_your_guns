@@ -90,7 +90,6 @@ void Inventory::Reset()
         bazookaAmmo[i] = 1;
         grenadeAmmo[i] = 2;
         jetpackFuel[i] = 100.0f;
-        jetpackRecharged[i] = false;
     }
 }
 
@@ -171,22 +170,15 @@ void Inventory::RefillJetpackFuel(int team, float amount)
 
 void Inventory::Replenish(int round)
 {
+    // Mínimo garantizado (issue #94): cada 5 rondas, un arma agotada vuelve
+    // a tener una unidad, pero no se acumula. El resto de munición y las
+    // recargas del jetpack se compran con créditos desde la rueda.
+    if (round % 5 != 0) return;
+
     for (int i = 0; i < 2; ++i)
     {
-        // Un cohete extra de bazooka y una granada cada 5 rondas.
-        if (round % 5 == 0)
-        {
-            bazookaAmmo[i] += 1;
-            grenadeAmmo[i] += 1;
-            if (grenadeAmmo[i] > 3) grenadeAmmo[i] = 3;
-        }
-
-        // El jetpack recarga medio depósito en la ronda 10, una sola vez.
-        if (round == 10 && !jetpackRecharged[i])
-        {
-            RefillJetpackFuel(i, 50.0f);
-            jetpackRecharged[i] = true;
-        }
+        if (bazookaAmmo[i] < 1) bazookaAmmo[i] = 1;
+        if (grenadeAmmo[i] < 1) grenadeAmmo[i] = 1;
     }
 }
 
