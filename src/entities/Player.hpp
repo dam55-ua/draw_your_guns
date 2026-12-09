@@ -69,6 +69,8 @@ class Player
         void RenderAccessory(Vector2 headCenter, Color tint = WHITE) const;
         // Mochila o correa del jetpack sobre el lienzo del fotograma (dest).
         void RenderJetpackLayer(const char* file, Rectangle dest, Color tint) const;
+        // Llama animada bajo cada tobera (solo mientras se impulsa).
+        void RenderJetpackFlames(Rectangle dest, Color tint) const;
         void RenderArmAndWeapon() const;
 
         Team team;
