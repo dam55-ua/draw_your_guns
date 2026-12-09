@@ -1,1 +1,124 @@
-Aquí irán los sprites
+DRAW YOUR GUNS! - SPRITES
+=========================
+
+Todos los sprites se generan desde código con un estilo común:
+
+    python3 tools/sprites/build.py              # regenera todo (4 px por unidad)
+    python3 tools/sprites/build.py --only ui    # solo las rutas que contengan "ui"
+    python3 tools/sprites/build.py --scale 2    # otra densidad (las fuentes son vectoriales)
+
+Requisitos: Python 3.8+, Pillow, numpy, rsvg-convert (paquete librsvg2-bin) y la
+fuente Lilita One instalada (assets/fonts/LilitaOne-Regular.ttf, licencia OFL),
+usada en el logo y en la lápida.
+
+  assets/source/   fuentes SVG generadas (se pueden abrir en Inkscape)
+  assets/sprites/  PNG RGBA con fondo transparente (los que carga el juego)
+  assets/sprites/sprites.json  anclajes, fotogramas y tamaños (ver abajo)
+
+Para retocar un sprite, edita su función en tools/sprites/s_*.py y vuelve a
+generar. Si se edita el SVG a mano, se perderá en la siguiente generación.
+
+
+ESCALA
+------
+1 unidad = 1 píxel de pantalla a 1280x720. Los PNG se exportan a 4 px por
+unidad: un sprite de 24x16 u (la pistola) es un PNG de 96x64 px. Se dibuja a su
+tamaño en unidades con DrawTexturePro. El fondo se exporta a 2x (2560x1440).
+
+Al dibujar a menos tamaño que el PNG, generad mipmaps para evitar dientes de sierra:
+
+    Texture2D t = LoadTexture("assets/sprites/weapons/pistola.png");
+    GenTextureMipmaps(&t);
+    SetTextureFilter(t, TEXTURE_FILTER_TRILINEAR);
+
+    const float S = 4.0f; // sprites.json -> "scale"
+    Rectangle src = { 0, 0, (float)t.width, (float)t.height };
+    Rectangle dst = { x, y, t.width / S, t.height / S };
+    DrawTexturePro(t, src, dst, origen, angulo, WHITE);
+
+
+ESTILO
+------
+* Cartoon con contorno #231a2e: 1.5 u en objetos grandes y 1 u en objetos pequeños.
+* Luz desde arriba a la izquierda: tono base, banda de sombra abajo-derecha y
+  brillo arriba-izquierda.
+* Paleta única en tools/sprites/core.py (diccionario P). No usar otros colores.
+* Armas y proyectiles miran a la DERECHA (rotar/voltear en código).
+
+
+INVENTARIO
+----------
+weapons/      pistola 24x16, escopeta 44x14, francotirador 56x16, bazoca 48x18,
+              bate 40x10, granada 14x18
+projectiles/  bala 12x6, bala_escopeta 10x6, granada_lanzada 16x16 (= radio 8),
+              misil 32x12. El centro del PNG es el centro de colisión.
+structures/   suelo_ancho 80x20, suelo_largo 128x12, pared 20x72, escalera 64x48
+effects/      explosion1/2 100x100 (radio 50), explosion_grande1/2 160x160.
+              Fotograma 1 = estallido, fotograma 2 = expansión con humo.
+events/       ufo 120x64, misil 15x40 (cae hacia abajo),
+              agua 128x64 (repetible en horizontal; olas arriba),
+              agua_varias_olas 128x128 (repetible en ambos ejes; para el cuerpo)
+ui/           menu (logo, 690x385 = rectángulo de MainMenuState::DrawLogo),
+              panel_menu_armas 160x112 (9-slice, márgenes de 14 u = 56 px),
+              icono_vida 24x22, icono_credito1/2 24x24
+environment/  fondo 1280x720, terreno 128x128 (repetible en ambos ejes),
+              terreno_cesped 128x16 (repetible en horizontal; y=0 es la superficie)
+player/       ver PERSONAJE
+accessories/  gorra, gorro_lana, casco_militar, sombrero_vaquero, corona,
+              casco_vikingo, chistera (40x40 u)
+player/lapida 28x34 (base apoyada en el suelo)
+
+
+PERSONAJE
+---------
+Tiras horizontales de fotogramas de 48x64 u (192x256 px), mirando a la derecha:
+
+    player_quieto.png   4 fotogramas,  4 fps
+    player_andar.png    6 fotogramas, 12 fps
+    player_saltar.png   3 fotogramas (impulso, subida, caída)
+    player_apuntar.png  1 fotograma sin brazo delantero (se usa con brazo.png)
+
+Los pies están en (24, 60) del fotograma y el cuerpo ocupa x 13..35, y 28..60,
+igual que GameConfig (PLAYER_WIDTH 22, PLAYER_HEIGHT 32). La cabeza es un
+círculo de radio 10 SIN cara, porque la dibuja cada jugador. Su centro en cada
+fotograma está en sprites.json -> player.animations.<anim>.heads.
+player/cara_defecto.png (20x20) es una cara de ejemplo para cuando no hay dibujo.
+
+Color de equipo: la camiseta es gris neutro. Cada tira tiene una máscara
+"<nombre>_equipo.png" que solo contiene la camiseta. Se dibuja la base y encima
+la máscara teñida:
+
+    DrawTexturePro(base,   src, dst, origen, 0, WHITE);
+    DrawTexturePro(equipo, src, dst, origen, 0, colorEquipo);   // p. ej. BLUE
+
+Para mirar a la izquierda, usad un ancho negativo en src (src.width = -src.width).
+
+Apuntar: brazo.png (22x10 u) rota sobre el hombro. Su pivote es (4,5) del
+sprite y se coloca en player.arm.shoulder_in_frame del fotograma. El arma se
+dibuja con su punto "grip" (sprites.json -> weapons) sobre player.arm.hand.
+
+Accesorios: lienzo de 40x40 u con el centro de la cabeza en (20,29). Para
+dibujarlo: posición = centroCabeza - (20,29). Ocupan la parte alta de la cabeza
+y dejan libre la zona de la cara.
+
+
+JETPACK
+-------
+player/jetpack.png y player/jetpack_correa.png usan el mismo lienzo que un
+fotograma del personaje (48x64 u). Se dibujan en la misma posición que el
+fotograma, en este orden:
+
+    jetpack.png  ->  fotograma del personaje  ->  jetpack_correa.png
+
+Para que sigan el balanceo, desplazarlos en Y por (heads[i].y - 18).
+Al voltear el personaje, voltear también los dos sprites.
+
+effects/jetpack_llama.png: 4 fotogramas de 12x22 u (16 fps), apuntando hacia
+abajo. El punto (6, 0.5) de cada fotograma va sobre cada tobera
+(sprites.json -> jetpack.nozzles). Se dibuja antes que la mochila.
+
+ui/icono_jetpack.png (24x24): icono para el menú de armas/objetos.
+ui/barra_combustible_marco.png (48x10) + ui/barra_combustible_relleno.png (36x4):
+el relleno va en (9, 3) del marco; recortar su ancho según el combustible:
+
+    Rectangle src = { 0, 0, relleno.width * combustible, (float)relleno.height };

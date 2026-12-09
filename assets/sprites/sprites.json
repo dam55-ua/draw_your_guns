@@ -215,5 +215,51 @@
         12
       ]
     }
+  },
+  "jetpack": {
+    "back": "player/jetpack.png",
+    "strap": "player/jetpack_correa.png",
+    "size": [
+      48,
+      64
+    ],
+    "draw_order": [
+      "jetpack",
+      "personaje",
+      "correa"
+    ],
+    "follow_body": "desplazar en Y por (heads[i].y - 18)",
+    "nozzles": [
+      [
+        10.5,
+        53.0
+      ],
+      [
+        6.5,
+        51.0
+      ]
+    ],
+    "flame": {
+      "file": "effects/jetpack_llama.png",
+      "frame": [
+        12,
+        22
+      ],
+      "frames": 4,
+      "fps": 16,
+      "origin": [
+        6,
+        0.5
+      ]
+    },
+    "fuel_bar": {
+      "frame": "ui/barra_combustible_marco.png",
+      "fill": "ui/barra_combustible_relleno.png",
+      "fill_offset": [
+        9,
+        3
+      ]
+    },
+    "icon": "ui/icono_jetpack.png"
   }
 }
