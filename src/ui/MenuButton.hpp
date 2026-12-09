@@ -1,6 +1,7 @@
 #pragma once
 #include <raylib.h>
 #include <string>
+#include <utility>
 
 class UILayout;
 
@@ -13,6 +14,7 @@ public:
     // Devuelve true el frame en el que se pulsa (raton o teclado).
     bool Update(const UILayout& layout, bool focused, bool activated);
     void Draw(const UILayout& layout, const Font& font) const;
+    void SetLabel(std::string text) { label = std::move(text); }
 
     Rectangle GetScreenBounds(const UILayout& layout) const;
 

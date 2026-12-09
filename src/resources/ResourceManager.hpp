@@ -12,7 +12,9 @@ class ResourceManager
         ResourceManager(const ResourceManager&) = delete;
         ResourceManager& operator=(const ResourceManager&) = delete;
 
-        Texture2D GetTexture(const std::string& path);
+        // smooth = true genera mipmaps y filtro trilinear al cargarla la
+        // primera vez (para sprites que se dibujan mucho más pequeños que el PNG).
+        Texture2D GetTexture(const std::string& path, bool smooth = false);
         Font GetFont(const std::string& path, int size);
 
         void UnloadAll();

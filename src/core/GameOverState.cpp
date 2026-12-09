@@ -7,7 +7,8 @@
 // Evita que la misma pulsacion que mato al jugador reinicie al instante.
 static constexpr float MIN_TIME_BEFORE_RESTART = 0.5f;
 
-GameOverState::GameOverState(Result result): result(result), elapsed(0.0f)
+GameOverState::GameOverState(Result result, MapEventConfig config, TeamAccessories accessories)
+    : result(result), config(config), accessories(accessories), elapsed(0.0f)
 {
 }
 
@@ -23,7 +24,7 @@ void GameOverState::handleInput()
     if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE))
     {
         // Reemplaza este estado con una partida nueva (init() regenera el mapa).
-        state_machine->add_state(std::make_unique<MainGameState>(), true);
+        state_machine->add_state(std::make_unique<MainGameState>(config, accessories), true);
     }
     else if (IsKeyPressed(KEY_ESCAPE))
     {

@@ -23,7 +23,7 @@ El bucle jugable se articula a través de las siguientes mecánicas fundamentale
 * **Sistema de Combate y Armamento:**
   * **Apuntar con arma:** Ajuste del ángulo y la trayectoria de disparo.
   * **Disparar:** Ejecución del ataque con el arma seleccionada.
-  * **Recompensa por impacto:** Los jugadores obtienen *créditos* al acertar impactos exitosos sobre los enemigos.
+  * **Recompensa por impacto:** Los jugadores obtienen *créditos* al acertar impactos exitosos sobre los enemigos. Los créditos son de cada equipo y se gastan en recursos limitados y en niveles de potencia (ver 1.3.A).
 * **Estructura del Juego:**
   * **Sistema de Rondas/Turnos:** Una *ronda* queda completada cuando todos los jugadores en la partida han consumido su turno correspondiente.
 
@@ -40,10 +40,29 @@ Durante su turno, el jugador puede desplegar un menú emergente para poder elegi
   * **Escopeta:** En angulo de 60º se disparan multiples balas. Destruye igual que pistola.
   * **Francotirador:** Dispara bala de gran daño en linea recta. Destruye hasta cierto punto.
   * **Bate:** A mele, empuja al player enemigo aplicando daño. No destruye mapa.
-* **Equilibrio de juego y economía:**
-  * **Tamaño limitado:** Existe una dimensión máxima permitida según la categoría de la forma.
-  * **Relación Daño/Coste:** A mayor tamaño de la forma dibujada, mayor será el daño infligido.
-  * **Coste en Créditos:** Dibujar formas de mayor tamaño consume más *créditos*, los cuales se deben haber acumulado previamente mediante la *Recompensa por impacto*.
+  * **Jetpack:** No dispara. Mientras se mantiene W/↑ impulsa hacia arriba y gasta combustible (depósito de 0 a 100, compartido por el equipo). Con el depósito vacío se vuelve a la pistola.
+* **Equilibrio de juego y economía (sistema de créditos):**
+  Las armas no se dibujan, se eligen en la rueda del inventario, así que la idea original de "forma más grande = más daño = más créditos" se sustituye por dos formas de gastar los créditos.
+  * **Cartera por equipo:** Cada equipo tiene sus propios créditos (`CreditWallet`). Ambos empiezan con 30 y el saldo nunca puede quedar negativo.
+  * **Ganar créditos:** Solo da créditos el daño a jugadores del equipo contrario. Quitar una vida completa da 30 créditos y un impacto parcial, la parte proporcional. El fuego amigo y los eventos de mapa (ataque aéreo, ovni, agua) no dan nada, y los perdigones de la escopeta no cobran más que un único impacto con el mismo daño.
+  * **Comprar recursos limitados:** Al hacer clic en la rueda sobre un objeto agotado, si al equipo le llegan los créditos, se compra:
+    * **Bazooka:** una unidad por 25 créditos.
+    * **Granada:** una unidad por 20 créditos.
+    * **Jetpack:** una recarga de 50 de combustible por 15 créditos, sin pasar del depósito lleno (100).
+    La rueda muestra el precio de cada objeto comprable y lo atenúa si no hay saldo.
+  * **Niveles de potencia:** Antes de disparar, la rueda del ratón elige un nivel del 1 al 3. Cada nivel por encima del 1 aumenta un 25 % el radio de explosión y el daño máximo. El nivel 1 es gratis y el resto cuesta nivel × coste base del arma, que se cobra al disparar. Las armas más potentes cuestan más de mejorar:
+
+    | Arma | Coste base | Nivel 2 | Nivel 3 |
+    |---|---|---|---|
+    | Pistola | 3 | 6 | 9 |
+    | Escopeta | 5 | 10 | 15 |
+    | Granada | 6 | 12 | 18 |
+    | Francotirador | 8 | 16 | 24 |
+    | Bazooka | 10 | 20 | 30 |
+
+    Solo se puede elegir un nivel que se pueda pagar (si se cambia a un arma más cara, el nivel baja solo), el nivel vuelve a 1 al cambiar de turno y no se aplica al jetpack.
+  * **Reposición por ronda:** Para que los créditos sigan teniendo sentido, la reposición gratuita es solo un mínimo: cada 5 rondas, la bazooka o la granada que estén a 0 vuelven a 1 (no se acumulan). El combustible del jetpack solo se recupera comprando recargas.
+  * **Interfaz:** El HUD muestra los créditos del equipo en turno y, mientras se apunta (salvo con el jetpack), el nivel de potencia elegido y su coste.
 #### B. Editor de estructuras.
 Durante el turno del jugador este puede desplegar un menú emergente para poder elegir el tipo de estructura a colocar en el mapa.
   * **Suelo:** Linea gruesa que se puede colocar a forma de suelo.
@@ -56,7 +75,7 @@ Durante el turno del jugador este puede desplegar un menú emergente para poder 
 
 #### D. Eventos Dinámicos de Mapa
 Para evitar partidas estancadas y aportar dinamismo, el escenario evoluciona según el número de ronda actual. Estos se seleccionan en la pantalla antes de iniciar el mapa:
-* **Ataque Aéreo (A partir de la ronda 20 por multiplos de 3):** Caída masiva de proyectiles tipo racimo/misiles desde la parte superior de la pantalla. No cubren la totalidad del mapa, obligando a buscar cobertura.
+* **Ataque Aéreo (Cada 3 rondas desde la ronda 20: 20, 23, 26...):** Caída masiva de proyectiles tipo racimo/misiles desde la parte superior de la pantalla. No cubren la totalidad del mapa, obligando a buscar cobertura.
 * **Subida del Nivel del Mar (A partir de la ronda 17):** Un bloque que representa el agua asciende desde el límite inferior del mapa. La velocidad de ascenso se incrementa de forma exponencial o proporcional con cada nueva ronda transcurrida.
 * **UFO Loco (Ronda 6)**: Aparece un UFO que destruye una parte significativa del mapa. Normalmente el centro.  
 
@@ -81,3 +100,66 @@ Para evitar partidas estancadas y aportar dinamismo, el escenario evoluciona seg
 
 * **Raylib:** Utilizada para la gestión de gráficos, físicas básicas y entrada de usuario.
 * **[Otras librerías]:** Para la entrega de este `Hito 1` no se han añadido otras librerias.
+
+---
+
+## 5. Compilación
+
+El proyecto se puede compilar con **CMake** (Linux y Windows) o con el **Makefile** (solo Linux). Con CMake no hace falta instalar raylib: si no está en el sistema, se descarga y compila automáticamente (versión 5.5). Los detalles están en `memoria_entregable_3.md`.
+
+### 5.1. Linux
+
+CMake se encarga de raylib, pero no de los paquetes del sistema. Antes de compilar hay que instalar las herramientas y las cabeceras de X11/OpenGL que necesita raylib para compilarse (Ubuntu/Debian):
+
+```bash
+sudo apt install cmake g++ git libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl1-mesa-dev
+```
+
+```bash
+cmake -S . -B build
+cmake --build build -j
+./build/draw_your_guns
+```
+
+### 5.2. Windows con Visual Studio 2022
+
+Desde la *Developer PowerShell for VS 2022* (o abriendo la carpeta del proyecto en Visual Studio, que detecta el `CMakeLists.txt`):
+
+```powershell
+cmake -S . -B build
+cmake --build build --config Release
+.\build\Release\draw_your_guns.exe
+```
+
+### 5.3. Windows con MinGW (MSYS2)
+
+```powershell
+cmake -S . -B build -G Ninja
+cmake --build build
+.\build\draw_your_guns.exe
+```
+
+> Con `-G "MinGW Makefiles"` la compilación falla si la ruta del repositorio tiene acentos u otros caracteres no ASCII (p. ej. `Prácticas`). Ninja no tiene ese problema.
+
+### 5.4. Instalación y empaquetado
+
+* `cmake --install build` instala el juego con la misma estructura que `make install`. El prefijo se indica **al configurar**: `cmake -S . -B build -DCMAKE_INSTALL_PREFIX=/ruta`.
+* `make dist` sigue generando el paquete Flatpak (que ahora compila el juego con CMake).
+* `make` y `make install` siguen funcionando en Linux. Ojo: `make clean` borra la carpeta `build/`, también la de CMake.
+
+### 5.5. Tests
+
+Los tests de `tests/` se compilan junto al juego con CMake y se ejecutan con **CTest**. Entre ellos, `round_events_test` prueba `RoundTracker` y `MapEventManager`, y `credit_wallet_test` prueba `CreditWallet` (créditos por equipo, saldo nunca negativo, créditos por daño y coste de los niveles de potencia). Ninguno de los dos necesita raylib ni abre ventana.
+
+Después de compilar (sección 5.1, 5.2 o 5.3):
+
+```bash
+ctest --test-dir build -C Release --output-on-failure
+```
+
+* `-C Release` solo lo necesita Visual Studio, que puede tener varias configuraciones en la misma carpeta (`Release`, `Debug`...). En Linux y con Ninja no afecta.
+* `--output-on-failure` muestra la salida del test (el `assert` que ha fallado) solo si falla.
+* Los tests usan `assert`, que normalmente se desactiva en Release (`NDEBUG`). El `CMakeLists.txt` lo vuelve a activar solo para los tests, así que comprueban de verdad en cualquier configuración.
+* Para no compilar los tests: `cmake -S . -B build -DBUILD_TESTING=OFF`. El Flatpak lo hace así, porque los tests no van en el paquete.
+* La CI (`.github/workflows/build.yml`) ejecuta `ctest` en Linux y en Windows en cada PR a `main` o `develop`. Si un test falla, la CI falla.
+* El Makefile no compila los tests.

@@ -14,11 +14,38 @@ finish-args:
   - --socket=pulseaudio   # Sonido
 
 modules:
+  # raylib como módulo propio: flatpak-builder compila sin red, así que el
+  # FetchContent de Dependencies.cmake no podría descargarla. La descarga la
+  # hace flatpak-builder antes de compilar (comprobando el sha256) y nuestro
+  # CMakeLists la encuentra con find_package.
+  - name: raylib
+    buildsystem: cmake-ninja
+    builddir: true
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_EXAMPLES=OFF
+      - -DBUILD_SHARED_LIBS=OFF
+      - -DCMAKE_INSTALL_LIBDIR=lib   # si no, raylib se instala en lib64/
+    sources:
+      - type: archive
+        url: https://github.com/raysan5/raylib/archive/refs/tags/5.5.tar.gz
+        sha256: aea98ecf5bc5c5e0b789a76de0083a21a70457050ea4cc2aec7566935f5e258e
+    # Solo hace falta para compilar el juego (va enlazada de forma estática):
+    # se quita del paquete final. cleanup se aplica al terminar todos los módulos.
+    cleanup:
+      - /include
+      - /lib/cmake
+      - /lib/pkgconfig
+      - /lib/*.a
+
   - name: draw_your_guns
-    buildsystem: simple
-    build-commands:
-      - make -j${FLATPAK_BUILDER_N_JOBS} PREFIX=${FLATPAK_DEST}
-      - make install PREFIX=${FLATPAK_DEST}
+    buildsystem: cmake-ninja
+    builddir: true
+    # flatpak-builder pasa -DCMAKE_INSTALL_PREFIX=/app, así que DATA_DIR
+    # queda como /app/share/draw_your_guns/ (igual que antes con el Makefile).
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_TESTING=OFF   # los tests no van en el paquete (ya los pasa la CI)
     sources:
       - type: dir
         path: ..
