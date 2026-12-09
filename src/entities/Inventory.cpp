@@ -36,6 +36,17 @@ bool ItemIsInfinite(Item item)
     return ITEM_INFO[static_cast<int>(item)].infinite;
 }
 
+int ItemPrice(Item item)
+{
+    switch (item)
+    {
+        case Item::Bazooka: return GameConfig::PRICE_BAZOOKA;
+        case Item::Grenade: return GameConfig::PRICE_GRENADE;
+        case Item::Jetpack: return GameConfig::PRICE_JETPACK_REFILL;
+        default:            return 0;
+    }
+}
+
 bool Inventory::IsOpen() const
 {
     return open;
@@ -79,7 +90,6 @@ void Inventory::Reset()
         bazookaAmmo[i] = 1;
         grenadeAmmo[i] = 2;
         jetpackFuel[i] = 100.0f;
-        jetpackRecharged[i] = false;
     }
 }
 
@@ -111,6 +121,23 @@ bool Inventory::IsAvailable(Item item, int team) const
     return ItemIsInfinite(item) || GetAmount(item, team) > 0;
 }
 
+bool Inventory::CanBuy(Item item, int team, const CreditWallet& wallet) const
+{
+    const int price = ItemPrice(item);
+    return price > 0 && !IsAvailable(item, team) && wallet.CanAfford(team, price);
+}
+
+bool Inventory::TryBuy(Item item, int team, CreditWallet& wallet)
+{
+    if (!CanBuy(item, team, wallet)) return false;
+    if (!wallet.TrySpend(team, ItemPrice(item))) return false;
+
+    if (item == Item::Bazooka) ++bazookaAmmo[team];
+    else if (item == Item::Grenade) ++grenadeAmmo[team];
+    else if (item == Item::Jetpack) RefillJetpackFuel(team, GameConfig::JETPACK_REFILL_AMOUNT);
+    return true;
+}
+
 void Inventory::Consume(Item item, int team)
 {
     if (item == Item::Bazooka && bazookaAmmo[team] > 0)
@@ -134,29 +161,28 @@ void Inventory::ConsumeJetpackFuel(int team, float amount)
     if (jetpackFuel[team] < 0.0f) jetpackFuel[team] = 0.0f;
 }
 
+void Inventory::RefillJetpackFuel(int team, float amount)
+{
+    if (amount <= 0.0f) return;
+    jetpackFuel[team] += amount;
+    if (jetpackFuel[team] > 100.0f) jetpackFuel[team] = 100.0f;
+}
+
 void Inventory::Replenish(int round)
 {
+    // Mínimo garantizado (issue #94): cada 5 rondas, un arma agotada vuelve
+    // a tener una unidad, pero no se acumula. El resto de munición y las
+    // recargas del jetpack se compran con créditos desde la rueda.
+    if (round % 5 != 0) return;
+
     for (int i = 0; i < 2; ++i)
     {
-        // Un cohete extra de bazooka y una granada cada 5 rondas.
-        if (round % 5 == 0)
-        {
-            bazookaAmmo[i] += 1;
-            grenadeAmmo[i] += 1;
-            if (grenadeAmmo[i] > 3) grenadeAmmo[i] = 3;
-        }
-
-        // El jetpack recarga medio depósito en la ronda 10, una sola vez.
-        if (round == 10 && !jetpackRecharged[i])
-        {
-            jetpackFuel[i] += 50.0f;
-            if (jetpackFuel[i] > 100.0f) jetpackFuel[i] = 100.0f;
-            jetpackRecharged[i] = true;
-        }
+        if (bazookaAmmo[i] < 1) bazookaAmmo[i] = 1;
+        if (grenadeAmmo[i] < 1) grenadeAmmo[i] = 1;
     }
 }
 
-void Inventory::Update(Player& player)
+void Inventory::Update(Player& player, CreditWallet& wallet)
 {
     if (!open) return;
 
@@ -205,10 +231,13 @@ void Inventory::Update(Player& player)
         return;
     }
 
-    // Clic en un sector: equipa y cierra.
+    // Clic en un sector: equipa y cierra. Si está agotado, antes intenta
+    // comprar una unidad o una recarga del jetpack (tiene que ir antes de
+    // comprobar IsAvailable).
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && hovered >= 0)
     {
         const Item item = static_cast<Item>(hovered);
+        TryBuy(item, team, wallet);
         if (IsAvailable(item, team))
         {
             player.SetSelectedItem(item);
@@ -232,7 +261,7 @@ void Inventory::Update(Player& player)
     }
 }
 
-void Inventory::Render(const Player& player) const
+void Inventory::Render(const Player& player, const CreditWallet& wallet) const
 {
     if (!open) return;
 
@@ -289,7 +318,8 @@ void Inventory::Render(const Player& player) const
         };
 
         const Item item = static_cast<Item>(i);
-        const bool available = IsAvailable(item, team);
+        // Un objeto agotado se ve disponible si se puede comprar con un clic.
+        const bool available = IsAvailable(item, team) || CanBuy(item, team, wallet);
 
         // Icono del objeto; si la textura no carga, su nombre como respaldo.
         const float maxSize = wheelSize * 0.26f;
@@ -345,6 +375,20 @@ void Inventory::Render(const Player& player) const
 
             DrawText(amount, x + 2, y + 2, amountSize, Fade(BLACK, 0.6f));
             DrawText(amount, x, y, amountSize, available ? WHITE : GRAY);
+
+            // Precio de los objetos comprables: dorado si hay saldo, gris si no.
+            const int price = ItemPrice(item);
+            if (price > 0)
+            {
+                const int priceSize = static_cast<int>(static_cast<float>(amountSize) * 0.8f);
+                const char* priceText = TextFormat("%d cr", price);
+                const int px = static_cast<int>(pos.x - MeasureText(priceText, priceSize) * 0.5f);
+                const int py = y + amountSize + 2;
+                const Color priceColor = wallet.CanAfford(team, price) ? GOLD : GRAY;
+
+                DrawText(priceText, px + 2, py + 2, priceSize, Fade(BLACK, 0.6f));
+                DrawText(priceText, px, py, priceSize, priceColor);
+            }
         }
     }
 
@@ -352,7 +396,15 @@ void Inventory::Render(const Player& player) const
     Item shown = player.GetSelectedItem();
     if (hovered >= 0) shown = static_cast<Item>(hovered);
 
+    // Un objeto agotado bajo el ratón indica si se compra con el clic.
     const char* name = ItemName(shown);
+    if (hovered >= 0 && ItemPrice(shown) > 0 && !IsAvailable(shown, team))
+    {
+        name = CanBuy(shown, team, wallet)
+            ? TextFormat("%s %s (%d cr)", shown == Item::Jetpack ? "Recargar" : "Comprar",
+                         ItemName(shown), ItemPrice(shown))
+            : TextFormat("%s: sin créditos", ItemName(shown));
+    }
     DrawText(
         name,
         static_cast<int>(center.x - MeasureText(name, 20) * 0.5f),

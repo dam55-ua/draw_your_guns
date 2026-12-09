@@ -7,7 +7,7 @@ namespace GameConfig
     const float GRAVITY = 1400.0f;
     const float SHOT_SPEED_SCALE = 4.0f;
     const float MOVE_SPEED = 220.0f;
-    const float JUMP_SPEED = 520.0f;
+    const float JUMP_SPEED = 580.0f;
 
     // Jetpack: aceleración hacia arriba mientras se mantiene la tecla (mayor
     // que la gravedad para poder despegar), velocidad máxima de subida y
@@ -17,15 +17,15 @@ namespace GameConfig
     const float JETPACK_FUEL_PER_SECOND = 40.0f;
 
     // Turnos
-    const float TURN_MOVE_BUDGET = 140.0f;
+    const float TURN_MOVE_BUDGET = 600.0f;
 
     // Jugador
     const float PLAYER_WIDTH = 22.0f;
     const float PLAYER_HEIGHT = 32.0f;
-    const float PLAYER_MAX_HP = 1.0f;
+    const float PLAYER_MAX_HP = 100.0f;
     const float SCREEN_MARGIN = 10.0f;
     const float MAX_STEP_HEIGHT = 12.0f;
-    const int MAX_PLAYERS_PER_TEAM = 4;
+    const int MAX_PLAYERS_PER_TEAM = 2;
 
     // Lapida
     const float GRAVESTONE_WIDTH = 37.0f;
@@ -34,8 +34,8 @@ namespace GameConfig
     // Estructuras colocables (issue #74)
     const float STRUCTURE_MAX_HP = 100.0f;
     const int   STRUCTURES_PER_TURN = 1;
-    // Daño de una explosión que alcanza de lleno a una estructura (2 impactos la rompen).
-    const float STRUCTURE_EXPLOSION_DAMAGE = 60.0f;
+    // Daño de una explosión que alcanza de lleno a una estructura (3 impactos la rompen).
+    const float STRUCTURE_EXPLOSION_DAMAGE = 35.0f;
     // Margen que puede hundirse en el terreno para poder apoyarla en el suelo.
     const float STRUCTURE_TERRAIN_TOLERANCE = 6.0f;
 
@@ -57,6 +57,30 @@ namespace GameConfig
 
     // Combate
     const float EXPLOSION_MAX_DAMAGE = 30.0f;
+
+    // Créditos (issue #94). Son por equipo y se guardan en CreditWallet.
+    const int CREDITS_START = 30;
+    // Créditos por quitar a un enemigo una vida completa; un impacto parcial
+    // paga en proporción al daño hecho.
+    const int CREDITS_PER_HIT = 30;
+    // Precio de una unidad de cada objeto limitado de la rueda.
+    const int PRICE_BAZOOKA = 25;
+    const int PRICE_GRENADE = 20;
+    const int PRICE_JETPACK_REFILL = 15;
+    // Combustible que añade una recarga comprada (el depósito lleno es 100).
+    const float JETPACK_REFILL_AMOUNT = 50.0f;
+
+    // Niveles de potencia del disparo: el nivel 1 es gratis y el resto
+    // cuesta nivel × coste base del arma (las más potentes cuestan más).
+    // Cada nivel por encima del 1 multiplica el radio de explosión y el daño
+    // máximo por (1 + POWER_LEVEL_BONUS).
+    const int   POWER_LEVEL_MAX = 3;
+    const int   POWER_COST_PISTOL = 3;    // nivel 2: 6,  nivel 3: 9
+    const int   POWER_COST_SHOTGUN = 5;   // nivel 2: 10, nivel 3: 15
+    const int   POWER_COST_GRENADE = 6;   // nivel 2: 12, nivel 3: 18
+    const int   POWER_COST_SNIPER = 8;    // nivel 2: 16, nivel 3: 24
+    const int   POWER_COST_BAZOOKA = 10;   // nivel 2: 20, nivel 3: 30
+    const float POWER_LEVEL_BONUS = 0.25f;
 
     // Pistola
     const float PISTOL_FIXED_SPEED = 2000.0f;

@@ -30,6 +30,9 @@ struct WeaponStats
     float explosionRadius;
     int maxDamage;
     bool largeExplosion;
+
+    // Coste base de los niveles de potencia (issue #94): nivel × coste base.
+    int powerLevelBaseCost;
 };
 
 // Arma construida a partir del objeto elegido en el inventario.

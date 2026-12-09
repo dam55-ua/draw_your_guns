@@ -124,6 +124,7 @@ set(GAME_SOURCES
     src/core/WaterRiseEvent.hpp
     src/core/AirstrikeEvent.cpp
     src/core/AirstrikeEvent.hpp
+    src/core/CreditWallet.hpp
     src/core/OptionsState.cpp
     src/core/OptionsState.hpp
     src/core/PauseState.cpp
@@ -272,4 +273,20 @@ if(BUILD_TESTING)
     endif()
 
     add_test(NAME death_sequence COMMAND death_sequence_test)
+
+    # Prueba CreditWallet (créditos por equipo, issue #94). Es header-only y
+    # solo usa la STL, así que no enlaza con libCore ni con raylib.
+    add_executable(credit_wallet_test tests/credit_wallet_test.cpp)
+    target_include_directories(credit_wallet_test PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/core
+    )
+    dyg_set_warnings(credit_wallet_test)
+
+    if(MSVC)
+        target_compile_options(credit_wallet_test PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(credit_wallet_test PRIVATE -UNDEBUG)
+    endif()
+
+    add_test(NAME credit_wallet COMMAND credit_wallet_test)
 endif()

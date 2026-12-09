@@ -23,7 +23,7 @@ El bucle jugable se articula a través de las siguientes mecánicas fundamentale
 * **Sistema de Combate y Armamento:**
   * **Apuntar con arma:** Ajuste del ángulo y la trayectoria de disparo.
   * **Disparar:** Ejecución del ataque con el arma seleccionada.
-  * **Recompensa por impacto:** Los jugadores obtienen *créditos* al acertar impactos exitosos sobre los enemigos.
+  * **Recompensa por impacto:** Los jugadores obtienen *créditos* al acertar impactos exitosos sobre los enemigos. Los créditos son de cada equipo y se gastan en recursos limitados y en niveles de potencia (ver 1.3.A).
 * **Estructura del Juego:**
   * **Sistema de Rondas/Turnos:** Una *ronda* queda completada cuando todos los jugadores en la partida han consumido su turno correspondiente.
 
@@ -40,10 +40,29 @@ Durante su turno, el jugador puede desplegar un menú emergente para poder elegi
   * **Escopeta:** En angulo de 60º se disparan multiples balas. Destruye igual que pistola.
   * **Francotirador:** Dispara bala de gran daño en linea recta. Destruye hasta cierto punto.
   * **Bate:** A mele, empuja al player enemigo aplicando daño. No destruye mapa.
-* **Equilibrio de juego y economía:**
-  * **Tamaño limitado:** Existe una dimensión máxima permitida según la categoría de la forma.
-  * **Relación Daño/Coste:** A mayor tamaño de la forma dibujada, mayor será el daño infligido.
-  * **Coste en Créditos:** Dibujar formas de mayor tamaño consume más *créditos*, los cuales se deben haber acumulado previamente mediante la *Recompensa por impacto*.
+  * **Jetpack:** No dispara. Mientras se mantiene W/↑ impulsa hacia arriba y gasta combustible (depósito de 0 a 100, compartido por el equipo). Con el depósito vacío se vuelve a la pistola.
+* **Equilibrio de juego y economía (sistema de créditos):**
+  Las armas no se dibujan, se eligen en la rueda del inventario, así que la idea original de "forma más grande = más daño = más créditos" se sustituye por dos formas de gastar los créditos.
+  * **Cartera por equipo:** Cada equipo tiene sus propios créditos (`CreditWallet`). Ambos empiezan con 30 y el saldo nunca puede quedar negativo.
+  * **Ganar créditos:** Solo da créditos el daño a jugadores del equipo contrario. Quitar una vida completa da 30 créditos y un impacto parcial, la parte proporcional. El fuego amigo y los eventos de mapa (ataque aéreo, ovni, agua) no dan nada, y los perdigones de la escopeta no cobran más que un único impacto con el mismo daño.
+  * **Comprar recursos limitados:** Al hacer clic en la rueda sobre un objeto agotado, si al equipo le llegan los créditos, se compra:
+    * **Bazooka:** una unidad por 25 créditos.
+    * **Granada:** una unidad por 20 créditos.
+    * **Jetpack:** una recarga de 50 de combustible por 15 créditos, sin pasar del depósito lleno (100).
+    La rueda muestra el precio de cada objeto comprable y lo atenúa si no hay saldo.
+  * **Niveles de potencia:** Antes de disparar, la rueda del ratón elige un nivel del 1 al 3. Cada nivel por encima del 1 aumenta un 25 % el radio de explosión y el daño máximo. El nivel 1 es gratis y el resto cuesta nivel × coste base del arma, que se cobra al disparar. Las armas más potentes cuestan más de mejorar:
+
+    | Arma | Coste base | Nivel 2 | Nivel 3 |
+    |---|---|---|---|
+    | Pistola | 3 | 6 | 9 |
+    | Escopeta | 5 | 10 | 15 |
+    | Granada | 6 | 12 | 18 |
+    | Francotirador | 8 | 16 | 24 |
+    | Bazooka | 10 | 20 | 30 |
+
+    Solo se puede elegir un nivel que se pueda pagar (si se cambia a un arma más cara, el nivel baja solo), el nivel vuelve a 1 al cambiar de turno y no se aplica al jetpack.
+  * **Reposición por ronda:** Para que los créditos sigan teniendo sentido, la reposición gratuita es solo un mínimo: cada 5 rondas, la bazooka o la granada que estén a 0 vuelven a 1 (no se acumulan). El combustible del jetpack solo se recupera comprando recargas.
+  * **Interfaz:** El HUD muestra los créditos del equipo en turno y, mientras se apunta (salvo con el jetpack), el nivel de potencia elegido y su coste.
 #### B. Editor de estructuras.
 Durante el turno del jugador este puede desplegar un menú emergente para poder elegir el tipo de estructura a colocar en el mapa.
   * **Suelo:** Linea gruesa que se puede colocar a forma de suelo.
@@ -130,7 +149,7 @@ cmake --build build
 
 ### 5.5. Tests
 
-Los tests de `tests/` se compilan junto al juego con CMake y se ejecutan con **CTest**. Ahora mismo hay uno, `round_events_test`, que prueba `RoundTracker` y `MapEventManager`. No necesita raylib ni abre ventana.
+Los tests de `tests/` se compilan junto al juego con CMake y se ejecutan con **CTest**. Entre ellos, `round_events_test` prueba `RoundTracker` y `MapEventManager`, y `credit_wallet_test` prueba `CreditWallet` (créditos por equipo, saldo nunca negativo, créditos por daño y coste de los niveles de potencia). Ninguno de los dos necesita raylib ni abre ventana.
 
 Después de compilar (sección 5.1, 5.2 o 5.3):
 

@@ -90,6 +90,8 @@ void MainGameState::init()
     // Inventario compartido: carga la rueda y reinicia los recursos de ambos equipos.
     inventory.Load();
     inventory.Reset();
+    credits.Reset(GameConfig::CREDITS_START);
+    shotDamageDealt.assign(players.size(), 0.0f);
 
     projectiles.clear();
     shotActive = false;
@@ -150,7 +152,7 @@ void MainGameState::handleInput()
 
     if (inventory.IsOpen())
     {
-        inventory.Update(players[currentPlayerIndex]);
+        inventory.Update(players[currentPlayerIndex], credits);
         return;
     }
 
@@ -219,6 +221,8 @@ void MainGameState::handleInput()
         return;
     }
 
+    HandlePowerLevelInput(current);
+
     if ((IsMouseButtonPressed(MOUSE_BUTTON_LEFT) ||
      IsKeyPressed(KEY_SPACE)) && current.CanShoot())
     {
@@ -235,12 +239,25 @@ void MainGameState::handleInput()
             const Weapon weapon(item);
             const WeaponStats& stats = weapon.GetStats();
 
+            // Cobra el nivel de potencia. Si el saldo ya no llega (p. ej. tras
+            // comprar munición), baja al nivel más alto que se pueda pagar.
+            while (powerLevel > 1 && !credits.TrySpend(team, GetPowerLevelCost(powerLevel, item)))
+            {
+                --powerLevel;
+            }
+            const float powerScale = 1.0f + GameConfig::POWER_LEVEL_BONUS
+                                          * static_cast<float>(powerLevel - 1);
+            const float explosionRadius = stats.explosionRadius * powerScale;
+            const int maxDamage = static_cast<int>(
+                std::lround(static_cast<float>(stats.maxDamage) * powerScale));
+
             // El arma elegida define los proyectiles que se lanzan.
             const ShotData base = current.BuildShot();
             pendingShot = base;
 
             projectiles.clear();
             shotActive = true;
+            shotDamageDealt.assign(players.size(), 0.0f);
 
             const int pellets = stats.pellets > 0 ? stats.pellets : 1;
             for (int i = 0; i < pellets; ++i)
@@ -270,7 +287,8 @@ void MainGameState::handleInput()
                                  stats.projectileWidth,
                                  stats.maxRange,
                                  stats.fuseTime);
-                pellet.SetExplosion(stats.explosionRadius, stats.maxDamage, stats.largeExplosion);
+                pellet.SetExplosion(explosionRadius, maxDamage, stats.largeExplosion);
+                pellet.SetOwnerTeam(team);
                 projectiles.push_back(pellet);
             }
 
@@ -826,7 +844,9 @@ void MainGameState::ApplyImpact(Vector2 impactPosition, const Projectile& projec
         const int damage = explosion.CalculateDamage(closest, maxDamage);
         if (damage > 0)
         {
+            const float hpBefore = player.GetHp();
             player.ApplyDamage(static_cast<float>(damage));
+            RewardHit(projectile.GetOwnerTeam(), i, hpBefore - std::max(player.GetHp(), 0.0f));
 
             if (player.GetHp() <= 0.0f)
             {
@@ -847,6 +867,63 @@ void MainGameState::ApplyImpact(Vector2 impactPosition, const Projectile& projec
             deathSequence.Start(deaths);
         }
     }
+}
+
+int MainGameState::GetPowerLevelCost(int level, Item item)
+{
+    return CreditWallet::PowerLevelCost(level, Weapon(item).GetStats().powerLevelBaseCost);
+}
+
+void MainGameState::HandlePowerLevelInput(const Player& current)
+{
+    // El jetpack no dispara: no tiene nivel de potencia ni se cobra nada.
+    if (current.GetSelectedItem() == Item::Jetpack)
+    {
+        powerLevel = 1;
+        return;
+    }
+
+    const int team = static_cast<int>(current.GetTeam());
+    const Item item = current.GetSelectedItem();
+    const float wheel = GetMouseWheelMove();
+
+    if (wheel > 0.0f && powerLevel < GameConfig::POWER_LEVEL_MAX)
+    {
+        if (credits.CanAfford(team, GetPowerLevelCost(powerLevel + 1, item))) ++powerLevel;
+    }
+    else if (wheel < 0.0f && powerLevel > 1)
+    {
+        --powerLevel;
+    }
+
+    // Al cambiar a un arma más cara el nivel elegido puede dejar de poder
+    // pagarse: baja hasta el más alto que se pueda.
+    while (powerLevel > 1 && !credits.CanAfford(team, GetPowerLevelCost(powerLevel, item)))
+    {
+        --powerLevel;
+    }
+}
+
+void MainGameState::RewardHit(int shooterTeam, int victimIndex, float hpLost)
+{
+    // Solo paga el daño a jugadores del equipo contrario (sin fuego amigo).
+    if (shooterTeam < 0 || hpLost <= 0.0f) return;
+    if (static_cast<int>(players[victimIndex].GetTeam()) == shooterTeam) return;
+
+    if (shotDamageDealt.size() != players.size())
+        shotDamageDealt.assign(players.size(), 0.0f);
+
+    // Se paga sobre la vida total quitada en este disparo, así varios
+    // perdigones sobre el mismo enemigo no cobran más que un solo impacto.
+    const float before = shotDamageDealt[victimIndex];
+    const float after = before + hpLost;
+    shotDamageDealt[victimIndex] = after;
+
+    const float maxHp = GameConfig::PLAYER_MAX_HP;
+    const int perHit = GameConfig::CREDITS_PER_HIT;
+    const int earned = CreditWallet::CreditsForDamage(after, maxHp, perHit)
+                     - CreditWallet::CreditsForDamage(before, maxHp, perHit);
+    credits.Earn(shooterTeam, earned);
 }
 
 bool MainGameState::CheckGameOver()
@@ -902,6 +979,7 @@ void MainGameState::NextTurn()
     inventory.Close();
     buildType.reset();
     structuresPlacedThisTurn = 0;
+    powerLevel = 1;
 
     if (next >= 0) {
         if (rounds.GetRound() != roundBefore)
@@ -992,6 +1070,24 @@ void MainGameState::RenderHud() const
     {
         DrawText(TextFormat("Objeto: %s (x%d)", ItemName(item), inventory.GetAmount(item, team)),
                  GetScreenWidth() - 240, 50, 18, DARKGRAY);
+    }
+
+    // Créditos del equipo en turno (issue #94), debajo del objeto equipado.
+    DrawText(TextFormat("Créditos: %d", credits.Get(team)),
+             GetScreenWidth() - 240, 76, 18, GOLD);
+
+    // Nivel de potencia mientras se apunta (el jetpack no dispara).
+    if (current.IsAiming() && item != Item::Jetpack)
+    {
+        const int cost = GetPowerLevelCost(powerLevel, item);
+        const char* costText = cost > 0 ? TextFormat("%d cr", cost) : "gratis";
+        const char* levelText = TextFormat("Potencia: nivel %d/%d (%s)",
+                                           powerLevel, GameConfig::POWER_LEVEL_MAX, costText);
+        const char* hintText = "Rueda del ratón: cambiar nivel";
+        // Alineados a la derecha para que no se salgan de la pantalla.
+        DrawText(levelText, GetScreenWidth() - 20 - MeasureText(levelText, 18), 100, 18,
+                 powerLevel > 1 ? ORANGE : DARKGRAY);
+        DrawText(hintText, GetScreenWidth() - 20 - MeasureText(hintText, 14), 122, 14, GRAY);
     }
 
     for (int i = 0; i < static_cast<int>(players.size()); ++i)
@@ -1135,7 +1231,7 @@ void MainGameState::render()
         RenderHud();
         structureMenu.Render();
         deathSequence.RenderMessage();
-        inventory.Render(players[currentPlayerIndex]);
+        inventory.Render(players[currentPlayerIndex], credits);
 
     EndDrawing();
 	

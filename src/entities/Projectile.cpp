@@ -36,6 +36,11 @@ void Projectile::SetExplosion(float radius, int damage, bool large)
     largeExplosion = large;
 }
 
+void Projectile::SetOwnerTeam(int team)
+{
+    ownerTeam = team;
+}
+
 void Projectile::Launch(const ShotData& shot)
 {
     position = shot.origin;
@@ -228,4 +233,9 @@ int Projectile::GetExplosionDamage() const
 bool Projectile::IsLargeExplosion() const
 {
     return largeExplosion;
+}
+
+int Projectile::GetOwnerTeam() const
+{
+    return ownerTeam;
 }

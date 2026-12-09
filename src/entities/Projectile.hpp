@@ -25,6 +25,9 @@ private:
     int explosionDamage = 0;
     bool largeExplosion = false;
 
+    // Equipo que disparó (0 = izquierdo, 1 = derecho, -1 = ninguno).
+    int ownerTeam = -1;
+
 public:
     Projectile();
 
@@ -34,6 +37,8 @@ public:
                    float newMaxRange = 0.0f, float newFuseTime = 0.0f);
     // Guarda cómo debe explotar este proyectil (no depende del arma equipada después).
     void SetExplosion(float radius, int damage, bool large);
+    // Guarda el equipo que dispara, para dar los créditos del impacto (issue #94).
+    void SetOwnerTeam(int team);
 
     // Contrato con el turno del jugador: usa exactamente la fisica de GameTypes
     // (StepShot) para que la trayectoria previsualizada y la bala real coincidan.
@@ -59,6 +64,7 @@ public:
     float GetExplosionRadius() const;
     int GetExplosionDamage() const;
     bool IsLargeExplosion() const;
+    int GetOwnerTeam() const;
 
     bool IsActive() const;
     Vector2 GetPosition() const;
