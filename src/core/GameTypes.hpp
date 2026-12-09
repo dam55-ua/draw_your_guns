@@ -7,7 +7,7 @@ namespace GameConfig
     const float GRAVITY = 1400.0f;
     const float SHOT_SPEED_SCALE = 4.0f;
     const float MOVE_SPEED = 220.0f;
-    const float JUMP_SPEED = 520.0f;
+    const float JUMP_SPEED = 580.0f;
 
     // Jetpack: aceleración hacia arriba mientras se mantiene la tecla (mayor
     // que la gravedad para poder despegar), velocidad máxima de subida y
@@ -17,7 +17,7 @@ namespace GameConfig
     const float JETPACK_FUEL_PER_SECOND = 40.0f;
 
     // Turnos
-    const float TURN_MOVE_BUDGET = 140.0f;
+    const float TURN_MOVE_BUDGET = 600.0f;
 
     // Jugador
     const float PLAYER_WIDTH = 22.0f;
