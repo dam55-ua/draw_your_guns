@@ -1,4 +1,5 @@
 #pragma once
+#include <cmath>
 
 // Créditos de cada equipo (issue #94). Índice 0 = equipo izquierdo,
 // 1 = equipo derecho, igual que el inventario compartido.
@@ -30,6 +31,15 @@ public:
         if (!CanAfford(team, cost)) return false;
         credits[team] -= cost;
         return true;
+    }
+
+    // Créditos por haber quitado hpLost de vida a un enemigo con maxHp de vida
+    // máxima: una vida completa paga creditsPerHit y un impacto parcial paga
+    // en proporción (redondeado).
+    static int CreditsForDamage(float hpLost, float maxHp, int creditsPerHit) {
+        if (hpLost <= 0.0f || maxHp <= 0.0f || creditsPerHit <= 0) return 0;
+        const float fraction = hpLost < maxHp ? hpLost / maxHp : 1.0f;
+        return static_cast<int>(std::lround(fraction * static_cast<float>(creditsPerHit)));
     }
 
     // Coste de un nivel de potencia: el nivel 1 es gratis y el resto cuesta

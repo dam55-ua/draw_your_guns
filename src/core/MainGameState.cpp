@@ -90,6 +90,8 @@ void MainGameState::init()
     // Inventario compartido: carga la rueda y reinicia los recursos de ambos equipos.
     inventory.Load();
     inventory.Reset();
+    credits.Reset(GameConfig::CREDITS_START);
+    shotDamageDealt.assign(players.size(), 0.0f);
 
     projectiles.clear();
     shotActive = false;
@@ -241,6 +243,7 @@ void MainGameState::handleInput()
 
             projectiles.clear();
             shotActive = true;
+            shotDamageDealt.assign(players.size(), 0.0f);
 
             const int pellets = stats.pellets > 0 ? stats.pellets : 1;
             for (int i = 0; i < pellets; ++i)
@@ -271,6 +274,7 @@ void MainGameState::handleInput()
                                  stats.maxRange,
                                  stats.fuseTime);
                 pellet.SetExplosion(stats.explosionRadius, stats.maxDamage, stats.largeExplosion);
+                pellet.SetOwnerTeam(team);
                 projectiles.push_back(pellet);
             }
 
@@ -826,7 +830,9 @@ void MainGameState::ApplyImpact(Vector2 impactPosition, const Projectile& projec
         const int damage = explosion.CalculateDamage(closest, maxDamage);
         if (damage > 0)
         {
+            const float hpBefore = player.GetHp();
             player.ApplyDamage(static_cast<float>(damage));
+            RewardHit(projectile.GetOwnerTeam(), i, hpBefore - std::max(player.GetHp(), 0.0f));
 
             if (player.GetHp() <= 0.0f)
             {
@@ -847,6 +853,28 @@ void MainGameState::ApplyImpact(Vector2 impactPosition, const Projectile& projec
             deathSequence.Start(deaths);
         }
     }
+}
+
+void MainGameState::RewardHit(int shooterTeam, int victimIndex, float hpLost)
+{
+    // Solo paga el daño a jugadores del equipo contrario (sin fuego amigo).
+    if (shooterTeam < 0 || hpLost <= 0.0f) return;
+    if (static_cast<int>(players[victimIndex].GetTeam()) == shooterTeam) return;
+
+    if (shotDamageDealt.size() != players.size())
+        shotDamageDealt.assign(players.size(), 0.0f);
+
+    // Se paga sobre la vida total quitada en este disparo, así varios
+    // perdigones sobre el mismo enemigo no cobran más que un solo impacto.
+    const float before = shotDamageDealt[victimIndex];
+    const float after = before + hpLost;
+    shotDamageDealt[victimIndex] = after;
+
+    const float maxHp = GameConfig::PLAYER_MAX_HP;
+    const int perHit = GameConfig::CREDITS_PER_HIT;
+    const int earned = CreditWallet::CreditsForDamage(after, maxHp, perHit)
+                     - CreditWallet::CreditsForDamage(before, maxHp, perHit);
+    credits.Earn(shooterTeam, earned);
 }
 
 bool MainGameState::CheckGameOver()

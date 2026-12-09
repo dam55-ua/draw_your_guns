@@ -55,5 +55,29 @@ int main() {
     assert(CreditWallet::PowerLevelCost(2, 5) == 10);
     assert(CreditWallet::PowerLevelCost(3, 5) == 15);
 
+    // Créditos por daño: una vida completa paga lo indicado y uno parcial,
+    // en proporción. Sirve con vida 1 (pruebas) y con vida 100 (juego real).
+    assert(CreditWallet::CreditsForDamage(1.0f, 1.0f, 30) == 30);
+    assert(CreditWallet::CreditsForDamage(100.0f, 100.0f, 30) == 30);
+    assert(CreditWallet::CreditsForDamage(50.0f, 100.0f, 30) == 15);
+    assert(CreditWallet::CreditsForDamage(15.0f, 100.0f, 30) == 5);   // 4.5 -> 5
+    // Nunca paga más que una vida completa, ni nada sin daño.
+    assert(CreditWallet::CreditsForDamage(250.0f, 100.0f, 30) == 30);
+    assert(CreditWallet::CreditsForDamage(0.0f, 100.0f, 30) == 0);
+    assert(CreditWallet::CreditsForDamage(-5.0f, 100.0f, 30) == 0);
+    // Varios perdigones sobre el mismo enemigo, pagados por diferencia sobre
+    // el total acumulado del disparo, suman lo mismo que un solo impacto.
+    {
+        float dealt = 0.0f;
+        int paid = 0;
+        for (int i = 0; i < 5; ++i) {
+            const float before = dealt;
+            dealt += 7.0f;
+            paid += CreditWallet::CreditsForDamage(dealt, 100.0f, 30)
+                  - CreditWallet::CreditsForDamage(before, 100.0f, 30);
+        }
+        assert(paid == CreditWallet::CreditsForDamage(35.0f, 100.0f, 30));
+    }
+
     std::cout << "OK\n";
 }

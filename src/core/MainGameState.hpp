@@ -11,6 +11,7 @@
 #include <optional>
 #include <array>
 #include <RoundTracker.hpp>
+#include <CreditWallet.hpp>
 #include <MapEvent.hpp>
 #include "map/Map.hpp"
 #include <DeathSequence.hpp>
@@ -45,6 +46,8 @@ class MainGameState : public GameState
         float GetGroundY() const;
         void NextTurn();
         void ApplyImpact(Vector2 impactPosition, const Projectile& projectile);
+        // Da créditos al equipo que disparó por la vida quitada a un enemigo.
+        void RewardHit(int shooterTeam, int victimIndex, float hpLost);
         void UpdateProjectiles(float deltaTime);
         // Daña las estructuras alcanzadas por una explosión y quita las destruidas.
         void DamageStructuresAt(Vector2 center, float radius);
@@ -78,6 +81,10 @@ class MainGameState : public GameState
         bool buildFlipped = false;                // espejo horizontal del fantasma (tecla R)
         int structuresPlacedThisTurn = 0;
         Inventory inventory;
+        CreditWallet credits;   // créditos por equipo (issue #94)
+        // Vida quitada a cada jugador por el disparo en curso. Se reinicia al
+        // disparar, para que los perdigones de la escopeta no paguen de más.
+        std::vector<float> shotDamageDealt;
         std::vector<Projectile> projectiles;
         bool shotActive = false;
         Explosion explosion;
