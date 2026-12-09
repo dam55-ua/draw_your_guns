@@ -9,6 +9,13 @@ namespace GameConfig
     const float MOVE_SPEED = 220.0f;
     const float JUMP_SPEED = 520.0f;
 
+    // Jetpack: aceleración hacia arriba mientras se mantiene la tecla (mayor
+    // que la gravedad para poder despegar), velocidad máxima de subida y
+    // combustible gastado por segundo (el depósito lleno es 100).
+    const float JETPACK_THRUST = 2600.0f;
+    const float JETPACK_MAX_RISE_SPEED = 320.0f;
+    const float JETPACK_FUEL_PER_SECOND = 40.0f;
+
     // Turnos
     const float TURN_MOVE_BUDGET = 140.0f;
 

@@ -19,6 +19,9 @@ class Player
         void ClearAim();
         void Move(float direction, float dt, float minX, float maxX);
         void Jump();
+        // Impulso del jetpack para este fotograma (se aplica en Update).
+        void Thrust();
+        bool IsThrusting() const { return thrusting; }
         void Update(float dt, float groundY);
         void UpdateAim(Vector2 mousePosition);
         ShotData BuildShot() const;
@@ -81,5 +84,7 @@ class Player
         Animation animation;
         float animationTime;
         bool movedThisFrame;
+        bool thrustRequested = false;
+        bool thrusting = false;
         Item selectedItem = Item::Pistol;
 };

@@ -130,8 +130,20 @@ void Player::Jump()
     grounded = false;
 }
 
+void Player::Thrust()
+{
+    if (!IsAlive()) return;
+    thrustRequested = true;
+    grounded = false;   // despega aunque estuviera en el suelo
+}
+
 void Player::Update(float dt, float groundY)
 {
+    // El impulso solo dura el fotograma en que se pidió; se guarda en
+    // 'thrusting' para que el dibujado sepa si hay que pintar la llama.
+    thrusting = thrustRequested;
+    thrustRequested = false;
+
     UpdateAnimation(dt);
 
     if (grounded)
@@ -148,8 +160,23 @@ void Player::Update(float dt, float groundY)
 
     if (grounded) return;
 
+    if (thrusting)
+    {
+        velocityY -= GameConfig::JETPACK_THRUST * dt;
+    }
     velocityY += GameConfig::GRAVITY * dt;
+    if (thrusting && velocityY < -GameConfig::JETPACK_MAX_RISE_SPEED)
+    {
+        velocityY = -GameConfig::JETPACK_MAX_RISE_SPEED;
+    }
     position.y += velocityY * dt;
+
+    // Techo: el sprite completo no puede salir por arriba de la pantalla.
+    if (position.y < FEET_IN_FRAME.y)
+    {
+        position.y = FEET_IN_FRAME.y;
+        if (velocityY < 0.0f) velocityY = 0.0f;
+    }
 
     if (position.y >= groundY)
     {
@@ -200,6 +227,13 @@ void Player::UpdateAim(Vector2 mousePosition)
 
     // Se puede apuntar en cualquier dirección. Andando mira hacia donde anda; parado, hacia el ratón.
     if (!movedThisFrame) facingLeft = (mousePosition.x < position.x);
+
+    // El jetpack no dispara: no hay apuntado (ni brazo, ni trayectoria).
+    if (selectedItem == Item::Jetpack)
+    {
+        ClearAim();
+        return;
+    }
 
     const Vector2 shoulder = GetShoulder();
     const Vector2 toMouse = { mousePosition.x - shoulder.x, mousePosition.y - shoulder.y };

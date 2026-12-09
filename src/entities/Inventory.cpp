@@ -123,6 +123,17 @@ void Inventory::Consume(Item item, int team)
     }
 }
 
+float Inventory::GetJetpackFuel(int team) const
+{
+    return jetpackFuel[team];
+}
+
+void Inventory::ConsumeJetpackFuel(int team, float amount)
+{
+    jetpackFuel[team] -= amount;
+    if (jetpackFuel[team] < 0.0f) jetpackFuel[team] = 0.0f;
+}
+
 void Inventory::Replenish(int round)
 {
     for (int i = 0; i < 2; ++i)

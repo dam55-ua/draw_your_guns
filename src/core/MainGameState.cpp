@@ -192,7 +192,12 @@ void MainGameState::handleInput()
         return;
     }
 
-    if (IsKeyPressed(KEY_W) || IsKeyPressed(KEY_UP)) current.Jump();
+    // Con el jetpack equipado W/UP impulsa (en update) en lugar de saltar.
+    if ((IsKeyPressed(KEY_W) || IsKeyPressed(KEY_UP)) &&
+        current.GetSelectedItem() != Item::Jetpack)
+    {
+        current.Jump();
+    }
 
     if (buildType.has_value())
     {
@@ -344,6 +349,24 @@ void MainGameState::update(float deltaTime)
             if (!HasWallAhead(current, direction, deltaTime))
             {
                 current.Move(direction, deltaTime, minX, maxX);
+            }
+        }
+
+        // Jetpack: mientras se mantiene W/UP impulsa y gasta combustible.
+        if (current.GetSelectedItem() == Item::Jetpack &&
+            (IsKeyDown(KEY_W) || IsKeyDown(KEY_UP)))
+        {
+            const int team = static_cast<int>(current.GetTeam());
+            if (inventory.GetJetpackFuel(team) > 0.0f)
+            {
+                inventory.ConsumeJetpackFuel(team, GameConfig::JETPACK_FUEL_PER_SECOND * deltaTime);
+                current.Thrust();
+            }
+
+            // Depósito vacío: vuelve a la pistola, como con la munición.
+            if (inventory.GetJetpackFuel(team) <= 0.0f)
+            {
+                current.SetSelectedItem(Item::Pistol);
             }
         }
 
