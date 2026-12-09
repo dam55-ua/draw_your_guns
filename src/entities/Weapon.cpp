@@ -27,6 +27,7 @@ Weapon::Weapon(Item item)
         stats.explosionRadius = 50.0f;
         stats.maxDamage = static_cast<int>(GameConfig::EXPLOSION_MAX_DAMAGE);
         stats.largeExplosion = true;
+        stats.powerLevelBaseCost = GameConfig::POWER_COST_BAZOOKA;
         return;
     }
 
@@ -54,6 +55,7 @@ Weapon::Weapon(Item item)
         stats.explosionRadius = 20.0f;
         stats.maxDamage = 50;
         stats.largeExplosion = false;
+        stats.powerLevelBaseCost = GameConfig::POWER_COST_SNIPER;
         return;
     }
 
@@ -81,6 +83,7 @@ Weapon::Weapon(Item item)
         stats.explosionRadius = 8.0f;
         stats.maxDamage = 10;
         stats.largeExplosion = false;
+        stats.powerLevelBaseCost = GameConfig::POWER_COST_SHOTGUN;
         return;
     }
 
@@ -109,6 +112,7 @@ Weapon::Weapon(Item item)
         stats.explosionRadius = GameConfig::GRENADE_EXPLOSION_RADIUS;
         stats.maxDamage = static_cast<int>(GameConfig::EXPLOSION_MAX_DAMAGE);
         stats.largeExplosion = true;
+        stats.powerLevelBaseCost = GameConfig::POWER_COST_GRENADE;
         return;
     }
 
@@ -135,6 +139,7 @@ Weapon::Weapon(Item item)
     stats.explosionRadius = GameConfig::PISTOL_EXPLOSION_RADIUS;
     stats.maxDamage = static_cast<int>(GameConfig::PISTOL_MAX_DAMAGE);
     stats.largeExplosion = false;
+    stats.powerLevelBaseCost = GameConfig::POWER_COST_PISTOL;
 }
 
 const WeaponStats& Weapon::GetStats() const

@@ -50,7 +50,17 @@ Durante su turno, el jugador puede desplegar un menú emergente para poder elegi
     * **Granada:** una unidad por 20 créditos.
     * **Jetpack:** una recarga de 50 de combustible por 15 créditos, sin pasar del depósito lleno (100).
     La rueda muestra el precio de cada objeto comprable y lo atenúa si no hay saldo.
-  * **Niveles de potencia:** Antes de disparar, la rueda del ratón elige un nivel del 1 al 3. Cada nivel por encima del 1 aumenta un 25 % el radio de explosión y el daño máximo. El nivel 1 es gratis y el resto cuesta nivel × 5 créditos (10 y 15), que se cobran al disparar. Solo se puede elegir un nivel que se pueda pagar, el nivel vuelve a 1 al cambiar de turno y no se aplica al jetpack.
+  * **Niveles de potencia:** Antes de disparar, la rueda del ratón elige un nivel del 1 al 3. Cada nivel por encima del 1 aumenta un 25 % el radio de explosión y el daño máximo. El nivel 1 es gratis y el resto cuesta nivel × coste base del arma, que se cobra al disparar. Las armas más potentes cuestan más de mejorar:
+
+    | Arma | Coste base | Nivel 2 | Nivel 3 |
+    |---|---|---|---|
+    | Pistola | 3 | 6 | 9 |
+    | Escopeta | 5 | 10 | 15 |
+    | Granada | 6 | 12 | 18 |
+    | Francotirador | 8 | 16 | 24 |
+    | Bazooka | 10 | 20 | 30 |
+
+    Solo se puede elegir un nivel que se pueda pagar (si se cambia a un arma más cara, el nivel baja solo), el nivel vuelve a 1 al cambiar de turno y no se aplica al jetpack.
   * **Reposición por ronda:** Para que los créditos sigan teniendo sentido, la reposición gratuita es solo un mínimo: cada 5 rondas, la bazooka o la granada que estén a 0 vuelven a 1 (no se acumulan). El combustible del jetpack solo se recupera comprando recargas.
   * **Interfaz:** El HUD muestra los créditos del equipo en turno y, mientras se apunta (salvo con el jetpack), el nivel de potencia elegido y su coste.
 #### B. Editor de estructuras.

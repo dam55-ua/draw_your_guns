@@ -22,10 +22,10 @@ namespace GameConfig
     // Jugador
     const float PLAYER_WIDTH = 22.0f;
     const float PLAYER_HEIGHT = 32.0f;
-    const float PLAYER_MAX_HP = 1.0f;
+    const float PLAYER_MAX_HP = 100.0f;
     const float SCREEN_MARGIN = 10.0f;
     const float MAX_STEP_HEIGHT = 12.0f;
-    const int MAX_PLAYERS_PER_TEAM = 4;
+    const int MAX_PLAYERS_PER_TEAM = 2;
 
     // Lapida
     const float GRAVESTONE_WIDTH = 37.0f;
@@ -34,8 +34,8 @@ namespace GameConfig
     // Estructuras colocables (issue #74)
     const float STRUCTURE_MAX_HP = 100.0f;
     const int   STRUCTURES_PER_TURN = 1;
-    // Daño de una explosión que alcanza de lleno a una estructura (2 impactos la rompen).
-    const float STRUCTURE_EXPLOSION_DAMAGE = 60.0f;
+    // Daño de una explosión que alcanza de lleno a una estructura (3 impactos la rompen).
+    const float STRUCTURE_EXPLOSION_DAMAGE = 35.0f;
     // Margen que puede hundirse en el terreno para poder apoyarla en el suelo.
     const float STRUCTURE_TERRAIN_TOLERANCE = 6.0f;
 
@@ -71,10 +71,15 @@ namespace GameConfig
     const float JETPACK_REFILL_AMOUNT = 50.0f;
 
     // Niveles de potencia del disparo: el nivel 1 es gratis y el resto
-    // cuesta nivel × coste base. Cada nivel por encima del 1 multiplica el
-    // radio de explosión y el daño máximo por (1 + POWER_LEVEL_BONUS).
+    // cuesta nivel × coste base del arma (las más potentes cuestan más).
+    // Cada nivel por encima del 1 multiplica el radio de explosión y el daño
+    // máximo por (1 + POWER_LEVEL_BONUS).
     const int   POWER_LEVEL_MAX = 3;
-    const int   POWER_LEVEL_BASE_COST = 5;
+    const int   POWER_COST_PISTOL = 3;    // nivel 2: 6,  nivel 3: 9
+    const int   POWER_COST_SHOTGUN = 5;   // nivel 2: 10, nivel 3: 15
+    const int   POWER_COST_GRENADE = 6;   // nivel 2: 12, nivel 3: 18
+    const int   POWER_COST_SNIPER = 8;    // nivel 2: 16, nivel 3: 24
+    const int   POWER_COST_BAZOOKA = 10;   // nivel 2: 20, nivel 3: 30
     const float POWER_LEVEL_BONUS = 0.25f;
 
     // Pistola

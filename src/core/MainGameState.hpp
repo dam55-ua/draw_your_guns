@@ -51,7 +51,8 @@ class MainGameState : public GameState
         // Nivel de potencia (issue #94): la rueda del ratón lo sube o lo baja
         // y nunca deja elegir uno que el equipo no pueda pagar.
         void HandlePowerLevelInput(const Player& current);
-        int GetPowerLevelCost() const;
+        // Coste de un nivel de potencia con el arma indicada.
+        static int GetPowerLevelCost(int level, Item item);
         void UpdateProjectiles(float deltaTime);
         // Daña las estructuras alcanzadas por una explosión y quita las destruidas.
         void DamageStructuresAt(Vector2 center, float radius);

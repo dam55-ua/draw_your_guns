@@ -241,7 +241,7 @@ void MainGameState::handleInput()
 
             // Cobra el nivel de potencia. Si el saldo ya no llega (p. ej. tras
             // comprar munición), baja al nivel más alto que se pueda pagar.
-            while (powerLevel > 1 && !credits.TrySpend(team, GetPowerLevelCost()))
+            while (powerLevel > 1 && !credits.TrySpend(team, GetPowerLevelCost(powerLevel, item)))
             {
                 --powerLevel;
             }
@@ -869,9 +869,9 @@ void MainGameState::ApplyImpact(Vector2 impactPosition, const Projectile& projec
     }
 }
 
-int MainGameState::GetPowerLevelCost() const
+int MainGameState::GetPowerLevelCost(int level, Item item)
 {
-    return CreditWallet::PowerLevelCost(powerLevel, GameConfig::POWER_LEVEL_BASE_COST);
+    return CreditWallet::PowerLevelCost(level, Weapon(item).GetStats().powerLevelBaseCost);
 }
 
 void MainGameState::HandlePowerLevelInput(const Player& current)
@@ -884,14 +884,21 @@ void MainGameState::HandlePowerLevelInput(const Player& current)
     }
 
     const int team = static_cast<int>(current.GetTeam());
+    const Item item = current.GetSelectedItem();
     const float wheel = GetMouseWheelMove();
 
     if (wheel > 0.0f && powerLevel < GameConfig::POWER_LEVEL_MAX)
     {
-        const int cost = CreditWallet::PowerLevelCost(powerLevel + 1, GameConfig::POWER_LEVEL_BASE_COST);
-        if (credits.CanAfford(team, cost)) ++powerLevel;
+        if (credits.CanAfford(team, GetPowerLevelCost(powerLevel + 1, item))) ++powerLevel;
     }
     else if (wheel < 0.0f && powerLevel > 1)
+    {
+        --powerLevel;
+    }
+
+    // Al cambiar a un arma más cara el nivel elegido puede dejar de poder
+    // pagarse: baja hasta el más alto que se pueda.
+    while (powerLevel > 1 && !credits.CanAfford(team, GetPowerLevelCost(powerLevel, item)))
     {
         --powerLevel;
     }
@@ -1072,7 +1079,7 @@ void MainGameState::RenderHud() const
     // Nivel de potencia mientras se apunta (el jetpack no dispara).
     if (current.IsAiming() && item != Item::Jetpack)
     {
-        const int cost = GetPowerLevelCost();
+        const int cost = GetPowerLevelCost(powerLevel, item);
         const char* costText = cost > 0 ? TextFormat("%d cr", cost) : "gratis";
         const char* levelText = TextFormat("Potencia: nivel %d/%d (%s)",
                                            powerLevel, GameConfig::POWER_LEVEL_MAX, costText);
