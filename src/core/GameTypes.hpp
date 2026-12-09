@@ -58,6 +58,25 @@ namespace GameConfig
     // Combate
     const float EXPLOSION_MAX_DAMAGE = 30.0f;
 
+    // Créditos (issue #94). Son por equipo y se guardan en CreditWallet.
+    const int CREDITS_START = 30;
+    // Créditos por quitar a un enemigo una vida completa; un impacto parcial
+    // paga en proporción al daño hecho.
+    const int CREDITS_PER_HIT = 30;
+    // Precio de una unidad de cada objeto limitado de la rueda.
+    const int PRICE_BAZOOKA = 25;
+    const int PRICE_GRENADE = 20;
+    const int PRICE_JETPACK_REFILL = 15;
+    // Combustible que añade una recarga comprada (el depósito lleno es 100).
+    const float JETPACK_REFILL_AMOUNT = 50.0f;
+
+    // Niveles de potencia del disparo: el nivel 1 es gratis y el resto
+    // cuesta nivel × coste base. Cada nivel por encima del 1 multiplica el
+    // radio de explosión y el daño máximo por (1 + POWER_LEVEL_BONUS).
+    const int   POWER_LEVEL_MAX = 3;
+    const int   POWER_LEVEL_BASE_COST = 5;
+    const float POWER_LEVEL_BONUS = 0.25f;
+
     // Pistola
     const float PISTOL_FIXED_SPEED = 2000.0f;
     const float PISTOL_GRAVITY_SCALE = 0.0f;
