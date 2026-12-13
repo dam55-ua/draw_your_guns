@@ -35,7 +35,12 @@ ICONDIR := $(PREFIX)/share/icons/hicolor/256x256/apps
 # Usa ccache solo si está instalado (en el SDK de Flatpak no lo está).
 CCACHE := $(shell command -v ccache 2>/dev/null)
 CXX := $(CCACHE) g++
-CXXFLAGS := -Wall -Wextra -MMD -MP
+# CXXFLAGS, CPPFLAGS y LDFLAGS se pueden pasar desde fuera: al construir el .deb,
+# debhelper exporta los de dpkg-buildflags (optimización y hardening).
+CXXFLAGS ?= -O2
+# Flags que el proyecto necesita siempre (avisos y dependencias automáticas):
+# van aparte para que no se pierdan si se sobrescribe CXXFLAGS.
+PROJECT_CXXFLAGS := -Wall -Wextra -MMD -MP
 # Ruta de los assets una vez instalado (la usa ResourceManager).
 DEFINES := -DDATA_DIR=\"$(DATADIR)/\"
 
@@ -47,18 +52,18 @@ INC_FLAGS := $(addprefix -I,$(INC_DIRS)) -I vendor/include
 LIB_FLAGS := -L vendor/lib
 LDLIBS := -lraylib -lGL -lm -lpthread -lrt -lX11
 
-.PHONY: all build install uninstall dist clean FORCE
+.PHONY: all build install uninstall dist deb clean FORCE
 
 all: build
 
 build: $(TARGET)
 
 $(TARGET): $(OBJS)
-	$(CXX) -o $@ $^ $(LIB_FLAGS) $(LDLIBS)
+	$(CXX) $(LDFLAGS) -o $@ $^ $(LIB_FLAGS) $(LDLIBS)
 
 $(BUILD)/%.o: $(SRC_DIR)/%.cpp
 	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) $(DEFINES) $(INC_FLAGS) -c -o $@ $<
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(PROJECT_CXXFLAGS) $(DEFINES) $(INC_FLAGS) -c -o $@ $<
 
 # Si cambia PREFIX hay que recompilar ResourceManager (lleva DATA_DIR dentro).
 PREFIX_STAMP := $(BUILD)/prefix.stamp
@@ -69,10 +74,11 @@ $(BUILD)/resources/ResourceManager.o: $(PREFIX_STAMP)
 
 -include $(DEPS)
 
+# Los assets se copian con install en vez de cp: así quedan con permisos 0644
+# aunque en el origen no los tengan (p. ej. en /mnt/c desde WSL salen con 0777).
 install: build
 	install -Dm755 $(TARGET) $(DESTDIR)$(BINDIR)/$(APP_NAME)
-	install -d $(DESTDIR)$(DATADIR)
-	cp -r assets $(DESTDIR)$(DATADIR)/
+	cd assets && find . -type f -exec install -Dm644 {} '$(DESTDIR)$(DATADIR)/assets/{}' \;
 	install -Dm644 $(FLATPAK_DIR)/$(APP_ID).desktop $(DESTDIR)$(APPSDIR)/$(APP_ID).desktop
 	install -Dm644 $(FLATPAK_DIR)/$(APP_ID).metainfo.xml $(DESTDIR)$(METAINFODIR)/$(APP_ID).metainfo.xml
 	install -Dm644 $(FLATPAK_DIR)/$(APP_ID).png $(DESTDIR)$(ICONDIR)/$(APP_ID).png
