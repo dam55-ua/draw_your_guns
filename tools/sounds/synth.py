@@ -116,14 +116,17 @@ def band(x, lo=0.0, hi=None, slope=0.15):
 
     slope: anchura de los flancos en octavas relativas (0.15 ~ suave).
     """
-    spec = np.fft.rfft(x)
-    f = np.fft.rfftfreq(len(x), 1.0 / SR)
+    # se rellena con ceros para que la FFT no 'dé la vuelta' (el final del sonido
+    # no debe reaparecer al principio)
+    size = 1 << (2 * len(x) - 1).bit_length()
+    spec = np.fft.rfft(x, size)
+    f = np.fft.rfftfreq(size, 1.0 / SR)
     g = np.ones_like(f)
     if lo > 0:
         g *= 1.0 / (1.0 + (lo / np.maximum(f, 1e-9)) ** (2 / slope))
     if hi is not None:
         g *= 1.0 / (1.0 + (f / hi) ** (2 / slope))
-    return np.fft.irfft(spec * g, len(x))
+    return np.fft.irfft(spec * g, size)[:len(x)]
 
 
 def lowpass(x, cutoff):
@@ -164,6 +167,14 @@ def seq(*signals):
     return np.concatenate(signals)
 
 
+def fade_out(x, dur):
+    """Fundido lineal en los últimos dur segundos."""
+    x = x.copy()
+    k = min(n(dur), len(x))
+    x[len(x) - k:] *= np.linspace(1.0, 0.0, k)
+    return x
+
+
 def echo(x, delay, feedback=0.35, taps=3):
     """Ecos simples (repeticiones atenuadas)."""
     return mix(x, *[at(x * feedback ** k, delay * k) for k in range(1, taps + 1)])
@@ -172,6 +183,88 @@ def echo(x, delay, feedback=0.35, taps=3):
 def saturate(x, drive=2.0):
     """Saturación suave (da cuerpo a disparos y explosiones)."""
     return np.tanh(drive * x) / np.tanh(drive)
+
+
+def clip(x, drive=4.0):
+    """Saturación fuerte: imita la grabación real de un disparo, que siempre satura
+    el micrófono, y reduce el factor de cresta (suena más fuerte a igual pico)."""
+    return np.tanh(drive * x) / np.tanh(drive)
+
+
+# --------------------------------------------------------------------------
+# Física del disparo y de la explosión
+# --------------------------------------------------------------------------
+
+def friedlander(T, b=1.5, dur=None):
+    """Onda de choque de Friedlander: p(t) = (1 - t/T) * exp(-b t / T).
+
+    Es la forma de la presión de una detonación (fogonazo del cañón, explosión):
+    un salto positivo instantáneo y una fase negativa más larga (forma de 'N').
+    T es la duración de la fase positiva: ~1 ms en un arma, decenas de ms en
+    una explosión. Es lo que hace que no suene a tambor, sino a chasquido/golpe
+    de aire sin tono.
+    """
+    x = t(dur if dur is not None else 8 * T)
+    return (1 - x / T) * np.exp(-b * x / T)
+
+
+def modal(freqs, taus, amps, dur):
+    """Síntesis modal: suma de parciales inarmónicos con caídas distintas.
+    Sirve para piezas metálicas (corredera, anilla, casquillo)."""
+    out = np.zeros(n(dur))
+    for f, tau, a in zip(freqs, taus, amps):
+        out += a * osc(f, dur) * env_exp(dur, tau, attack=0.0002)
+    return out
+
+
+def grains(rng, dur, count, start, end, gdur, lo, hi, tau, curve=2.0, amp=(0.3, 1.0)):
+    """Granos cortos de ruido repartidos en [start, end] s, más densos al principio
+    (curve > 1). Sirve para chisporroteo, metralla y escombros que caen."""
+    out = np.zeros(n(dur))
+    src = band(noise(dur, rng), lo=lo, hi=hi)
+    g = n(gdur)
+    e = env_exp(gdur, tau, attack=0.0003)
+    for _ in range(count):
+        pos = n(start + (end - start) * rng.random() ** curve)
+        if pos + g > len(out):
+            continue
+        k = rng.integers(0, len(src) - g)
+        out[pos:pos + g] += rng.uniform(*amp) * src[k:k + g] * e
+    return out
+
+
+# --------------------------------------------------------------------------
+# Espacio: reverberación por convolución
+# --------------------------------------------------------------------------
+
+def room_ir(rng, dur, tau, bright=8000, dark=700, predelay=0.008):
+    """Respuesta al impulso sintética: ruido con caída exponencial cuyo filtro se
+    va cerrando (los agudos se apagan antes que los graves, como en un espacio real)."""
+    ir = lowpass(noise(dur, rng), ramp(bright, dark, dur)) * env_exp(dur, tau, attack=0.004)
+    ir = np.concatenate([np.zeros(n(predelay)), ir])
+    return ir / np.sqrt(np.sum(ir ** 2))
+
+
+def convolve(x, ir):
+    size = len(x) + len(ir) - 1
+    nfft = 1 << (size - 1).bit_length()
+    return np.fft.irfft(np.fft.rfft(x, nfft) * np.fft.rfft(ir, nfft), nfft)[:size]
+
+
+def space(x, ir, wet=0.5, reflections=(), dry=1.0):
+    """Coloca un sonido seco en un espacio.
+
+    reflections: [(retardo s, ganancia, corte Hz), ...] ecos discretos (paredes del
+    cañón, edificios), cada uno más apagado. ir: cola difusa (room_ir).
+    """
+    x = fade_out(x, 0.03)  # si el sonido seco acaba de golpe, cada eco haría 'clic'
+    peak = np.abs(x).max()
+    tail = convolve(x, ir)
+    tail *= peak / max(np.abs(tail).max(), 1e-12)
+    parts = [dry * x, wet * tail]
+    for d, g, cut in reflections:
+        parts.append(at(g * band(x, hi=cut), d))
+    return mix(*parts)
 
 
 def db(x):

@@ -143,12 +143,25 @@ Requisitos: Python 3.8+, numpy y ffmpeg (con libvorbis, solo para la música).
 Formatos: WAV 16 bits mono a 44,1 kHz para los efectos (LoadSound) y OGG
 Vorbis para la música en bucle (LoadMusicStream + UpdateMusicStream).
 
+Disparos y explosiones se montan por capas, como en el diseño de sonido de
+videojuegos (ver la cabecera de s_weapons.py y s_explosions.py): onda de
+choque (Friedlander) en vez de un seno que baja de tono, cuerpo de ruido
+saturado, graves de ruido filtrado, piezas metálicas con síntesis modal y una
+cola de reverberación con los ecos de un cañón del oeste.
+
+El disparo y la carga de la escopeta se ajustaron midiendo dos grabaciones de
+referencia (ritmo de los golpes, bandas de frecuencia, caídas). Esas
+grabaciones no están en el repositorio ni se copia nada de ellas: solo se
+usaron para elegir los parámetros de la síntesis.
+
 Al generar, build.py:
 * recorta el silencio inicial de los efectos (suenan en cuanto se reproducen);
 * normaliza cada sonido a su "level" (dBFS RMS de su ventana de 50 ms más
   fuerte) con un techo de pico de -1 dBFS, para que ninguno sature ni se quede
   bajo; la interfaz va unos dB por debajo de la acción;
-* añade un fundido de 5 ms al final para evitar clics;
+* quita la continua y los infrasonidos (paso alto a 20 Hz);
+* corta la cola cuando queda 60 dB por debajo del pico y añade un fundido
+  de 5 ms al final para evitar clics;
 * muestra una tabla con duración, pico, nivel y silencio inicial de cada uno.
 
 Para retocar un sonido, edita su función y vuelve a generar. Si se edita el
@@ -161,3 +174,11 @@ licencia MIT del proyecto (fichero LICENSE).
   ui/hover.wav     tic corto al pasar de un botón a otro
   ui/confirm.wav   dos notas que suben (aceptar)
   ui/back.wav      dos notas que bajan (volver / ESC)
+  weapons/pistol_shot.wav     disparo seco de pistola
+  weapons/shotgun_shot.wav    disparo ancho y grave de escopeta
+  weapons/shotgun_pump.wav    carga de la escopeta (chk-chk)
+  weapons/sniper_shot.wav     chasquido supersónico, fogonazo de rifle y retumbo
+  weapons/bazooka_launch.wav  golpe y soplido del cohete al salir
+  weapons/grenade_throw.wav   clic de la anilla y silbido del lanzamiento
+  explosions/small.wav        estallido corto (pistola, escopeta, francotirador)
+  explosions/large.wav        estallido con retumbo (bazooka y granada)

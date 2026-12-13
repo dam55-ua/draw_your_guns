@@ -25,9 +25,10 @@ sys.path.insert(0, HERE)
 
 import synth  # noqa: E402
 from synth import SR, db  # noqa: E402
-import s_ui  # noqa: E402,F401
+import s_ui, s_weapons, s_explosions  # noqa: E402,F401
 
 SILENCE_DB = -50.0   # por debajo de esto se considera silencio al recortar
+TAIL_DB = -60.0      # la cola se corta cuando queda 60 dB por debajo del pico
 FADE_OUT = 0.005     # fundido final (s) para evitar el clic al cortar
 
 
@@ -46,9 +47,17 @@ def loudness(x):
     return db(np.sqrt((c[w:] - c[:-w]).max() / w))
 
 
+def trim_end(x, level_db):
+    """Quita el final cuando ya no se oye (la reverberación deja colas larguísimas)."""
+    above = np.nonzero(np.abs(x) > 10 ** (level_db / 20))[0]
+    return x[:above[-1] + 1] if len(above) else x
+
+
 def finish(s, x):
+    x = synth.highpass(x, 20)  # quita la continua y los infrasonidos (no se oyen y gastan pico)
     if not s.loop:
         x = trim_start(x)
+        x = trim_end(x, db(np.abs(x).max()) + TAIL_DB)
         k = min(int(FADE_OUT * SR), len(x))
         x[len(x) - k:] *= np.linspace(1.0, 0.0, k)
     x = x * 10 ** ((s.level - loudness(x)) / 20)
