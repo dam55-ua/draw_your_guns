@@ -43,6 +43,9 @@ class Player
         Team GetTeam() const { return team; }
         Vector2 GetPosition() const { return position; }
         Rectangle GetBounds() const;
+        // Hitbox de impacto: como GetBounds pero llega hasta la cabeza del fotograma actual.
+        // GetBounds sigue siendo la del movimiento y la colocación de estructuras.
+        Rectangle GetHitBounds() const;
         float GetHp() const { return hp; }
         bool IsAlive() const { return hp > 0.0f; }
         Item GetSelectedItem() const { return selectedItem; }
@@ -64,6 +67,9 @@ class Player
         float GetAimScreenAngle() const;
         void UpdateAnimation(float dt);
         int GetAnimationFrame() const;
+        // Pose de apuntar (quieto en el suelo) y fotograma que se dibuja ahora.
+        bool IsInAimPose() const;
+        int GetRenderFrame() const;
         // offset desplaza el dibujo y tint se multiplica por todos sus colores (alfa incluido).
         void RenderBody(Vector2 offset = { 0.0f, 0.0f }, Color tint = WHITE) const;
         void RenderAccessory(Vector2 headCenter, Color tint = WHITE) const;

@@ -775,7 +775,8 @@ std::optional<Rectangle> MainGameState::FindPlayerImpactBounds(Vector2 impactPos
         if (i == currentPlayerIndex) continue;
         if (!players[i].IsAlive()) continue;
 
-        const Rectangle bounds = players[i].GetBounds();
+        // Hitbox de impacto: incluye la cabeza (issue #105).
+        const Rectangle bounds = players[i].GetHitBounds();
         if (CheckCollisionCircleRec(impactPosition, radius, bounds))
         {
             return bounds;
