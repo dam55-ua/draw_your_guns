@@ -6,7 +6,8 @@
 #   make install             Instala en $(DESTDIR)$(PREFIX) (por defecto /usr/local).
 #   make uninstall           Elimina lo instalado por 'make install'.
 #   make dist                Genera el paquete Flatpak ($(BUNDLE)).
-#   make clean               Borra binario, objetos y restos del empaquetado.
+#   make deb                 Genera el paquete .deb (Debian/Ubuntu) a partir de debian/.
+#   make clean              Borra binario, objetos y restos del empaquetado.
 
 TARGET := game
 BUILD := build
@@ -26,6 +27,9 @@ MANIFEST := $(FLATPAK_DIR)/$(APP_ID).yml
 FLATPAK_BUILD := build-flatpak
 FLATPAK_REPO := repo
 BUNDLE := $(APP_NAME).flatpak
+
+# Empaquetado .deb: el nombre del paquete Debian no admite '_' (ver debian/control)
+DEB_PACKAGE := draw-your-guns
 
 # Integración con el escritorio (.desktop, metainfo e icono)
 APPSDIR := $(PREFIX)/share/applications
@@ -97,8 +101,20 @@ dist:
 	flatpak-builder --force-clean --disable-rofiles-fuse --repo=$(FLATPAK_REPO) $(FLATPAK_BUILD) $(MANIFEST)
 	flatpak build-bundle $(FLATPAK_REPO) $(BUNDLE) $(APP_ID)
 
+# Construye el .deb con debhelper (debian/rules llama a las reglas clean, build e
+# install de este Makefile). Antes: sudo apt build-dep .  (instala Build-Depends)
+#   -us -uc: no firmar   -b: solo el paquete binario
+# dpkg-buildpackage deja el .deb en el directorio padre: se trae a la raíz del
+# proyecto y se borran los demás ficheros que genera allí (.changes, .buildinfo
+# y el paquete de símbolos de depuración).
+deb:
+	dpkg-buildpackage -us -uc -b
+	mv ../$(DEB_PACKAGE)_*.deb .
+	$(RM) ../$(DEB_PACKAGE)_*.changes ../$(DEB_PACKAGE)_*.buildinfo ../$(DEB_PACKAGE)-dbgsym_*
+
 clean:
 	$(RM) $(TARGET)
 	$(RM) -r $(BUILD)
 	$(RM) -r $(FLATPAK_BUILD) $(FLATPAK_REPO) .flatpak-builder
 	$(RM) $(BUNDLE)
+	$(RM) $(DEB_PACKAGE)_*.deb
