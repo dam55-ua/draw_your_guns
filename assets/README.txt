@@ -122,3 +122,42 @@ ui/barra_combustible_marco.png (48x10) + ui/barra_combustible_relleno.png (36x4)
 el relleno va en (9, 3) del marco; recortar su ancho según el combustible:
 
     Rectangle src = { 0, 0, relleno.width * combustible, (float)relleno.height };
+
+
+SONIDOS
+=======
+
+Todos los sonidos se generan desde código (síntesis con numpy, sin muestras
+externas):
+
+    python3 tools/sounds/build.py              # regenera todo
+    python3 tools/sounds/build.py --only ui    # solo las rutas que contengan "ui"
+
+Requisitos: Python 3.8+, numpy y ffmpeg (con libvorbis, solo para la música).
+
+  tools/sounds/synth.py   osciladores, ruido, envolventes y filtros
+  tools/sounds/s_*.py     un fichero por categoría; cada sonido es una función
+                          con @sound("<carpeta>/<nombre>", level=...)
+  assets/sounds/          lo que carga el juego
+
+Formatos: WAV 16 bits mono a 44,1 kHz para los efectos (LoadSound) y OGG
+Vorbis para la música en bucle (LoadMusicStream + UpdateMusicStream).
+
+Al generar, build.py:
+* recorta el silencio inicial de los efectos (suenan en cuanto se reproducen);
+* normaliza cada sonido a su "level" (dBFS RMS de su ventana de 50 ms más
+  fuerte) con un techo de pico de -1 dBFS, para que ninguno sature ni se quede
+  bajo; la interfaz va unos dB por debajo de la acción;
+* añade un fundido de 5 ms al final para evitar clics;
+* muestra una tabla con duración, pico, nivel y silencio inicial de cada uno.
+
+Para retocar un sonido, edita su función y vuelve a generar. Si se edita el
+WAV a mano, se perderá en la siguiente generación.
+
+Autoría y licencia: todos los sonidos de assets/sounds/ son obra original del
+equipo de Draw your guns!, generados con tools/sounds/, y se distribuyen con la
+licencia MIT del proyecto (fichero LICENSE).
+
+  ui/hover.wav     tic corto al pasar de un botón a otro
+  ui/confirm.wav   dos notas que suben (aceptar)
+  ui/back.wav      dos notas que bajan (volver / ESC)

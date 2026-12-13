@@ -1,0 +1,178 @@
+"""
+Sintetizador mínimo para los sonidos del juego (solo numpy).
+
+Cada sonido es una función que recibe un generador aleatorio (con semilla fija,
+para que generar dos veces dé el mismo resultado) y devuelve una señal mono en
+float, en el rango aproximado [-1, 1]. Se registra con el decorador @sound:
+
+    @sound("ui/hover.wav", level=-24)
+    def hover(rng):
+        return osc(1400, 0.05) * env_exp(0.05, 0.012)
+
+build.py recorta el silencio inicial, normaliza el volumen al nivel indicado,
+añade un fundido de salida corto y escribe el WAV (o el OGG para la música).
+"""
+import math
+import zlib
+
+import numpy as np
+
+SR = 44100          # frecuencia de muestreo (Hz)
+PEAK_DB = -1.0      # techo de pico tras normalizar (dBFS)
+WINDOW = 0.05       # ventana (s) para medir la sonoridad de un sonido
+
+REGISTRY = []
+
+
+class Sound:
+    def __init__(self, path, fn, level, loop):
+        self.path = path      # ruta relativa a assets/sounds/
+        self.fn = fn
+        self.level = level    # sonoridad objetivo (dBFS RMS en la ventana más fuerte)
+        self.loop = loop      # True: bucle; no se recorta ni se le hacen fundidos
+
+    def render(self):
+        rng = np.random.default_rng(zlib.crc32(self.path.encode()))
+        return np.asarray(self.fn(rng), dtype=np.float64)
+
+
+def sound(path, level=-16.0, loop=False):
+    """Registra un sonido. level: sonoridad objetivo en dBFS (más negativo = más bajo)."""
+    def deco(fn):
+        REGISTRY.append(Sound(path, fn, level, loop))
+        return fn
+    return deco
+
+
+# --------------------------------------------------------------------------
+# Tiempo y envolventes
+# --------------------------------------------------------------------------
+
+def n(dur):
+    """Número de muestras de una duración en segundos."""
+    return int(round(dur * SR))
+
+
+def t(dur):
+    """Eje de tiempos (s) de una duración."""
+    return np.arange(n(dur)) / SR
+
+
+def env_exp(dur, tau, attack=0.002):
+    """Ataque lineal corto y caída exponencial (tau = tiempo hasta 1/e)."""
+    x = t(dur)
+    e = np.exp(-x / tau)
+    a = n(attack)
+    if a > 0:
+        e[:a] *= np.linspace(0.0, 1.0, a, endpoint=False)
+    return e
+
+
+def env(points, dur=None):
+    """Envolvente lineal a tramos: points = [(tiempo, valor), ...]."""
+    ts, vs = zip(*points)
+    return np.interp(t(dur if dur is not None else ts[-1]), ts, vs)
+
+
+def ramp(a, b, dur, curve="exp"):
+    """Valores de a a b (p. ej. una frecuencia que sube o baja)."""
+    x = np.linspace(0.0, 1.0, n(dur), endpoint=False)
+    if curve == "exp" and a > 0 and b > 0:
+        return a * (b / a) ** x
+    return a + (b - a) * x
+
+
+# --------------------------------------------------------------------------
+# Generadores
+# --------------------------------------------------------------------------
+
+def osc(freq, dur, shape="sine", phase=0.0):
+    """Oscilador. freq puede ser un número o un array (glissando) de n(dur) valores."""
+    f = np.broadcast_to(np.asarray(freq, dtype=np.float64), (n(dur),))
+    ph = phase + 2 * math.pi * np.cumsum(f) / SR
+    if shape == "sine":
+        return np.sin(ph)
+    p = (ph / (2 * math.pi)) % 1.0
+    if shape == "tri":
+        return 4 * np.abs(p - 0.5) - 1
+    if shape == "saw":
+        return 2 * p - 1
+    if shape == "square":
+        return np.where(p < 0.5, 1.0, -1.0)
+    raise ValueError(shape)
+
+
+def noise(dur, rng):
+    """Ruido blanco."""
+    return rng.uniform(-1.0, 1.0, n(dur))
+
+
+# --------------------------------------------------------------------------
+# Filtros
+# --------------------------------------------------------------------------
+
+def band(x, lo=0.0, hi=None, slope=0.15):
+    """Filtro por FFT que deja pasar [lo, hi] Hz con flancos suaves (fase cero).
+
+    slope: anchura de los flancos en octavas relativas (0.15 ~ suave).
+    """
+    spec = np.fft.rfft(x)
+    f = np.fft.rfftfreq(len(x), 1.0 / SR)
+    g = np.ones_like(f)
+    if lo > 0:
+        g *= 1.0 / (1.0 + (lo / np.maximum(f, 1e-9)) ** (2 / slope))
+    if hi is not None:
+        g *= 1.0 / (1.0 + (f / hi) ** (2 / slope))
+    return np.fft.irfft(spec * g, len(x))
+
+
+def lowpass(x, cutoff):
+    """Paso bajo de un polo. cutoff puede variar en el tiempo (array)."""
+    c = np.broadcast_to(np.asarray(cutoff, dtype=np.float64), x.shape)
+    a = 1.0 - np.exp(-2 * math.pi * c / SR)
+    y = np.empty_like(x)
+    s = 0.0
+    for i, (xi, ai) in enumerate(zip(x.tolist(), a.tolist())):
+        s += ai * (xi - s)
+        y[i] = s
+    return y
+
+
+def highpass(x, cutoff):
+    return x - lowpass(x, cutoff)
+
+
+# --------------------------------------------------------------------------
+# Montaje
+# --------------------------------------------------------------------------
+
+def at(x, start):
+    """Desplaza una señal start segundos (rellena con silencio delante)."""
+    return np.concatenate([np.zeros(n(start)), x])
+
+
+def mix(*signals):
+    """Suma señales de distinta longitud."""
+    out = np.zeros(max(len(s) for s in signals))
+    for s in signals:
+        out[:len(s)] += s
+    return out
+
+
+def seq(*signals):
+    """Concatena señales una detrás de otra."""
+    return np.concatenate(signals)
+
+
+def echo(x, delay, feedback=0.35, taps=3):
+    """Ecos simples (repeticiones atenuadas)."""
+    return mix(x, *[at(x * feedback ** k, delay * k) for k in range(1, taps + 1)])
+
+
+def saturate(x, drive=2.0):
+    """Saturación suave (da cuerpo a disparos y explosiones)."""
+    return np.tanh(drive * x) / np.tanh(drive)
+
+
+def db(x):
+    return 20 * math.log10(max(x, 1e-12))
