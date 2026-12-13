@@ -1,6 +1,7 @@
 #include <Player.hpp>
 #include <ResourceManager.hpp>
 #include <Weapon.hpp>
+#include <algorithm>
 #include <cmath>
 #include "map/Map.hpp" 
 
@@ -42,6 +43,14 @@ namespace
                                         "assets/sprites/player/player_saltar_equipo.png", 3, 8.0f, JUMP_HEADS };
     const AnimationSheet AIM_SHEET  = { "assets/sprites/player/player_apuntar.png",
                                         "assets/sprites/player/player_apuntar_equipo.png", 1, 1.0f, AIM_HEADS };
+
+    const AnimationSheet& SelectSheet(bool aimPose, Player::Animation animation)
+    {
+        if (aimPose) return AIM_SHEET;
+        if (animation == Player::Animation::Walk) return WALK_SHEET;
+        if (animation == Player::Animation::Jump) return JUMP_SHEET;
+        return IDLE_SHEET;
+    }
 
     // Cara por defecto (mira a la derecha), centrada en la cabeza.
     const char* FACE_FILE = "assets/sprites/player/cara_defecto.png";
@@ -355,6 +364,30 @@ Rectangle Player::GetBounds() const
              GameConfig::PLAYER_HEIGHT };
 }
 
+Rectangle Player::GetHitBounds() const
+{
+    // Desde los pies hasta lo alto de la cabeza del fotograma que se ve ahora.
+    const float headTop = position.y - FEET_IN_FRAME.y + SelectSheet(IsInAimPose(), animation).headY[GetRenderFrame()]
+                        - FACE_SIZE.y * 0.5f;
+    const float height = std::max(GameConfig::PLAYER_HEIGHT, position.y - headTop);
+
+    return { position.x - GameConfig::PLAYER_WIDTH * 0.5f,
+             position.y - height,
+             GameConfig::PLAYER_WIDTH,
+             height };
+}
+
+bool Player::IsInAimPose() const
+{
+    // Andando se ve la animación de andar aunque apunte; el disparo sale igual del arma.
+    return IsAiming() && grounded && animation != Animation::Walk;
+}
+
+int Player::GetRenderFrame() const
+{
+    return IsInAimPose() ? 0 : GetAnimationFrame();
+}
+
 void Player::ApplyDamage(float amount)
 {
     hp -= amount;
@@ -364,12 +397,8 @@ void Player::ApplyDamage(float amount)
 
 void Player::RenderBody(Vector2 offset, Color tint) const
 {
-    // Andando se ve la animación de andar aunque apunte; el disparo sale igual del arma.
-    const bool aimPose = IsAiming() && grounded && animation != Animation::Walk;
-    const AnimationSheet& sheet = aimPose                        ? AIM_SHEET
-                                : (animation == Animation::Walk) ? WALK_SHEET
-                                : (animation == Animation::Jump) ? JUMP_SHEET
-                                                                 : IDLE_SHEET;
+    const bool aimPose = IsInAimPose();
+    const AnimationSheet& sheet = SelectSheet(IsInAimPose(), animation);
 
     ResourceManager& resources = ResourceManager::Get();
     const Texture2D body = resources.GetTexture(sheet.file);
@@ -379,7 +408,7 @@ void Player::RenderBody(Vector2 offset, Color tint) const
     const float frameH = FRAME_SIZE.y * SPRITE_SCALE;
 
     // Ancho negativo en el origen = sprite volteado en horizontal.
-    const int frame = aimPose ? 0 : GetAnimationFrame();
+    const int frame = GetRenderFrame();
     const Rectangle source = { frame * frameW, 0.0f,
                                facingLeft ? -frameW : frameW, frameH };
     const Rectangle dest = { position.x + offset.x - FEET_IN_FRAME.x,

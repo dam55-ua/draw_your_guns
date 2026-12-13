@@ -14,6 +14,45 @@
 #include <cmath>
 #include <vector>
 
+namespace
+{
+    // Normal y punto de contacto de un círculo que toca un rectángulo (hitbox de
+    // un jugador o una lápida). Sirve para que la granada rebote contra él.
+    struct RectContact
+    {
+        Vector2 point;   // punto de la superficie del rectángulo
+        Vector2 normal;  // hacia fuera del rectángulo
+    };
+
+    RectContact GetRectContact(Vector2 center, const Rectangle& rect)
+    {
+        const float right = rect.x + rect.width;
+        const float bottom = rect.y + rect.height;
+        const Vector2 closest = { std::clamp(center.x, rect.x, right),
+                                  std::clamp(center.y, rect.y, bottom) };
+        const float dx = center.x - closest.x;
+        const float dy = center.y - closest.y;
+        const float length = std::sqrt(dx * dx + dy * dy);
+
+        if (length > 0.0001f)
+        {
+            return { closest, { dx / length, dy / length } };
+        }
+
+        // El centro ya está dentro: sale por el lado más cercano.
+        const float toLeft = center.x - rect.x;
+        const float toRight = right - center.x;
+        const float toTop = center.y - rect.y;
+        const float toBottom = bottom - center.y;
+        const float nearest = std::min({ toLeft, toRight, toTop, toBottom });
+
+        if (nearest == toTop) return { { center.x, rect.y }, { 0.0f, -1.0f } };
+        if (nearest == toLeft) return { { rect.x, center.y }, { -1.0f, 0.0f } };
+        if (nearest == toRight) return { { right, center.y }, { 1.0f, 0.0f } };
+        return { { center.x, bottom }, { 0.0f, 1.0f } };
+    }
+}
+
 MainGameState::MainGameState(MapEventConfig config, TeamAccessories accessories): players{}, projectiles{}, shotActive(false), explosion(), currentPlayerIndex(0), eventConfig(config), teamAccessories(accessories), events(config), pendingShot(std::nullopt), 
 								map(GetScreenWidth(), GetScreenHeight())
 {
@@ -635,17 +674,17 @@ void MainGameState::UpdateProjectiles(float deltaTime)
 
         Vector2 impactPoint = positionNow;
         bool hit = false;
+        std::optional<Rectangle> playerBounds;
 
         for (int i = 1; i <= steps; ++i)
         {
             const float t = static_cast<float>(i) / static_cast<float>(steps);
             const Vector2 point = { previous.x + dx * t, previous.y + dy * t };
 
-            // La granada atraviesa jugadores hasta que explota.
             const bool terrainHit = map.checkCollisionProjectile(point, radius);
-            const bool playerHit = !projectile.HasFuse() && CheckPlayerImpact(point, radius);
+            if (!terrainHit) playerBounds = FindPlayerImpactBounds(point, radius);
 
-            if (terrainHit || playerHit)
+            if (terrainHit || playerBounds.has_value())
             {
                 impactPoint = point;
                 hit = true;
@@ -655,7 +694,20 @@ void MainGameState::UpdateProjectiles(float deltaTime)
 
         if (hit)
         {
-            if (projectile.HasFuse())
+            if (projectile.HasFuse() && playerBounds.has_value())
+            {
+                // La granada rebota contra el jugador (o la lápida) sin explotar.
+                // Se saca de la hitbox para que no se quede atrapada dentro.
+                const RectContact contact = GetRectContact(impactPoint, *playerBounds);
+                const Vector2 outside = { contact.point.x + contact.normal.x * radius,
+                                          contact.point.y + contact.normal.y * radius };
+                projectile.Bounce(outside, contact.normal,
+                                  GameConfig::GRENADE_BOUNCE,
+                                  GameConfig::GRENADE_FRICTION,
+                                  GameConfig::GRENADE_STOP_SPEED);
+                anyActive = true;
+            }
+            else if (projectile.HasFuse())
             {
                 // La granada rebota o rueda por el terreno y sigue la mecha.
                 const Vector2 normal = map.getCollisionNormal(impactPoint, radius);
@@ -703,11 +755,17 @@ void MainGameState::UpdateProjectiles(float deltaTime)
 
 bool MainGameState::CheckPlayerImpact(Vector2 impactPosition, float radius) const
 {
+    return FindPlayerImpactBounds(impactPosition, radius).has_value();
+}
+
+std::optional<Rectangle> MainGameState::FindPlayerImpactBounds(Vector2 impactPosition, float radius) const
+{
     for (const Gravestone& gravestone : gravestones)
     {
-        if (CheckCollisionCircleRec(impactPosition, radius, gravestone.GetBounds()))
+        const Rectangle bounds = gravestone.GetBounds();
+        if (CheckCollisionCircleRec(impactPosition, radius, bounds))
         {
-            return true;
+            return bounds;
         }
     }
 
@@ -717,13 +775,15 @@ bool MainGameState::CheckPlayerImpact(Vector2 impactPosition, float radius) cons
         if (i == currentPlayerIndex) continue;
         if (!players[i].IsAlive()) continue;
 
-        if (CheckCollisionCircleRec(impactPosition, radius, players[i].GetBounds()))
+        // Hitbox de impacto: incluye la cabeza (issue #105).
+        const Rectangle bounds = players[i].GetHitBounds();
+        if (CheckCollisionCircleRec(impactPosition, radius, bounds))
         {
-            return true;
+            return bounds;
         }
     }
 
-    return false;
+    return std::nullopt;
 }
 
 void MainGameState::UpdateGravestones(float deltaTime)
@@ -832,7 +892,8 @@ void MainGameState::ApplyImpact(Vector2 impactPosition, const Projectile& projec
         Player& player = players[i];
         if (player.GetHp() <= 0.0f) continue;
 
-        const Rectangle bounds = player.GetBounds();
+        // Hitbox de impacto: una explosión que solo alcanza la cabeza también daña (issue #105).
+        const Rectangle bounds = player.GetHitBounds();
 
         // Punto del jugador más cercano a la explosión: un impacto directo
         // cuenta como distancia 0 aunque el centro del jugador esté más lejos.
@@ -1276,7 +1337,7 @@ void MainGameState::ApplyEventBlast(Vector2 center, float radius, float damage)
     std::vector<DeathEvent> deaths;
     for (int i = 0; i < static_cast<int>(players.size()); ++i) {
         Player& player = players[i];
-        if (!player.IsAlive() || !CheckCollisionCircleRec(center, radius, player.GetBounds())) continue;
+        if (!player.IsAlive() || !CheckCollisionCircleRec(center, radius, player.GetHitBounds())) continue;
         player.ApplyDamage(damage);
         if (!player.IsAlive()) deaths.push_back({player.GetTeam(), i});
     }
@@ -1334,6 +1395,6 @@ bool MainGameState::AirstrikeHits(Vector2 position) const
     if (map.checkCollisionProjectile(position, 4)) return true;
     if (FindStructureImpact(position, position, 4).has_value()) return true;
     for (const auto& player : players)
-        if (player.IsAlive() && CheckCollisionCircleRec(position, 4, player.GetBounds())) return true;
+        if (player.IsAlive() && CheckCollisionCircleRec(position, 4, player.GetHitBounds())) return true;
     return false;
 }
