@@ -892,7 +892,8 @@ void MainGameState::ApplyImpact(Vector2 impactPosition, const Projectile& projec
         Player& player = players[i];
         if (player.GetHp() <= 0.0f) continue;
 
-        const Rectangle bounds = player.GetBounds();
+        // Hitbox de impacto: una explosión que solo alcanza la cabeza también daña (issue #105).
+        const Rectangle bounds = player.GetHitBounds();
 
         // Punto del jugador más cercano a la explosión: un impacto directo
         // cuenta como distancia 0 aunque el centro del jugador esté más lejos.
@@ -1336,7 +1337,7 @@ void MainGameState::ApplyEventBlast(Vector2 center, float radius, float damage)
     std::vector<DeathEvent> deaths;
     for (int i = 0; i < static_cast<int>(players.size()); ++i) {
         Player& player = players[i];
-        if (!player.IsAlive() || !CheckCollisionCircleRec(center, radius, player.GetBounds())) continue;
+        if (!player.IsAlive() || !CheckCollisionCircleRec(center, radius, player.GetHitBounds())) continue;
         player.ApplyDamage(damage);
         if (!player.IsAlive()) deaths.push_back({player.GetTeam(), i});
     }
@@ -1394,6 +1395,6 @@ bool MainGameState::AirstrikeHits(Vector2 position) const
     if (map.checkCollisionProjectile(position, 4)) return true;
     if (FindStructureImpact(position, position, 4).has_value()) return true;
     for (const auto& player : players)
-        if (player.IsAlive() && CheckCollisionCircleRec(position, 4, player.GetBounds())) return true;
+        if (player.IsAlive() && CheckCollisionCircleRec(position, 4, player.GetHitBounds())) return true;
     return false;
 }
