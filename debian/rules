@@ -1,0 +1,21 @@
+#!/usr/bin/make -f
+# Reglas de construcción del paquete .deb.
+#
+# dh llama a las reglas estándar de nuestro Makefile:
+#   dh_auto_clean   -> make clean
+#   dh_auto_build   -> make
+#   dh_auto_install -> make install DESTDIR=debian/draw-your-guns
+# Se fuerza el sistema "makefile" porque en la raíz también hay un
+# CMakeLists.txt y dh podría elegir CMake.
+
+%:
+	dh $@ --buildsystem=makefile
+
+# PREFIX=/usr: un paquete nunca instala en /usr/local. Hay que pasarlo
+# también al compilar, porque la ruta de los assets (DATA_DIR) se fija
+# en el binario: /usr/share/draw_your_guns/.
+override_dh_auto_build:
+	dh_auto_build -- PREFIX=/usr
+
+override_dh_auto_install:
+	dh_auto_install -- PREFIX=/usr
