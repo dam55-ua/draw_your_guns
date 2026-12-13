@@ -58,6 +58,8 @@ class MainGameState : public GameState
         void DamageStructuresAt(Vector2 center, float radius);
         bool CheckGameOver();
         bool CheckPlayerImpact(Vector2 impactPosition, float radius) const;
+        // Hitbox (jugador o lápida) que toca el proyectil, sin contar al tirador.
+        std::optional<Rectangle> FindPlayerImpactBounds(Vector2 impactPosition, float radius) const;
         // Primer punto del tramo from->to en el que el proyectil toca una estructura.
         std::optional<Vector2> FindStructureImpact(Vector2 from, Vector2 to, float radius) const;
         void UpdateGravestones(float deltaTime);

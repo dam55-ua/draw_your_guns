@@ -703,11 +703,17 @@ void MainGameState::UpdateProjectiles(float deltaTime)
 
 bool MainGameState::CheckPlayerImpact(Vector2 impactPosition, float radius) const
 {
+    return FindPlayerImpactBounds(impactPosition, radius).has_value();
+}
+
+std::optional<Rectangle> MainGameState::FindPlayerImpactBounds(Vector2 impactPosition, float radius) const
+{
     for (const Gravestone& gravestone : gravestones)
     {
-        if (CheckCollisionCircleRec(impactPosition, radius, gravestone.GetBounds()))
+        const Rectangle bounds = gravestone.GetBounds();
+        if (CheckCollisionCircleRec(impactPosition, radius, bounds))
         {
-            return true;
+            return bounds;
         }
     }
 
@@ -717,13 +723,14 @@ bool MainGameState::CheckPlayerImpact(Vector2 impactPosition, float radius) cons
         if (i == currentPlayerIndex) continue;
         if (!players[i].IsAlive()) continue;
 
-        if (CheckCollisionCircleRec(impactPosition, radius, players[i].GetBounds()))
+        const Rectangle bounds = players[i].GetBounds();
+        if (CheckCollisionCircleRec(impactPosition, radius, bounds))
         {
-            return true;
+            return bounds;
         }
     }
 
-    return false;
+    return std::nullopt;
 }
 
 void MainGameState::UpdateGravestones(float deltaTime)
