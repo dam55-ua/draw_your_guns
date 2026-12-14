@@ -260,6 +260,19 @@ licencia MIT del proyecto (fichero LICENSE).
   game/victory_sting.wav      fanfarria en Re mayor con timbales y platillo
   game/draw_sting.wav         dos acordes de metales en suspenso (empate)
   game/team_eliminated.wav    golpe de orquesta en Re menor (cae un equipo)
+  events/event_announce.wav   redoble de timbal y acorde de metales (empieza un evento)
+  events/ufo_arrive.wav       UFO Loco: silbido de theremin que baja y zumbido que entra
+  events/ufo_hover_loop.wav   zumbido del platillo flotando (bucle de 2 s)
+  events/ufo_charge.wav       tono que sube con trémolo cada vez más rápido y chispas
+  events/ufo_beam.wav         "piuuu" y zumbido eléctrico del rayo
+  events/ufo_leave.wav        silbido que sube y se aleja
+  events/water_alarm.wav      Subida del mar: sirena de dos tonos
+  events/water_rise_loop.wav  oleaje que va y viene y burbujeo (bucle de 3 s)
+  events/splash.wav           chapuzón y gotas
+  events/airstrike_siren.wav  Ataque aéreo: sirena antiaérea que sube, se mantiene y baja
+  events/plane_flyby.wav      avión de hélice que pasa (efecto Doppler)
+  events/missile_whistle.wav  silbido de la bomba que cae (las explosiones usan
+                              explosions/large.wav)
   music/menu.ogg              bucle de 48 s, 80 BPM, La menor: guitarra arpegiada,
                               bajo, escobillas y un silbido con la melodía
   music/gameplay.ogg          marcha de guerra, bucle de 115 s, 100 BPM, Re menor:

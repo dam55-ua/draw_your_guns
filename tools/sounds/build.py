@@ -25,7 +25,7 @@ sys.path.insert(0, HERE)
 
 import synth  # noqa: E402
 from synth import SR, db  # noqa: E402
-import s_ui, s_weapons, s_explosions, s_player, s_game, s_music, s_inventory  # noqa: E402,F401
+import s_ui, s_weapons, s_explosions, s_player, s_game, s_music, s_inventory, s_events  # noqa: E402,F401
 
 SILENCE_DB = -50.0   # por debajo de esto se considera silencio al recortar
 TAIL_DB = -60.0      # la cola se corta cuando queda 60 dB por debajo del pico
