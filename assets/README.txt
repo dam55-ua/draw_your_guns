@@ -216,8 +216,15 @@ licencia MIT del proyecto (fichero LICENSE).
   explosions/terrain_debris.wav  tierra y piedras que caen al romperse el terreno
   impacts/bullet_ground.wav   bala contra la tierra: golpe seco y arena
   impacts/bullet_structure.wav  bala contra un tablón: chasquido y astillas
-  player/hurt.wav             golpe en el cuerpo y quejido corto (voz sintética)
+  player/hurt_1..3.wav        golpe en el cuerpo y quejido corto: "¡uh!", "¡ah!" y
+                              "¡oh!" (voz sintética; alternar entre impactos)
   player/death.wav            estertor que se apaga y se quiebra, y el cuerpo que cae
+  player/headshot.wav         tiro en la cabeza: golpe seco, "ding" metálico y quejido
+  player/death_explosion.wav  el cuerpo explota tras DEATH_EXPLOSION_WAIT: pop y
+                              explosión de tamaño medio
+  player/drown.wav            chapuzón, gorgoteo bajo el agua y burbujas
+  player/gravestone_drop.wav  losa de piedra que golpea la tierra, con polvo
+  player/move_budget_empty.wav  resoplido y dos notas que bajan (sin movimiento)
   player/step_1..3.wav        bota sobre tierra (tres variantes para alternar)
   player/jump.wav             arrastre del pie y un "hup" de esfuerzo
   player/land.wav             aterrizaje con los dos pies y una nube de arena

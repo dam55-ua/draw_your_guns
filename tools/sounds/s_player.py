@@ -7,8 +7,11 @@ caricaturescas, a juego con el estilo cartoon de los sprites.
 import numpy as np
 
 from synth import (sound, n, osc, noise, env, env_exp, ramp, band, lowpass, highpass, mix,
-                   at, clip, t, voice, grains, friedlander, loop_crossfade)
-from s_ui import click
+                   at, clip, t, voice, grains, friedlander, loop_crossfade, modal)
+from s_ui import click, marimba
+from s_weapons import metal_hit
+from s_explosions import explosion
+from instruments import note
 
 
 def body_hit(rng, dur=0.12, cut=350, tau=0.025):
@@ -17,14 +20,19 @@ def body_hit(rng, dur=0.12, cut=350, tau=0.025):
     return hit / abs(hit).max()
 
 
-@sound("player/hurt.wav", level=-16)
-def hurt(rng):
-    # golpe en el cuerpo + quejido corto '¡uh!' que cae de tono
-    d = 0.22
-    grunt = voice(ramp(260, 170, d), d, "u", rng, breath=0.25, rough=0.5)
+def hurt(rng, vowel, f0, f1, d):
+    """Golpe en el cuerpo + quejido corto que cae de tono."""
+    grunt = voice(ramp(f0, f1, d), d, vowel, rng, breath=0.25, rough=0.5)
     grunt *= env([(0, 0), (0.015, 1.0), (0.08, 0.8), (d, 0)])
     grunt /= abs(grunt).max()
     return clip(mix(0.8 * body_hit(rng), at(0.9 * grunt, 0.01)), 1.5)
+
+
+# tres variantes ('¡uh!', '¡ah!', '¡oh!') para alternar entre impactos
+for _k, (_v, _f0, _f1, _d) in enumerate([("u", 260, 170, 0.22), ("a", 290, 190, 0.2),
+                                         ("o", 240, 160, 0.24)], start=1):
+    sound(f"player/hurt_{_k}.wav", level=-16)(
+        lambda rng, v=_v, f0=_f0, f1=_f1, d=_d: hurt(rng, v, f0, f1, d))
 
 
 @sound("player/death.wav", level=-15)
@@ -174,3 +182,70 @@ def jetpack_refill(rng):
     hiss *= env([(0, 0), (0.3, 0.4), (0.5, 0)])
     return mix(0.6 * click(rng, 1600), *[0.6 * g for g in glugs],
                at(0.25 * hiss / abs(hiss).max(), 0.3), at(0.6 * click(rng, 2200), 0.82))
+
+
+# --------------------------------------------------------------------------
+# Daño y muerte
+# --------------------------------------------------------------------------
+
+@sound("player/headshot.wav", level=-15)
+def headshot(rng):
+    # tiro en la cabeza: golpe seco y agudo, un 'ding' metálico (el casco o el
+    # sombrero) y un quejido más agudo que el daño normal
+    thwack = band(noise(0.05, rng), lo=600, hi=6000) * env_exp(0.05, 0.006, attack=0.0003)
+    ding = metal_hit(rng, 2300, ring=0.12, dur=0.5, tick=0.3)
+    yelp = voice(ramp(380, 260, 0.18), 0.18, "a", rng, breath=0.3, rough=0.6)
+    yelp *= env([(0, 0), (0.01, 1.0), (0.18, 0)])
+    return mix(thwack / abs(thwack).max(), 0.5 * ding, at(0.6 * yelp / abs(yelp).max(), 0.03))
+
+
+@sound("player/death_explosion.wav", level=-13)
+def death_explosion(rng):
+    # el cuerpo explota tras DEATH_EXPLOSION_WAIT (0,7 s): explosión de tamaño
+    # medio (entre la pequeña y la grande) con un 'pop' al principio
+    pop = lowpass(friedlander(0.003, b=1.2, dur=0.03), 4000)
+    boom = explosion(rng, dur=1.3, T=0.01, body_tau=0.15, cut0=6500, cut1=350,
+                     sub_tau=0.25, crackles=200, debris=45, tail_dur=1.2, tail_tau=0.3,
+                     drive=3.5)
+    return mix(0.6 * pop, at(boom, 0.01))
+
+
+@sound("player/drown.wav", level=-17)
+def drown(rng):
+    # se ahoga: chapuzón, gorgoteo de la voz bajo el agua y burbujas que suben
+    d = 0.35
+    splash = band(noise(d, rng), lo=300, hi=7000) * env_exp(d, 0.08, attack=0.002)
+    drops = grains(rng, 0.6, 30, 0.03, 0.5, 0.015, 2000, 9000, 0.004)
+    g = 0.7
+    gurgle = voice(ramp(200, 120, g), g, "u", rng, breath=0.5, rough=1.0)
+    gurgle = lowpass(gurgle, 700) * env([(0, 0), (0.05, 1.0), (0.4, 0.6), (g, 0)])
+    bubbles = []
+    for k in range(10):
+        bd = 0.04
+        f = rng.uniform(350, 900)
+        b = osc(ramp(f, f * 2.0, bd), bd) * env_exp(bd, 0.012, attack=0.002)
+        bubbles.append(at(rng.uniform(0.3, 1.0) * b, 0.25 + 0.09 * k + 0.03 * rng.random()))
+    return mix(splash / abs(splash).max(), 0.3 * drops,
+               at(0.6 * gurgle / abs(gurgle).max(), 0.15), *[0.45 * b for b in bubbles])
+
+
+@sound("player/gravestone_drop.wav", level=-16)
+def gravestone_drop(rng):
+    # cae la lápida: losa de piedra que golpea la tierra (modos graves de piedra
+    # con caída corta), golpe sordo y polvo
+    stone = modal([290, 720, 1310, 2150], [0.03, 0.02, 0.012, 0.007],
+                  [1.0, 0.6, 0.35, 0.2], 0.25)
+    thud = lowpass(noise(0.25, rng), 200) * env_exp(0.25, 0.05, attack=0.002)
+    dust = grains(rng, 0.6, 30, 0.02, 0.45, 0.02, 500, 5000, 0.005, curve=1.6)
+    return mix(0.8 * stone / abs(stone).max(), thud / abs(thud).max(), 0.25 * dust)
+
+
+@sound("player/move_budget_empty.wav", level=-24)
+def move_budget_empty(rng):
+    # se acaba el movimiento del turno: resoplido de cansancio y dos notas
+    # suaves que bajan
+    d = 0.25
+    huff = voice(ramp(150, 120, d), d, "o", rng, breath=4.0)
+    huff *= env([(0, 0), (0.02, 1.0), (d, 0)])
+    notes = mix(marimba(note("E5"), 0.2), at(marimba(note("B4"), 0.35), 0.1))
+    return mix(0.6 * huff / abs(huff).max(), at(0.7 * notes, 0.12))
