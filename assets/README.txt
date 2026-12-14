@@ -135,7 +135,8 @@ externas):
 
 Requisitos: Python 3.8+, numpy y ffmpeg (con libvorbis, solo para la música).
 
-  tools/sounds/synth.py   osciladores, ruido, envolventes y filtros
+  tools/sounds/synth.py   osciladores, ruido, envolventes, filtros y voz
+                          (diente de sierra filtrado por los formantes de una vocal)
   tools/sounds/s_*.py     un fichero por categoría; cada sonido es una función
                           con @sound("<carpeta>/<nombre>", level=...)
   assets/sounds/          lo que carga el juego
@@ -182,3 +183,9 @@ licencia MIT del proyecto (fichero LICENSE).
   weapons/grenade_throw.wav   clic de la anilla y silbido del lanzamiento
   explosions/small.wav        estallido corto (pistola, escopeta, francotirador)
   explosions/large.wav        estallido con retumbo (bazooka y granada)
+  player/hurt.wav             golpe en el cuerpo y quejido corto (voz sintética)
+  player/death.wav            estertor que se apaga y se quiebra, y el cuerpo que cae
+  credits/gain.wav            dos monedas (créditos por daño parcial)
+  credits/gain_big.wav        puñado de monedas (créditos por una vida entera)
+  build/place.wav             tablón que se asienta con algo de polvo
+  game/turn_start.wav         campana de recepción de saloon (cambio de turno)

@@ -145,6 +145,44 @@ def highpass(x, cutoff):
     return x - lowpass(x, cutoff)
 
 
+def resonator(x, freq, bw):
+    """Paso banda resonante (biquad) centrado en freq con ancho de banda bw Hz.
+    Varios en paralelo hacen de formantes de una voz."""
+    w0 = 2 * math.pi * freq / SR
+    alpha = math.sin(w0) * math.sinh(math.log(2) / 2 * (bw / freq) * w0 / math.sin(w0))
+    a0 = 1 + alpha
+    b0, b2 = alpha / a0, -alpha / a0
+    a1, a2 = -2 * math.cos(w0) / a0, (1 - alpha) / a0
+    y = np.empty_like(x)
+    x1 = x2 = y1 = y2 = 0.0
+    for i, xi in enumerate(x.tolist()):
+        yi = b0 * xi + b2 * x2 - a1 * y1 - a2 * y2
+        x2, x1, y2, y1 = x1, xi, y1, yi
+        y[i] = yi
+    return y
+
+
+# Formantes (F1, F2, F3 en Hz) de algunas vocales de una voz adulta
+VOWELS = {"a": (730, 1090, 2440), "o": (500, 900, 2500), "u": (320, 870, 2240),
+          "e": (530, 1840, 2480)}
+
+
+def voice(pitch, dur, vowel, rng, breath=0.15, rough=0.0):
+    """Voz sintética: fuente glótica (diente de sierra con un poco de temblor)
+    filtrada por los formantes de la vocal. pitch puede ser un array (entonación).
+    rough añade aspereza (gruñido) modulando la amplitud a ritmo irregular."""
+    p = np.broadcast_to(np.asarray(pitch, dtype=np.float64), (n(dur),))
+    wobble = lowpass(noise(dur, rng), 30)
+    jitter = 1 + 0.015 * wobble / max(abs(wobble).max(), 1e-9)
+    src = lowpass(osc(p * jitter, dur, "saw"), 3000) + breath * noise(dur, rng)
+    if rough:
+        mod = lowpass(noise(dur, rng), 60)
+        src *= 1 + rough * mod / max(abs(mod).max(), 1e-9)
+    f1, f2, f3 = VOWELS[vowel]
+    return mix(resonator(src, f1, 90), 0.6 * resonator(src, f2, 110),
+               0.25 * resonator(src, f3, 150))
+
+
 # --------------------------------------------------------------------------
 # Montaje
 # --------------------------------------------------------------------------
