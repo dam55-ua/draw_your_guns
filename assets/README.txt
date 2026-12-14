@@ -248,7 +248,18 @@ licencia MIT del proyecto (fichero LICENSE).
   inventory/denied.wav        dos zumbidos graves (sin saldo / no se puede comprar)
   inventory/replenish.wav     cartuchos que tintinean y tres notas que suben
   build/place.wav             tablón que se asienta con algo de polvo
+  build/menu_open.wav         caja de herramientas: cierre, bisagra y herramientas
+  build/select.wav            golpecito de bloque de madera (elegir estructura)
+  build/flip.wav              el tablón gira y apoya (girar la escalera)
+  build/invalid.wav           dos golpes sordos de madera que bajan (no se puede)
+  build/damage.wav            golpe en la madera y fibras que crujen
+  build/destroy.wav           chasquido, astillas, tablones que caen y polvo
   game/turn_start.wav         campana de recepción de saloon (cambio de turno)
+  game/round_start.wav        toque de corneta sobre la caja (nueva ronda)
+  game/turn_timeout.wav       tres tics de reloj y una campana grave (fin del turno)
+  game/victory_sting.wav      fanfarria en Re mayor con timbales y platillo
+  game/draw_sting.wav         dos acordes de metales en suspenso (empate)
+  game/team_eliminated.wav    golpe de orquesta en Re menor (cae un equipo)
   music/menu.ogg              bucle de 48 s, 80 BPM, La menor: guitarra arpegiada,
                               bajo, escobillas y un silbido con la melodía
   music/gameplay.ogg          marcha de guerra, bucle de 115 s, 100 BPM, Re menor:
