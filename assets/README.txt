@@ -204,6 +204,16 @@ licencia MIT del proyecto (fichero LICENSE).
   player/death.wav            estertor que se apaga y se quiebra, y el cuerpo que cae
   credits/gain.wav            dos monedas (créditos por daño parcial)
   credits/gain_big.wav        puñado de monedas (créditos por una vida entera)
+  credits/power_up.wav        barrido que sube (subir potencia; en el juego, más agudo
+                              en cada nivel con SetSoundPitch: 1.0, 1.12, 1.26)
+  credits/power_down.wav      el mismo barrido hacia abajo (bajar potencia)
+  inventory/wheel_open.wav    trinquete que acelera, soplo y una nota (abrir la rueda)
+  inventory/wheel_close.wav   soplo que baja, trinquete que frena y golpe suave
+  inventory/wheel_hover.wav   muesca de madera (pasar por un objeto de la rueda)
+  inventory/equip.wav         roce de la funda y el arma que encaja en la mano
+  inventory/buy.wav           caja registradora con campanilla y monedas
+  inventory/denied.wav        dos zumbidos graves (sin saldo / no se puede comprar)
+  inventory/replenish.wav     cartuchos que tintinean y tres notas que suben
   build/place.wav             tablón que se asienta con algo de polvo
   game/turn_start.wav         campana de recepción de saloon (cambio de turno)
   music/menu.ogg              bucle de 48 s, 80 BPM, La menor: guitarra arpegiada,
