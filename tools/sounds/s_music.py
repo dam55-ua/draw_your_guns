@@ -1,10 +1,12 @@
-"""Música en bucle (assets/sounds/music/). Composiciones originales de estilo
-western; se generan nota a nota con los instrumentos de instruments.py.
+"""Música (assets/sounds/music/). Composiciones originales: la del menú de
+estilo western y el resto de estilo bélico; se generan nota a nota con los
+instrumentos de instruments.py.
 
-Cada pieza es un bucle exacto: Song.render() pliega la cola del final sobre el
-principio, así que al volver a empezar no hay corte ni clic.
+Las piezas en bucle son exactas: Song.render() pliega la cola del final sobre
+el principio, así que al volver a empezar no hay corte ni clic. Las de fin de
+partida (victory, draw) suenan una vez: render(loop=False).
 """
-from synth import sound
+from synth import sound, mix
 from instruments import (note, pluck, bass, whistle, snare, shaker, strings_stacc, pad,
                          brass, war_snare, snare_roll, bass_drum, timpani, crash, Song)
 
@@ -180,3 +182,152 @@ def gameplay(rng):
     melody(song, rng, brass, 32, WAR_TUNE, 0.3)
     melody(song, rng, brass, 32, octave_down(WAR_TUNE), 0.22)
     return song.render(rng)
+
+
+# --------------------------------------------------------------------------
+# Acordes extra para las variantes (mismo instrumental que la marcha)
+# --------------------------------------------------------------------------
+
+WAR_ROOT.update({"Eb": "Eb2", "D": "D2", "G": "G1", "Asus": "A1"})
+WAR_PAD.update({"Eb": ["Eb3", "G3", "Bb3"], "D": ["F#3", "A3", "D4"],
+                "G": ["G3", "B3", "D4"], "Asus": ["D3", "E3", "A3"]})
+
+
+def pad_bar(song, chord, bar, beats=4, gain=0.07):
+    song.add(pad([note(x) for x in WAR_PAD[chord]], beats * song.beat + 0.3), bar, 0, gain)
+
+
+# --------------------------------------------------------------------------
+# Tensión: evento activo o un jugador por equipo. 120 BPM, Re menor con el
+# Mib frigio (semitono por encima de la tónica: suena a peligro), 32 compases
+# (64 s) en cuatro secciones que van sumando capas.
+# --------------------------------------------------------------------------
+
+PROG_TENSION = ["Dm", "Eb", "Dm", "A", "Dm", "Eb", "Gm", "A"]
+OST16 = [1.0, 0.45, 0.6, 0.45, 0.9, 0.45, 0.6, 0.45] * 2
+TENSION_TUNE = [
+    (0, 0, 1, "D5"), (0, 1, 1, "Eb5"), (0, 2, 2, "D5"),
+    (1, 0, 1.5, "G5"), (1, 1.5, 0.5, "F5"), (1, 2, 2, "Eb5"),
+    (2, 0, 1, "F5"), (2, 1, 1, "D5"), (2, 2, 2, "A4"),
+    (3, 0, 2, "C#5"), (3, 2, 2, "E5"),
+    (4, 0, 1, "D5"), (4, 1, 1, "F5"), (4, 2, 2, "A5"),
+    (5, 0, 1, "Bb5"), (5, 1, 1, "G5"), (5, 2, 2, "Eb5"),
+    (6, 0, 1, "D5"), (6, 1, 1, "G5"), (6, 2, 1, "Bb5"), (6, 3, 1, "A5"),
+    (7, 0, 2, "A5"), (7, 2, 1, "E5"), (7, 3, 1, "C#5"),
+]
+
+
+@sound("music/gameplay_tension.ogg", level=-22, loop=True)
+def gameplay_tension(rng):
+    song = Song(bpm=120, bars=32, reverb=0.3)
+    b = song.beat
+    for bar in range(32):
+        sec = bar // 8
+        chord = PROG_TENSION[bar % 8]
+        root = note(WAR_ROOT[chord])
+        for k, acc in enumerate(OST16):  # semicorcheas de cuerdas graves
+            song.add(strings_stacc(root, 0.22 * b, rng), bar, k / 4, 0.2 * acc)
+            if sec >= 2:  # en la segunda mitad se dobla a la octava
+                song.add(strings_stacc(root * 2, 0.22 * b, rng), bar, k / 4, 0.12 * acc)
+        pad_bar(song, chord, bar, gain=0.06)
+        for beat in range(4):  # bombo en cada tiempo: marcha que no para
+            song.add(bass_drum(rng, 0.4), bar, beat, 0.4 if beat % 2 == 0 else 0.3)
+        snare_hits = [(1, 0.8), (3, 0.8)] if sec < 2 else [(x / 2, 0.45 + 0.35 * (x % 2 == 0))
+                                                           for x in range(8)]
+        for beat, acc in snare_hits:
+            song.add(war_snare(rng), bar, beat, 0.2 * acc)
+        if bar % 2 == 1:
+            song.add(snare_roll(rng, 0.5 * b), bar, 3.5, 0.18)
+        if sec >= 1:  # golpes de metales sobre el acorde
+            for beat in (0, 2.5):
+                stab = mix(*[brass(note(x), 0.35 * b, rng) for x in WAR_PAD[chord]])
+                song.add(stab, bar, beat, 0.12)
+        if sec >= 2:
+            for beat in range(4):
+                song.add(timpani(root * 2, rng, 0.6), bar, beat, 0.12)
+    for bar in (0, 8, 16, 24):
+        song.add(crash(rng), bar, 0, 0.1)
+    melody(song, rng, brass, 24, TENSION_TUNE, 0.28)
+    return song.render(rng)
+
+
+# --------------------------------------------------------------------------
+# Pausa: la marcha en calma. 72 BPM, 16 compases (53 s): colchón de cuerdas,
+# cuerdas punteadas (pizzicato) y, en la segunda vuelta, el tema de la marcha
+# tocado suave como un arpa.
+# --------------------------------------------------------------------------
+
+PROG_PAUSE = ["Dm", "Bb", "Gm", "A", "Dm", "Bb", "Gm", "A"]
+
+
+@sound("music/pause.ogg", level=-27, loop=True)
+def pause(rng):
+    song = Song(bpm=72, bars=16, reverb=0.45)
+    for bar in range(16):
+        chord = PROG_PAUSE[bar % 8]
+        root = note(WAR_ROOT[chord])
+        pad_bar(song, chord, bar, gain=0.1)
+        for beat, mult in enumerate([2, 3, 4, 3]):  # tónica, quinta, octava, quinta
+            song.add(pluck(root * mult, 1.4, rng, t60=1.0, bright=0.25), bar, beat, 0.22)
+        song.add(snare(rng, 0.3, 0.1), bar, 2, 0.04)  # escobilla muy suave
+    melody(song, rng, lambda f, d, r: pluck(f, d + 0.8, r, t60=2.0, bright=0.4),
+           8, WAR_TUNE, 0.2)
+    return song.render(rng)
+
+
+# --------------------------------------------------------------------------
+# Fin de partida (suenan una vez, sin bucle)
+# --------------------------------------------------------------------------
+
+VICTORY_TUNE = [
+    (0, 0, 0.5, "D5"), (0, 0.5, 0.5, "D5"), (0, 1, 0.5, "D5"), (0, 1.5, 0.5, "F#5"),
+    (0, 2, 2, "A5"),
+    (1, 0, 1, "B5"), (1, 1, 1, "A5"), (1, 2, 1, "G5"), (1, 3, 1, "B5"),
+    (2, 0, 1.5, "A5"), (2, 1.5, 0.5, "G5"), (2, 2, 1, "F#5"), (2, 3, 1, "E5"),
+    (3, 0, 0.5, "D5"), (3, 0.5, 0.5, "F#5"), (3, 1, 1, "A5"), (3, 2, 2, "D6"),
+]
+
+
+@sound("music/victory.ogg", level=-15)
+def victory(rng):
+    # gana un equipo (~12 s): marcha triunfal en Re mayor y acorde final largo
+    song = Song(bpm=110, bars=5, reverb=0.35, tail=3.0)
+    for bar, chord in enumerate(["D", "G", "A", "D"]):
+        root = note(WAR_ROOT[chord])
+        for k, acc in enumerate(OSTINATO):
+            song.add(strings_stacc(root * 2, 0.42 * song.beat, rng), bar, k / 2, 0.16 * acc)
+        pad_bar(song, chord, bar)
+        for beat, acc in MARCH:
+            song.add(war_snare(rng), bar, beat, 0.18 * acc)
+        song.add(bass_drum(rng), bar, 0, 0.5)
+        song.add(timpani(root * 2, rng), bar, 0, 0.25)
+    melody(song, rng, brass, 0, VICTORY_TUNE, 0.3)
+    final = mix(*[brass(note(x), 4 * song.beat, rng) for x in ("D4", "F#4", "A4", "D5")])
+    song.add(final, 4, 0, 0.22)
+    song.add(snare_roll(rng, 3 * song.beat, start=0.3, end=0.8), 4, 0, 0.15)
+    song.add(timpani(note("D3"), rng, 2.5), 4, 0, 0.35)
+    song.add(crash(rng, 3.0), 4, 0, 0.14)
+    return song.render(rng, loop=False)
+
+
+DRAW_TUNE = [
+    (0, 0, 2, "A4"), (0, 2, 2, "F4"),
+    (1, 0, 2, "F4"), (1, 2, 2, "D4"),
+    (2, 0, 2, "G4"), (2, 2, 2, "Bb4"),
+    (3, 0, 4, "A4"),
+]
+
+
+@sound("music/draw.ogg", level=-18)
+def draw(rng):
+    # empate (~11 s): melodía lenta que baja y acaba en un acorde suspendido
+    # (La sus4) que no resuelve: nadie gana
+    song = Song(bpm=90, bars=4, reverb=0.45, tail=3.0)
+    for bar, chord in enumerate(["Dm", "Bb", "Gm", "Asus"]):
+        root = note(WAR_ROOT[chord])
+        pad_bar(song, chord, bar, gain=0.09)
+        song.add(timpani(root * 2, rng, 1.2), bar, 0, 0.18)
+        song.add(bass_drum(rng), bar, 0, 0.3)
+    melody(song, rng, brass, 0, DRAW_TUNE, 0.25)
+    song.add(snare_roll(rng, 4 * song.beat, start=0.4, end=0.1), 3, 0, 0.08)
+    return song.render(rng, loop=False)

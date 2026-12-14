@@ -169,6 +169,7 @@ Al generar, build.py:
 * muestra una tabla con duración, pico, nivel y silencio inicial de cada uno.
 
 Música y otros bucles (loop=True): las piezas son composiciones originales
+(victory y draw suenan una vez: Song.render(loop=False) no pliega la cola)
 escritas nota a nota en s_music.py. Song.render() añade la reverberación y
 pliega lo que sobra tras el último compás (notas largas, eco) sobre el
 principio, así que el bucle empalma sin cortes ni clics. Los bucles de efectos
@@ -280,3 +281,11 @@ licencia MIT del proyecto (fichero LICENSE).
                               bombo, timbales y metales. Seis secciones (entrada,
                               tema, respiro tenso, segundo tema, clímax y salida)
                               para que en una partida larga no canse la repetición
+  music/gameplay_tension.ogg  variante intensa (evento activo o 1 jugador por equipo):
+                              bucle de 64 s, 120 BPM, Re menor con Mib (frigio),
+                              semicorcheas de cuerdas, bombo en cada tiempo y metales
+  music/pause.ogg             la marcha en calma: bucle de 53 s, 72 BPM, colchón de
+                              cuerdas, pizzicato y el tema tocado como un arpa
+  music/victory.ogg           marcha triunfal en Re mayor (~12 s, sin bucle)
+  music/draw.ogg              melodía lenta que acaba en un acorde suspendido que no
+                              resuelve (~12 s, sin bucle)

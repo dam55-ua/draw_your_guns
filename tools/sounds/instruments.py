@@ -213,13 +213,17 @@ class Song:
             self.buf = np.concatenate([self.buf, np.zeros(i + len(x) - len(self.buf))])
         self.buf[i:i + len(x)] += gain * x
 
-    def render(self, rng):
+    def render(self, rng, loop=True):
         """Añade una reverberación de sala y pliega lo que sobra tras el último
-        compás sobre el principio: el bucle empalma sin cortes ni clics."""
+        compás sobre el principio: el bucle empalma sin cortes ni clics.
+        Con loop=False (piezas que suenan una vez, como la de victoria) no se
+        pliega: se devuelve todo, con la cola final."""
         x = self.buf
         if self.reverb:
             wet = convolve(x, room_ir(rng, 1.6, 0.35, bright=5000, dark=600))
             x = mix(x, self.reverb * wet * np.abs(x).max() / max(np.abs(wet).max(), 1e-12))
+        if not loop:
+            return x
         out = x[:self.length].copy()
         rest = x[self.length:]
         while len(rest):  # lo que sobra puede ocupar más de una vuelta
