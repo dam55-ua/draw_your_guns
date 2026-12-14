@@ -218,6 +218,16 @@ licencia MIT del proyecto (fichero LICENSE).
   impacts/bullet_structure.wav  bala contra un tablón: chasquido y astillas
   player/hurt.wav             golpe en el cuerpo y quejido corto (voz sintética)
   player/death.wav            estertor que se apaga y se quiebra, y el cuerpo que cae
+  player/step_1..3.wav        bota sobre tierra (tres variantes para alternar)
+  player/jump.wav             arrastre del pie y un "hup" de esfuerzo
+  player/land.wav             aterrizaje con los dos pies y una nube de arena
+  player/jetpack_start.wav    clic, chispa y la llama que prende
+  player/jetpack_loop.wav     llama del jetpack encendido (bucle de 1 s)
+  player/jetpack_stop.wav     la llama se corta, petardeo y siseo de la válvula
+  player/jetpack_low_fuel.wav  bip-bip de alarma: queda poco combustible (sonar al
+                              bajar del 25 %, unos 0,6 s de vuelo)
+  player/jetpack_empty.wav    sin combustible: tose y hace clic en vacío
+  player/jetpack_refill.wav   tapón, borbotones de combustible y presión que sube
   credits/gain.wav            dos monedas (créditos por daño parcial)
   credits/gain_big.wav        puñado de monedas (créditos por una vida entera)
   credits/power_up.wav        barrido que sube (subir potencia; en el juego, más agudo
