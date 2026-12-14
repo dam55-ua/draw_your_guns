@@ -80,19 +80,21 @@ $(BUILD)/resources/ResourceManager.o: $(PREFIX_STAMP)
 
 # Los assets se copian con install en vez de cp: así quedan con permisos 0644
 # aunque en el origen no los tengan (p. ej. en /mnt/c desde WSL salen con 0777).
+# Las rutas de destino van entre comillas: DESTDIR puede tener espacios (al
+# construir el .deb es la ruta absoluta del proyecto, p. ej. ".../1er Cuatri/...").
 install: build
-	install -Dm755 $(TARGET) $(DESTDIR)$(BINDIR)/$(APP_NAME)
+	install -Dm755 $(TARGET) '$(DESTDIR)$(BINDIR)/$(APP_NAME)'
 	cd assets && find . -type f -exec install -Dm644 {} '$(DESTDIR)$(DATADIR)/assets/{}' \;
-	install -Dm644 $(FLATPAK_DIR)/$(APP_ID).desktop $(DESTDIR)$(APPSDIR)/$(APP_ID).desktop
-	install -Dm644 $(FLATPAK_DIR)/$(APP_ID).metainfo.xml $(DESTDIR)$(METAINFODIR)/$(APP_ID).metainfo.xml
-	install -Dm644 $(FLATPAK_DIR)/$(APP_ID).png $(DESTDIR)$(ICONDIR)/$(APP_ID).png
+	install -Dm644 $(FLATPAK_DIR)/$(APP_ID).desktop '$(DESTDIR)$(APPSDIR)/$(APP_ID).desktop'
+	install -Dm644 $(FLATPAK_DIR)/$(APP_ID).metainfo.xml '$(DESTDIR)$(METAINFODIR)/$(APP_ID).metainfo.xml'
+	install -Dm644 $(FLATPAK_DIR)/$(APP_ID).png '$(DESTDIR)$(ICONDIR)/$(APP_ID).png'
 
 uninstall:
-	$(RM) $(DESTDIR)$(BINDIR)/$(APP_NAME)
-	$(RM) -r $(DESTDIR)$(DATADIR)
-	$(RM) $(DESTDIR)$(APPSDIR)/$(APP_ID).desktop
-	$(RM) $(DESTDIR)$(METAINFODIR)/$(APP_ID).metainfo.xml
-	$(RM) $(DESTDIR)$(ICONDIR)/$(APP_ID).png
+	$(RM) '$(DESTDIR)$(BINDIR)/$(APP_NAME)'
+	$(RM) -r '$(DESTDIR)$(DATADIR)'
+	$(RM) '$(DESTDIR)$(APPSDIR)/$(APP_ID).desktop'
+	$(RM) '$(DESTDIR)$(METAINFODIR)/$(APP_ID).metainfo.xml'
+	$(RM) '$(DESTDIR)$(ICONDIR)/$(APP_ID).png'
 
 # Construye el Flatpak con flatpak-builder y lo exporta a un único fichero instalable.
 # --disable-rofiles-fuse: rofiles-fuse no puede montarse sobre algunos sistemas de
