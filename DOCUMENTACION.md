@@ -146,6 +146,57 @@ cmake --build build
 * `cmake --install build` instala el juego con la misma estructura que `make install`. El prefijo se indica **al configurar**: `cmake -S . -B build -DCMAKE_INSTALL_PREFIX=/ruta`.
 * `make dist` sigue generando el paquete Flatpak (que ahora compila el juego con CMake).
 * `make` y `make install` siguen funcionando en Linux. Ojo: `make clean` borra la carpeta `build/`, también la de CMake.
+* En Windows, `cmake --install` deja los assets junto al ejecutable (`bin/assets/`), porque el usuario puede instalar el juego en cualquier carpeta y el juego los busca al lado del `.exe`.
+
+#### Paquete .deb (Debian/Ubuntu)
+
+El `.deb` se genera con la carpeta `debian/` y debhelper, que llama a las reglas `clean`, `build` e `install` del Makefile:
+
+| Fichero | Qué contiene |
+| --- | --- |
+| `debian/control` | Nombre del paquete (`draw-your-guns`: Debian no admite `_`), `Build-Depends`, dependencias de ejecución y descripción. |
+| `debian/rules` | `dh` con el Makefile, `PREFIX=/usr` y el ejecutable en `/usr/games` (lo pide la Debian Policy para la sección `games`). |
+| `debian/changelog` | Versión del paquete (0.2.0). |
+| `debian/copyright` | Licencias: MIT del juego y zlib de raylib (`vendor/`). |
+| `debian/source/format` | `3.0 (native)`: el paquete se hace desde el propio repositorio. |
+
+```bash
+sudo apt build-dep .          # instala las Build-Depends (debhelper, libgl-dev, libx11-dev)
+sudo apt install lintian      # opcional, para revisar el paquete
+make deb                      # dpkg-buildpackage -us -uc -b; deja el .deb en la raíz
+lintian draw-your-guns_0.2.0_amd64.deb
+```
+
+Para inspeccionarlo, instalarlo y desinstalarlo:
+
+```bash
+dpkg -I draw-your-guns_0.2.0_amd64.deb     # metadatos y dependencias
+dpkg -c draw-your-guns_0.2.0_amd64.deb     # ficheros que contiene
+sudo apt install ./draw-your-guns_0.2.0_amd64.deb
+draw_your_guns                             # o desde el menú de aplicaciones
+sudo apt remove draw-your-guns
+```
+
+* `libgl1` se pone a mano en `Depends`: raylib carga OpenGL en tiempo de ejecución (`dlopen`) y `dh_shlibdeps` no lo detecta.
+* `lintian` solo avisa de que falta la página de manual (`no-manual-page`).
+* **WSL:** no se puede construir desde una carpeta de Windows (`/mnt/c/...`), porque allí todos los ficheros tienen permisos `777` y `dpkg-deb` lo rechaza. Hay que clonar el repositorio dentro de WSL (`git clone ... ~/draw_your_guns`) y ejecutar `make deb` allí.
+
+#### Instalador de Windows (CPack)
+
+Con CMake y Visual Studio 2022 se generan un instalador NSIS y un ZIP portable. El instalador necesita [NSIS](https://nsis.sourceforge.io) (`winget install NSIS.NSIS`); el ZIP no.
+
+```powershell
+cmake -S . -B build
+cmake --build build --config Release
+cd build
+cpack -C Release          # o solo uno: cpack -C Release -G ZIP
+```
+
+En `build/` quedan `draw_your_guns-0.2.0-win64.exe` (instalador) y `draw_your_guns-0.2.0-win64.zip`. El instalador muestra la licencia, instala por defecto en `C:\Program Files\Draw your guns`, crea un acceso directo en el menú Inicio y aparece en *Aplicaciones instaladas*, desde donde se desinstala. El icono (`windows/es.ua.DrawYourGuns.ico`) se usa en el instalador y en el propio `.exe`.
+
+#### Paquetes en cada release (GitHub Actions)
+
+Al publicar una release, el workflow `release.yml` genera en paralelo el Flatpak, el `.deb` (comprobado con `lintian`) y el instalador y ZIP de Windows, y los adjunta a la release. También se puede lanzar a mano desde la pestaña *Actions* o con `gh workflow run release.yml --ref <rama>`: entonces los paquetes solo quedan como artefactos de la ejecución (GitHub los descarga comprimidos en `.zip`).
 
 ### 5.5. Tests
 
