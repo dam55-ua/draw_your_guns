@@ -137,6 +137,9 @@ Requisitos: Python 3.8+, numpy y ffmpeg (con libvorbis, solo para la música).
 
   tools/sounds/synth.py   osciladores, ruido, envolventes, filtros y voz
                           (diente de sierra filtrado por los formantes de una vocal)
+  tools/sounds/instruments.py  guitarra (Karplus-Strong), bajo, silbido, trompeta,
+                          orquesta de guerra (cuerdas, metales, caja militar,
+                          bombo, timbales), percusión y un secuenciador
   tools/sounds/s_*.py     un fichero por categoría; cada sonido es una función
                           con @sound("<carpeta>/<nombre>", level=...)
   assets/sounds/          lo que carga el juego
@@ -165,6 +168,14 @@ Al generar, build.py:
   de 5 ms al final para evitar clics;
 * muestra una tabla con duración, pico, nivel y silencio inicial de cada uno.
 
+Música y otros bucles (loop=True): las piezas son composiciones originales
+escritas nota a nota en s_music.py. Song.render() añade la reverberación y
+pliega lo que sobra tras el último compás (notas largas, eco) sobre el
+principio, así que el bucle empalma sin cortes ni clics. Su nivel es la media
+de todo el bucle (unos 8-10 dB por debajo de los efectos) y no se recortan ni
+se les hace fundido. La tabla indica el salto al empalmar (1-3x el salto normal
+entre dos muestras = no se oye).
+
 Para retocar un sonido, edita su función y vuelve a generar. Si se edita el
 WAV a mano, se perderá en la siguiente generación.
 
@@ -189,3 +200,10 @@ licencia MIT del proyecto (fichero LICENSE).
   credits/gain_big.wav        puñado de monedas (créditos por una vida entera)
   build/place.wav             tablón que se asienta con algo de polvo
   game/turn_start.wav         campana de recepción de saloon (cambio de turno)
+  music/menu.ogg              bucle de 48 s, 80 BPM, La menor: guitarra arpegiada,
+                              bajo, escobillas y un silbido con la melodía
+  music/gameplay.ogg          marcha de guerra, bucle de 115 s, 100 BPM, Re menor:
+                              cuerdas en staccato, caja militar con redobles,
+                              bombo, timbales y metales. Seis secciones (entrada,
+                              tema, respiro tenso, segundo tema, clímax y salida)
+                              para que en una partida larga no canse la repetición

@@ -25,7 +25,7 @@ sys.path.insert(0, HERE)
 
 import synth  # noqa: E402
 from synth import SR, db  # noqa: E402
-import s_ui, s_weapons, s_explosions, s_player, s_game  # noqa: E402,F401
+import s_ui, s_weapons, s_explosions, s_player, s_game, s_music  # noqa: E402,F401
 
 SILENCE_DB = -50.0   # por debajo de esto se considera silencio al recortar
 TAIL_DB = -60.0      # la cola se corta cuando queda 60 dB por debajo del pico
@@ -38,8 +38,12 @@ def trim_start(x):
     return x[above[0]:] if len(above) else x
 
 
-def loudness(x):
-    """dBFS RMS de la ventana más fuerte (WINDOW s): sirve para sonidos cortos y largos."""
+def loudness(x, loop=False):
+    """Sonoridad en dBFS RMS. Efectos: la de su ventana más fuerte (WINDOW s), que
+    sirve para sonidos cortos y largos. Bucles (música, motores...): la media de
+    todo el bucle, porque suenan de continuo."""
+    if loop:
+        return db(np.sqrt(np.mean(x ** 2)))
     w = max(1, int(synth.WINDOW * SR))
     if len(x) <= w:
         return db(np.sqrt(np.mean(x ** 2)))
@@ -54,13 +58,19 @@ def trim_end(x, level_db):
 
 
 def finish(s, x):
-    x = synth.highpass(x, 20)  # quita la continua y los infrasonidos (no se oyen y gastan pico)
+    # quita la continua y los infrasonidos (no se oyen y gastan pico). En un bucle
+    # se filtra dos vueltas seguidas y se queda la segunda, para que el filtro
+    # llegue 'caliente' al principio y no haya salto al empalmar.
+    if s.loop:
+        x = synth.highpass(np.concatenate([x, x]), 20)[len(x):]
+    else:
+        x = synth.highpass(x, 20)
     if not s.loop:
         x = trim_start(x)
         x = trim_end(x, db(np.abs(x).max()) + TAIL_DB)
         k = min(int(FADE_OUT * SR), len(x))
         x[len(x) - k:] *= np.linspace(1.0, 0.0, k)
-    x = x * 10 ** ((s.level - loudness(x)) / 20)
+    x = x * 10 ** ((s.level - loudness(x, s.loop)) / 20)
     peak = np.abs(x).max()
     ceiling = 10 ** (synth.PEAK_DB / 20)
     if peak > ceiling:  # el nivel pedido saturaría: se baja hasta el techo
@@ -105,8 +115,13 @@ def main():
         path = os.path.join(out_dir, s.path)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         (write_ogg if path.endswith(".ogg") else write_wav)(path, x)
+        extra = ""
+        if s.loop:  # salto al empalmar el final con el principio, comparado con
+            # el salto típico entre dos muestras seguidas
+            seam = abs(x[0] - x[-1]) / max(np.abs(np.diff(x)).mean(), 1e-12)
+            extra = f"  bucle (salto {seam:.1f}x)"
         print(f"{s.path:40} {len(x) / SR:7.2f} {db(np.abs(x).max()):7.1f} "
-              f"{loudness(x):7.1f} {lead:5.0f}ms")
+              f"{loudness(x, s.loop):7.1f} {lead:5.0f}ms{extra}")
         count += 1
     print(f"{count} sonidos generados en {os.path.relpath(out_dir, args.root)}")
 
