@@ -17,5 +17,7 @@
 override_dh_auto_build:
 	dh_auto_build -- PREFIX=/usr
 
+# BINDIR=/usr/games: la Debian Policy pide que los juegos (Section: games)
+# instalen su ejecutable en /usr/games y no en /usr/bin.
 override_dh_auto_install:
-	dh_auto_install -- PREFIX=/usr
+	dh_auto_install -- PREFIX=/usr BINDIR=/usr/games

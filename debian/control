@@ -7,9 +7,13 @@ Standards-Version: 4.6.2
 Homepage: https://github.com/dam55-ua/draw_your_guns
 Rules-Requires-Root: no
 
+# libgl1 va a mano: raylib (GLFW) carga OpenGL con dlopen al arrancar, así que
+# dh_shlibdeps no lo ve y ${shlibs:Depends} no lo incluye. Las extensiones de
+# X11 también se cargan con dlopen, pero son opcionales (cursor, monitores...).
 Package: draw-your-guns
 Architecture: amd64
-Depends: ${shlibs:Depends}, ${misc:Depends}
+Depends: ${shlibs:Depends}, ${misc:Depends}, libgl1
+Recommends: libxcursor1, libxi6, libxinerama1, libxrandr2
 Description: Turn-based 2D artillery game with destructible terrain
  Draw your guns! is a local multiplayer turn-based 2D strategy game.
  Players move across a destructible map, aim and fire a variety of
