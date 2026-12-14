@@ -186,6 +186,12 @@ licencia MIT del proyecto (fichero LICENSE).
   ui/hover.wav     tic corto al pasar de un botón a otro
   ui/confirm.wav   dos notas que suben (aceptar)
   ui/back.wav      dos notas que bajan (volver / ESC)
+  ui/open_menu.wav            soplo que sube y una nota (abrir pausa o submenú)
+  ui/toggle.wav               clic-clac de interruptor (marcar/desmarcar)
+  ui/value_tick.wav           muesca corta (cambiar un valor con izquierda/derecha, Q/E)
+  ui/accessory_select.wav     pop y dos destellos (elegir accesorio)
+  ui/confirm_dialog.wav       dos notas de marimba que suben (¿Seguro? S / N)
+  ui/start_match.wav          redoble, llamada de metales y platillo (empieza la partida)
   weapons/pistol_shot.wav     disparo seco de pistola
   weapons/shotgun_shot.wav    disparo ancho y grave de escopeta
   weapons/shotgun_pump.wav    carga de la escopeta (chk-chk)

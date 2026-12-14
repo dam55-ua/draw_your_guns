@@ -75,6 +75,8 @@ def finish(s, x):
     ceiling = 10 ** (synth.PEAK_DB / 20)
     if peak > ceiling:  # el nivel pedido saturaría: se baja hasta el techo
         x *= ceiling / peak
+    if not s.loop:  # al bajar el volumen, el arranque puede quedar por debajo del umbral
+        x = trim_start(x)
     return x
 
 
@@ -93,7 +95,11 @@ def write_ogg(path, x):
     try:
         write_wav(tmp, x)
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp,
-                        "-c:a", "libvorbis", "-q:a", "5", path], check=True)
+                        "-c:a", "libvorbis", "-q:a", "5",
+                        # número de serie fijo y sin metadatos variables: generar dos
+                        # veces da el mismo fichero (git no lo ve como cambiado)
+                        "-fflags", "+bitexact", "-flags:a", "+bitexact", "-serial_offset", "1",
+                        path], check=True)
     finally:
         os.remove(tmp)
 
