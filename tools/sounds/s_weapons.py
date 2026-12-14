@@ -12,8 +12,11 @@ Cada disparo se monta por capas, como en el diseño de sonido de videojuegos:
   5. cola: el espacio. El juego es un desierto del oeste, así que reflexiones
      tempranas, una cola difusa corta y ecos discretos de las paredes del cañón.
 """
-from synth import (sound, noise, env, env_exp, ramp, band, lowpass, highpass,
-                   mix, at, clip, friedlander, modal, grains, room_ir, space)
+import numpy as np
+
+from synth import (sound, n, osc, noise, env, env_exp, ramp, band, lowpass, highpass,
+                   mix, at, clip, friedlander, modal, grains, room_ir, space,
+                   loop_crossfade, resonator)
 
 # Reflexiones de un cañón del oeste: (retardo s, ganancia, corte Hz)
 CANYON = [(0.013, 0.30, 6000), (0.027, 0.22, 4500), (0.046, 0.16, 3500),
@@ -175,3 +178,93 @@ def grenade_throw(rng):
     whoosh = lowpass(highpass(noise(d, rng), ramp(400, 900, d)), ramp(1500, 4500, d))
     whoosh *= env([(0, 0), (0.18, 1.0), (d, 0)])
     return mix(0.5 * pin, at(0.35 * spoon, 0.09), at(1.2 * whoosh, 0.11))
+
+
+# --------------------------------------------------------------------------
+# Proyectiles en vuelo, granada y manejo del arma
+# --------------------------------------------------------------------------
+
+@sound("weapons/rocket_loop.wav", level=-22, loop=True)
+def rocket_loop(rng):
+    # motor del cohete en vuelo (bucle de 1 s). Un motor no es ruido blanco:
+    # 1) combustión: pulsos graves irregulares (~55 por segundo) que dan el
+    #    'petardeo' ronco;
+    # 2) rugido de la llama: ruido grave-medio (80-700 Hz);
+    # 3) un silbido suave del chorro de gas, que se mueve un poco.
+    # Se genera algo más largo y se funde el final con el principio.
+    d = 1.4
+    pulses = np.zeros(n(d))
+    pos = 0.0
+    while pos < d:
+        i = n(pos)
+        burst = lowpass(noise(0.012, rng), 500) * env_exp(0.012, 0.003, attack=0.0005)
+        pulses[i:i + len(burst)] += burst[:len(pulses) - i] * rng.uniform(0.5, 1.0)
+        pos += rng.uniform(0.6, 1.4) / 55
+    pulses = lowpass(pulses, 900)
+    roar = band(noise(d, rng), lo=80, hi=700)
+    whistle = resonator(noise(d, rng), 1150, 60)
+    x = mix(pulses / abs(pulses).max(), 0.55 * roar / abs(roar).max(),
+            0.12 * whistle / abs(whistle).max())
+    x = clip(x, 1.8)
+    return loop_crossfade(x[n(0.2):], 1.0, 0.15)  # se descarta el arranque del filtro
+
+
+@sound("weapons/grenade_bounce.wav", level=-21)
+def grenade_bounce(rng):
+    # granada de hierro que golpea el suelo: 'clonc' metálico apagado por la
+    # tierra, golpe sordo y un poco de arenilla
+    clank = metal_hit(rng, 820, ring=0.018, dur=0.15, tick=0.4)
+    thud = lowpass(noise(0.1, rng), 400) * env_exp(0.1, 0.015, attack=0.0005)
+    dirt = grains(rng, 0.2, 10, 0.0, 0.12, 0.012, 600, 5000, 0.003)
+    return mix(0.7 * clank, 0.8 * thud / abs(thud).max(), 0.25 * dirt)
+
+
+@sound("weapons/grenade_fuse.wav", level=-24)
+def grenade_fuse(rng):
+    # mecha de 3 s (GRENADE_FUSE_SECONDS): siseo con chispas que chisporrotean,
+    # algo más intenso al final
+    d = 3.0
+    sizzle = band(noise(d, rng), lo=2500, hi=10000)
+    flick = np.abs(lowpass(noise(d, rng), 120))
+    sizzle *= 0.6 + 0.4 * flick / flick.max()
+    sparks = grains(rng, d, 160, 0.0, d, 0.006, 3000, 12000, 0.0015, curve=0.9)
+    x = mix(sizzle / abs(sizzle).max(), 0.6 * sparks / abs(sparks).max())
+    return x * env([(0, 0.6), (0.02, 0.8), (2.5, 0.9), (2.95, 1.0), (d, 0)], d)
+
+
+@sound("weapons/aim_charge.wav", level=-26, loop=True)
+def aim_charge(rng):
+    # tensión al apuntar (bucle exacto de 1 s). La potencia depende de cuánto se
+    # arrastra el ratón: en el juego, subir el tono con la potencia
+    # (SetMusicPitch(m, 1.0 + potencia / MAX_POWER)). Frecuencias con un número
+    # entero de ciclos por segundo, así el bucle cierra sin corte.
+    d = 1.0
+    hum = lowpass(osc(220, d, "saw"), 1200) + 0.5 * osc(440, d) + 0.2 * osc(660, d)
+    trem = 1 + 0.4 * osc(12, d)
+    x = lowpass(np.concatenate([hum * trem] * 2), 2500)[n(d):]
+    # el bucle es exacto; se gira para que el empalme no caiga justo en el
+    # salto del diente de sierra (así la comprobación del empalme es fiable)
+    return np.roll(x, -50)
+
+
+@sound("weapons/weapon_draw.wav", level=-21)
+def weapon_draw(rng):
+    # sacar el arma al empezar el turno: roce de la funda y el percutor que se
+    # amartilla ('cli-clac')
+    d = 0.1
+    swish = band(noise(d, rng), lo=1200, hi=7000) * env([(0, 0.3), (0.04, 1.0), (d, 0)])
+    cock = mix(metal_hit(rng, 1900, ring=0.012, dur=0.08),
+               at(0.8 * metal_hit(rng, 2700, ring=0.01, dur=0.08), 0.05))
+    return mix(0.35 * swish, at(cock, 0.08))
+
+
+@sound("weapons/sniper_whizz.wav", level=-20)
+def sniper_whizz(rng):
+    # bala que pasa cerca: chasquido supersónico y silbido que cae de tono
+    # al alejarse (efecto Doppler)
+    d = 0.3
+    crack = highpass(friedlander(0.0004, b=0.8), 1500)
+    whizz = band(noise(d, rng), lo=600, hi=9000)
+    whizz = lowpass(highpass(whizz, ramp(3500, 900, d)), ramp(7000, 2000, d))
+    whizz *= env([(0, 0.2), (0.03, 1.0), (d, 0)])
+    return mix(0.9 * crack, at(0.8 * whizz / abs(whizz).max(), 0.002))

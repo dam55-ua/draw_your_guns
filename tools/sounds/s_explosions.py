@@ -12,7 +12,7 @@ Capas de una explosión (diseño de sonido de cine y videojuegos):
   6. espacio: cola difusa y eco del cañón, comunes a todas las capas para que
      suenen como un solo evento.
 """
-from synth import (sound, noise, env_exp, ramp, band, lowpass, mix, clip,
+from synth import (sound, noise, env_exp, ramp, band, lowpass, mix, clip, modal,
                    friedlander, grains, room_ir, space)
 
 
@@ -47,3 +47,49 @@ def large(rng):
     return explosion(rng, dur=2.6, T=0.02, body_tau=0.3, cut0=6000, cut1=200,
                      sub_tau=0.5, crackles=350, debris=90, tail_dur=1.8, tail_tau=0.45,
                      drive=4.0)
+
+
+@sound("explosions/level3.wav", level=-13)
+def level3(rng):
+    # capa extra para disparos a potencia 3: se reproduce a la vez que la
+    # explosión normal y le da un golpe grave más contundente.
+    # Ojo: solo con sub-graves (<90 Hz) los altavoces de un portátil no lo
+    # reproducen y queda un soplo. Por eso lleva un golpe con cuerpo en
+    # 60-250 Hz y se satura: la saturación crea armónicos (120, 180, 240 Hz...)
+    # que sí se oyen en altavoces pequeños y hacen que el cerebro 'oiga' el grave.
+    d = 1.4
+    shock = friedlander(0.04, b=1.0, dur=0.4)
+    punch = band(noise(d, rng), lo=60, hi=250) * env_exp(d, 0.15, attack=0.003)
+    sub = band(noise(d, rng), lo=35, hi=90) * env_exp(d, 0.35, attack=0.01)
+    x = mix(1.0 * shock, punch / abs(punch).max(), 0.7 * sub / abs(sub).max())
+    return lowpass(clip(x, 4.0), 1500)  # sin el siseo que deja la saturación
+
+
+@sound("explosions/terrain_debris.wav", level=-19)
+def terrain_debris(rng):
+    # tierra y piedras que caen al romperse el terreno: granos graves cada vez
+    # más espaciados y un rumor de arena
+    d = 1.3
+    stones = grains(rng, d, 70, 0.0, 1.1, 0.03, 200, 2500, 0.008, curve=1.8,
+                    amp=(0.2, 1.0))
+    sand = band(noise(d, rng), lo=400, hi=5000) * env_exp(d, 0.35, attack=0.02)
+    return mix(stones / abs(stones).max(), 0.3 * sand / abs(sand).max())
+
+
+@sound("impacts/bullet_ground.wav", level=-18)
+def bullet_ground(rng):
+    # bala contra la tierra: golpe seco y una salpicadura de arena
+    thud = lowpass(noise(0.08, rng), 700) * env_exp(0.08, 0.01, attack=0.0003)
+    spray = band(noise(0.25, rng), lo=800, hi=7000) * env_exp(0.25, 0.05, attack=0.002)
+    dirt = grains(rng, 0.3, 14, 0.02, 0.25, 0.01, 500, 4000, 0.003)
+    return mix(thud / abs(thud).max(), 0.5 * spray / abs(spray).max(), 0.3 * dirt)
+
+
+@sound("impacts/bullet_structure.wav", level=-18)
+def bullet_structure(rng):
+    # bala contra un tablón: chasquido, golpe de madera y astillas
+    snap = band(noise(0.01, rng), lo=2500) * env_exp(0.01, 0.0015, attack=0.0002)
+    knock = modal([420, 980, 1650, 2700], [0.03, 0.02, 0.012, 0.007],
+                  [1.0, 0.6, 0.35, 0.2], 0.15)
+    splinters = grains(rng, 0.25, 18, 0.005, 0.15, 0.008, 2000, 9000, 0.002)
+    return mix(0.8 * snap, knock / abs(knock).max(), 0.35 * splinters)

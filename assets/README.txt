@@ -171,7 +171,9 @@ Al generar, build.py:
 Música y otros bucles (loop=True): las piezas son composiciones originales
 escritas nota a nota en s_music.py. Song.render() añade la reverberación y
 pliega lo que sobra tras el último compás (notas largas, eco) sobre el
-principio, así que el bucle empalma sin cortes ni clics. Su nivel es la media
+principio, así que el bucle empalma sin cortes ni clics. Los bucles de efectos
+(motor, carga) se hacen con loop_crossfade (funde el final con el principio) o
+con frecuencias de un número entero de ciclos por vuelta. Su nivel es la media
 de todo el bucle (unos 8-10 dB por debajo de los efectos) y no se recortan ni
 se les hace fundido. La tabla indica el salto al empalmar (1-3x el salto normal
 entre dos muestras = no se oye).
@@ -198,8 +200,22 @@ licencia MIT del proyecto (fichero LICENSE).
   weapons/sniper_shot.wav     chasquido supersónico, fogonazo de rifle y retumbo
   weapons/bazooka_launch.wav  golpe y soplido del cohete al salir
   weapons/grenade_throw.wav   clic de la anilla y silbido del lanzamiento
+  weapons/rocket_loop.wav     motor del cohete en vuelo: petardeo de combustión,
+                              rugido grave y silbido del chorro (bucle de 1 s)
+  weapons/grenade_bounce.wav  rebote de la granada: clonc metálico y arenilla
+  weapons/grenade_fuse.wav    mecha de 3 s (GRENADE_FUSE_SECONDS) con chispas
+  weapons/aim_charge.wav      tensión al apuntar (bucle de 1 s); en el juego, subir
+                              el tono con la potencia (SetMusicPitch)
+  weapons/weapon_draw.wav     roce de la funda y percutor que se amartilla
+  weapons/sniper_whizz.wav    bala que pasa cerca: chasquido y silbido (Doppler)
   explosions/small.wav        estallido corto (pistola, escopeta, francotirador)
   explosions/large.wav        estallido con retumbo (bazooka y granada)
+  explosions/level3.wav       golpe grave extra para potencia 3 (a la vez que la
+                              explosión normal); saturado para que se oiga también
+                              en altavoces pequeños
+  explosions/terrain_debris.wav  tierra y piedras que caen al romperse el terreno
+  impacts/bullet_ground.wav   bala contra la tierra: golpe seco y arena
+  impacts/bullet_structure.wav  bala contra un tablón: chasquido y astillas
   player/hurt.wav             golpe en el cuerpo y quejido corto (voz sintética)
   player/death.wav            estertor que se apaga y se quiebra, y el cuerpo que cae
   credits/gain.wav            dos monedas (créditos por daño parcial)

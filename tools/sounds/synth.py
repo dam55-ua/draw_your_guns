@@ -213,6 +213,19 @@ def fade_out(x, dur):
     return x
 
 
+def loop_crossfade(x, length, fade=0.15):
+    """Convierte un sonido continuo (ruido de motor, mecha...) en un bucle sin
+    corte: x debe durar al menos length + fade segundos. Lo que pasa del final se
+    funde (a potencia constante) con el principio, así el último instante enlaza
+    con el primero."""
+    L, F = n(length), n(fade)
+    assert len(x) >= L + F
+    out = x[:L].copy()
+    k = np.linspace(0.0, 1.0, F)
+    out[:F] = x[:F] * np.sin(k * math.pi / 2) + x[L:L + F] * np.cos(k * math.pi / 2)
+    return out
+
+
 def echo(x, delay, feedback=0.35, taps=3):
     """Ecos simples (repeticiones atenuadas)."""
     return mix(x, *[at(x * feedback ** k, delay * k) for k in range(1, taps + 1)])
