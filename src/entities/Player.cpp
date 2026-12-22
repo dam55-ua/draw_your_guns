@@ -1,4 +1,5 @@
 #include <Player.hpp>
+#include <AudioManager.hpp>
 #include <ResourceManager.hpp>
 #include <Weapon.hpp>
 #include <algorithm>
@@ -117,6 +118,7 @@ Player::Player(Team team, Vector2 feetPosition)
 void Player::ResetTurn()
 {
     turnMoveBudget = GameConfig::TURN_MOVE_BUDGET;
+    distanceToStep = 0.0f;
     aimAngleDeg = 0.0f;
     aimPower = 0.0f;
     aimPoint = { 0.0f, 0.0f };
@@ -162,6 +164,9 @@ void Player::Move(float direction, float dt, float minX, float maxX, const Map& 
     }
 
     turnMoveBudget -= std::fabs(dx);
+    if (grounded) distanceToStep -= std::fabs(dx);
+    if (turnMoveBudget <= 0.0f)
+        AudioManager::Get().PlaySfx("player/move_budget_empty.wav");
     movedThisFrame = true;
     facingLeft = (direction < 0.0f);
     position.x = newX;
@@ -171,6 +176,7 @@ void Player::Jump()
 {
     if (!IsAlive() || !grounded) return;
     velocityY = -GameConfig::JUMP_SPEED;
+    AudioManager::Get().PlaySfx("player/jump.wav");
     grounded = false;
 }
 
@@ -188,6 +194,7 @@ void Player::Update(float dt, float groundY, const Map& map)
     thrusting = thrustRequested;
     thrustRequested = false;
 
+    const bool walking = grounded && movedThisFrame;
     UpdateAnimation(dt);
 
     const Rectangle body = GetBounds();
@@ -207,7 +214,16 @@ void Player::Update(float dt, float groundY, const Map& map)
         }
     }
 
-    if (grounded) return;
+    // Esperar a comprobar el apoyo: al salir de un borde ya no hay pisada.
+    if (grounded)
+    {
+        if (walking && distanceToStep <= 0.0f)
+        {
+            AudioManager::Get().PlaySfxVariant("player/step", 3);
+            distanceToStep = 48.0f;
+        }
+        return;
+    }
 
     if (thrusting)
     {
@@ -253,6 +269,8 @@ void Player::Update(float dt, float groundY, const Map& map)
         position.y = groundY;
         velocityY = 0.0f;
         grounded = true;
+        if (IsAlive() && groundY < map.getWaterTopY())
+            AudioManager::Get().PlaySfx("player/land.wav");
     }
 }
 
@@ -418,8 +436,14 @@ int Player::GetRenderFrame() const
 
 void Player::ApplyDamage(float amount)
 {
+    const float previousHp = hp;
     hp -= amount;
     if (hp < 0.0f) hp = 0.0f;
+    if (hp < previousHp)
+    {
+        if (IsAlive()) AudioManager::Get().PlaySfxVariant("player/hurt", 3);
+        else AudioManager::Get().PlaySfx("player/death.wav");
+    }
     if (!IsAlive()) ClearAim();
 }
 

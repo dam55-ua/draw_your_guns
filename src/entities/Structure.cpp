@@ -1,4 +1,5 @@
 #include "Structure.hpp"
+#include <AudioManager.hpp>
 #include <GameTypes.hpp>
 #include <ResourceManager.hpp>
 #include <cmath>
@@ -115,8 +116,11 @@ Color Structure::GetDamageTint() const
 
 void Structure::ApplyDamage(float amount)
 {
+    const float previousHp = hp;
     hp -= amount;
     if (hp < 0.0f) hp = 0.0f;
+    if (hp < previousHp)
+        AudioManager::Get().PlaySfx(IsDestroyed() ? "build/destroy.wav" : "build/damage.wav");
 }
 
 void Structure::Render(Color tint) const

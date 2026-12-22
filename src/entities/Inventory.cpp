@@ -1,4 +1,5 @@
 #include "Inventory.hpp"
+#include <AudioManager.hpp>
 #include <Player.hpp>
 #include <ResourceManager.hpp>
 #include <cmath>
@@ -164,8 +165,11 @@ void Inventory::ConsumeJetpackFuel(int team, float amount)
 void Inventory::RefillJetpackFuel(int team, float amount)
 {
     if (amount <= 0.0f) return;
+    const float previousFuel = jetpackFuel[team];
     jetpackFuel[team] += amount;
     if (jetpackFuel[team] > 100.0f) jetpackFuel[team] = 100.0f;
+    if (jetpackFuel[team] > previousFuel)
+        AudioManager::Get().PlaySfx("player/jetpack_refill.wav");
 }
 
 void Inventory::Replenish(int round)
