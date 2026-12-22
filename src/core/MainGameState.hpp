@@ -40,7 +40,7 @@ class MainGameState : public GameState
         void RequestRestart();
 
         void pause() override {};
-        void resume() override {};
+        void resume() override;
 
     private:
         float GetGroundY() const;

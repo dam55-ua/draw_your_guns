@@ -5,6 +5,7 @@
 #include <StateMachine.hpp>
 #include <MenuBackground.hpp>
 #include <ResourceManager.hpp>
+#include <AudioManager.hpp>
 #include <raylib.h>
 #include <memory>
 #include <vector>
@@ -26,6 +27,9 @@ void MainMenuState::init()
 
     focusIndex = 0;
     activateFocused = false;
+
+    // Los submenús no piden otra pista, así que esta sigue sonando en ellos.
+    AudioManager::Get().PlayMusic("music/menu.ogg");
 }
 
 void MainMenuState::LoadResources()

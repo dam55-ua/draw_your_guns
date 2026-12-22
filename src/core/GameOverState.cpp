@@ -2,6 +2,7 @@
 #include <MainGameState.hpp>
 #include <MainMenuState.hpp>
 #include <StateMachine.hpp>
+#include <AudioManager.hpp>
 #include <raylib.h>
 
 // Evita que la misma pulsacion que mato al jugador reinicie al instante.
@@ -15,6 +16,11 @@ GameOverState::GameOverState(Result result, MapEventConfig config, TeamAccessori
 void GameOverState::init()
 {
     elapsed = 0.0f;
+
+    // Las dos suenan una sola vez.
+    const char* music = (result == Result::Draw) ? "music/draw.ogg" : "music/victory.ogg";
+    AudioManager::Get().StopAllLoops();
+    AudioManager::Get().PlayMusic(music, false);
 }
 
 void GameOverState::handleInput()

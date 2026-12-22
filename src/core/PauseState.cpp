@@ -3,6 +3,7 @@
 #include <ResourceManager.hpp>
 #include <MainGameState.hpp>
 #include <StateMachine.hpp>
+#include <AudioManager.hpp>
 #include <raylib.h>
 
 namespace
@@ -21,6 +22,12 @@ PauseState::PauseState(MainGameState& gameState)
     layout.Update();
     for (int i = 0; i < OPTION_COUNT; ++i)
         buttons[i] = MenuButton(OPTIONS[i], { 415, 200 + i * 92.0f, 450, 72 });
+}
+
+void PauseState::init()
+{
+    AudioManager::Get().StopAllLoops();
+    AudioManager::Get().PlayMusic("music/pause.ogg");
 }
 
 void PauseState::handleInput()

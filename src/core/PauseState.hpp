@@ -10,7 +10,7 @@ class PauseState : public GameState
     public:
         explicit PauseState(MainGameState& gameState);
 
-        void init() override {}
+        void init() override;
         void handleInput() override;
         void update(float deltaTime) override;
         void render() override;
