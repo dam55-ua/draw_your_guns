@@ -126,7 +126,7 @@ void AccessorySelectionState::update(float deltaTime)
 
     for (TeamPicker& picker : pickers)
     {
-        picker.preview.Update(deltaTime, 0.0f);   // animación de reposo
+        picker.preview.UpdateAnimation(deltaTime);   // animación de reposo
 
         if (picker.previousButton.Update(layout, false, false)) ChangeAccessory(picker, -1);
         if (picker.nextButton.Update(layout, false, false))     ChangeAccessory(picker, +1);
