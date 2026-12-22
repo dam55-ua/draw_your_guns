@@ -1,4 +1,5 @@
 #include <MainGameState.hpp>
+#include <UILayout.hpp>
 #include <UfoEvent.hpp>
 #include <WaterRiseEvent.hpp>
 #include <AirstrikeEvent.hpp>
@@ -67,6 +68,9 @@ void MainGameState::init()
 
     // Precarga de recursos de combate.
     auto& resources = ResourceManager::Get();
+    const Font hudFont = resources.GetFont("assets/fonts/LilitaOne-Regular.ttf", 32);
+    if (hudFont.texture.id != GetFontDefault().texture.id)
+        SetTextureFilter(hudFont.texture, TEXTURE_FILTER_BILINEAR);
 
     resources.GetTexture( "assets/sprites/effects/explosion1.png" );
 
@@ -137,6 +141,7 @@ void MainGameState::init()
     explosion = Explosion();
 
     currentPlayerIndex = 0;
+    turnNumber = 1;
     rounds.Reset(static_cast<int>(players.size()));
     pendingShot = std::nullopt;
     players[currentPlayerIndex].ResetTurn();
@@ -1046,6 +1051,7 @@ void MainGameState::NextTurn()
         }
 
         currentPlayerIndex = next;
+        ++turnNumber;
         players[next].ResetTurn();
         events.BeginRound(*this, rounds.GetRound());
     }
@@ -1086,7 +1092,10 @@ void MainGameState::RenderJetpackFuelBar() const
     const Vector2 feet = current.GetPosition();
     const float frameW = static_cast<float>(frame.width) / scale;
     const float frameH = static_cast<float>(frame.height) / scale;
-    const Vector2 topLeft = { feet.x - frameW * 0.5f, feet.y - barBottomOffset - frameH };
+    const Vector2 topLeft = {
+        std::clamp(feet.x - frameW * 0.5f, 0.0f, std::max(0.0f, GetScreenWidth() - frameW)),
+        std::max(0.0f, feet.y - barBottomOffset - frameH)
+    };
 
     DrawTexturePro(frame,
                    { 0.0f, 0.0f, static_cast<float>(frame.width), static_cast<float>(frame.height) },
@@ -1107,80 +1116,103 @@ void MainGameState::RenderJetpackFuelBar() const
 
 void MainGameState::RenderHud() const
 {
-    RenderJetpackFuelBar();
-
     const Player& current = players[currentPlayerIndex];
-    const char* teamName = (current.GetTeam() == Player::Team::Left) ? "IZQUIERDA" : "DERECHA";
-
-    DrawText(TextFormat("Ronda: %d", rounds.GetRound()), GetScreenWidth() - 180, 20, 24, DARKGRAY);
-    DrawText(TextFormat("Turno: equipo %s", teamName), 20, 20, 24, DARKGRAY);
-    DrawText(TextFormat("Movimiento restante: %.0f px", current.GetRemainingMove()), 20, 50, 18, GRAY);
-
-    // Objeto equipado y cantidad del equipo.
     const int team = static_cast<int>(current.GetTeam());
     const Item item = current.GetSelectedItem();
-    if (ItemIsInfinite(item))
+    const bool jetpack = item == Item::Jetpack;
+    const Color accent = team == 0 ? Color{105, 212, 255, 255} : Color{255, 140, 123, 255};
+    const Color gold = {255, 209, 94, 255};
+    const Color panel = {34, 24, 27, 218};
+    const Color muted = {230, 219, 205, 255};
+
+    UILayout layout;
+    layout.Update();
+    if (layout.GetScale() <= 0) return;
+    ResourceManager& resources = ResourceManager::Get();
+    const Font font = resources.GetFont("assets/fonts/LilitaOne-Regular.ttf", 32);
+    auto label = [&](const char* text, float x, float y, float size, Color color, float maxWidth) {
+        float height = layout.ScaleValue(size);
+        const float width = MeasureTextEx(font, text, height, 0).x;
+        if (width > layout.ScaleValue(maxWidth)) height *= layout.ScaleValue(maxWidth) / width;
+        DrawTextEx(font, text, layout.Point(x, y), height, 0, color);
+    };
+    auto icon = [&](const char* path, float x, float y, float w, float h) {
+        const Texture2D texture = resources.GetTexture(path, true);
+        if (!texture.id) return;
+        const float scale = std::min(w / texture.width, h / texture.height);
+        const float iw = texture.width * scale;
+        const float ih = texture.height * scale;
+        DrawTexturePro(texture, {0, 0, float(texture.width), float(texture.height)},
+                       layout.Rect(x + (w - iw) / 2, y + (h - ih) / 2, iw, ih), {0, 0}, 0, WHITE);
+    };
+
+    // Anclar los paneles a las esquinas incluso si la pantalla no es 16:9.
+    const Vector2 origin = layout.Point(0, 0);
+    const float left = 16 - origin.x / layout.GetScale();
+    const float right = 1280 - left - 416;
+    const float top = 16 - origin.y / layout.GetScale();
+    const float bottom = 720 - top;
+    const float y = current.GetBounds().y < layout.Point(0, top + 160).y ? bottom - 166 : top;
+
+    DrawRectangleRounded(layout.Rect(left, y, 350, 108), 0.26f, 8, panel);
+    label(team == 0 ? "EQUIPO IZQUIERDO" : "EQUIPO DERECHO", left + 16, y + 10, 22, accent, 190);
+    label(TextFormat("Jugador %d", currentPlayerIndex / 2 + 1), left + 16, y + 36, 28, WHITE, 133);
+    icon("assets/sprites/ui/icono_vida.png", left + 153, y + 38, 27, 24);
+    label(TextFormat("%.0f", current.GetHp()), left + 185, y + 37, 24, WHITE, 46);
+    label(TextFormat("RONDA %d", rounds.GetRound()), left + 239, y + 12, 19, gold, 98);
+    label(TextFormat("Turno %d", turnNumber), left + 239, y + 40, 20, WHITE, 98);
+
+    label("Movimiento", left + 16, y + 76, 18, muted, 104);
+    const float move = current.GetRemainingMove() / GameConfig::TURN_MOVE_BUDGET;
+    DrawRectangleRounded(layout.Rect(left + 128, y + 81, 206, 10), 1, 8, Fade(WHITE, 0.24f));
+    if (move > 0)
+        DrawRectangleRounded(layout.Rect(left + 128, y + 81, 206 * move, 10), 1, 8, accent);
+
+    const int cost = jetpack ? 0 : GetPowerLevelCost(powerLevel, item);
+    const bool insufficient = !credits.CanAfford(team, cost);
+    const bool limit = !jetpack && powerLevel < GameConfig::POWER_LEVEL_MAX &&
+                       !credits.CanAfford(team, GetPowerLevelCost(powerLevel + 1, item));
+    DrawRectangleRounded(layout.Rect(right, y, 416, 108), 0.26f, 8, panel);
+    icon("assets/sprites/ui/panel_menu_armas.png", right + 5, y + 4, 104, 67);
+    icon(ItemTexturePath(item), right + 21, y + 16, 72, 42);
+    label(ItemName(item), right + 115, y + 10, 26, WHITE, 141);
+    const char* ammo = jetpack ? TextFormat("Combustible %d%%", inventory.GetAmount(item, team))
+                     : ItemIsInfinite(item) ? "Mun. ilimitada" : TextFormat("Mun. x%d", inventory.GetAmount(item, team));
+    label(ammo, right + 115, y + 40, 18, muted, 146);
+    icon("assets/sprites/ui/icono_credito1.png", right + 270, y + 13, 35, 35);
+    label(TextFormat("%d cr", credits.Get(team)), right + 311, y + 14, 28, gold, 90);
+
+    if (jetpack)
     {
-        DrawText(TextFormat("Objeto: %s", ItemName(item)),
-                 GetScreenWidth() - 240, 50, 18, DARKGRAY);
+        RenderJetpackFuelBar();
+        label("W / Arriba   Impulsar", right + 16, y + 74, 19, gold, 380);
     }
     else
     {
-        DrawText(TextFormat("Objeto: %s (x%d)", ItemName(item), inventory.GetAmount(item, team)),
-                 GetScreenWidth() - 240, 50, 18, DARKGRAY);
+        label("Potencia", right + 16, y + 75, 18, muted, 78);
+        const float segment = 112.0f / GameConfig::POWER_LEVEL_MAX;
+        for (int i = 0; i < GameConfig::POWER_LEVEL_MAX; ++i)
+            DrawRectangleRounded(layout.Rect(right + 100 + i * segment, y + 79, segment - 4, 12),
+                                 0.45f, 6, i < powerLevel ? gold : Fade(WHITE, 0.24f));
+
+        icon("assets/sprites/ui/icono_credito2.png", right + 260, y + 72, 24, 24);
+        label(TextFormat("Coste: %d cr", cost), right + 290, y + 74, 19, insufficient ? RED : WHITE, 112);
+        if (insufficient || limit)
+            label(insufficient ? "Saldo insuficiente" : "Falta saldo para subir", right + 263, y + 46,
+                  15, Color{255, 159, 126, 255}, 140);
     }
 
-    // Créditos del equipo en turno (issue #94), debajo del objeto equipado.
-    DrawText(TextFormat("Créditos: %d", credits.Get(team)),
-             GetScreenWidth() - 240, 76, 18, GOLD);
-
-    // Nivel de potencia mientras se apunta (el jetpack no dispara).
-    if (current.IsAiming() && item != Item::Jetpack)
-    {
-        const int cost = GetPowerLevelCost(powerLevel, item);
-        const char* costText = cost > 0 ? TextFormat("%d cr", cost) : "gratis";
-        const char* levelText = TextFormat("Potencia: nivel %d/%d (%s)",
-                                           powerLevel, GameConfig::POWER_LEVEL_MAX, costText);
-        const char* hintText = "Rueda del ratón: cambiar nivel";
-        // Alineados a la derecha para que no se salgan de la pantalla.
-        DrawText(levelText, GetScreenWidth() - 20 - MeasureText(levelText, 18), 100, 18,
-                 powerLevel > 1 ? ORANGE : DARKGRAY);
-        DrawText(hintText, GetScreenWidth() - 20 - MeasureText(hintText, 14), 122, 14, GRAY);
-    }
-
-    for (int i = 0; i < static_cast<int>(players.size()); ++i)
-    {
-        const char* name = (players[i].GetTeam() == Player::Team::Left) ? "IZQ" : "DER";
-        const Color color = (players[i].GetTeam() == Player::Team::Left) ? BLUE : RED;
-        DrawText(TextFormat("%s: %.0f HP", name, players[i].GetHp()), 20, 76 + i * 24, 18, color);
-    }
-
-    
-    const float lastShotY = 76.0f + static_cast<float>(players.size()) * 24.0f + 4.0f;
-    if (pendingShot.has_value())
-    {
-        const ShotData& shot = *pendingShot;
-        DrawText(TextFormat("Ultimo disparo [feat/proyectile]: origen (%.0f, %.0f), angulo %.0f, potencia %.0f",
-                            shot.origin.x, shot.origin.y, shot.angleDeg, shot.power),
-                 20, lastShotY, 18, MAROON);
-    }
-    
-
-    if (buildType.has_value())
-    {
-        DrawText(TextFormat("Construyendo: %s  (click: colocar | R: voltear | clic dcho. o ESC: cancelar)",
-                            Structure::GetName(*buildType)),
-                 20, GetScreenHeight() - 82, 18, MAROON);
-    }
-    else if (!CanBuildThisTurn())
-    {
-        DrawText("Ya has colocado la estructura de este turno", 20, GetScreenHeight() - 82, 18, GRAY);
-    }
-
-    DrawText("Raton: apuntar | Click: disparar | E: estructuras | TAB/I: inventario | ENTER: pasar turno",
-             20, GetScreenHeight() - 56, 18, GRAY);
-    DrawText("A/D o Flechas: mover | W: saltar | ESC: pausa",
-              20, GetScreenHeight() - 30, 18, DARKGRAY);
+    const char* action = jetpack ? "W: impulsar" : "W: saltar    Raton: apuntar    Clic/Espacio: disparar    Rueda: potencia";
+    const char* building = CanBuildThisTurn() ? "E: estructuras" : "Estructura ya colocada";
+    const char* help = TextFormat("A/D o flechas: mover    %s    %s    Tab/I: inventario    Enter: pasar turno    Esc: pausa",
+                                  action, building);
+    if (buildType)
+        help = TextFormat("%s    Clic: colocar    R: voltear    Clic derecho / Esc: cancelar", Structure::GetName(*buildType));
+    const float size = layout.ScaleValue(18);
+    const float width = std::min(1216.0f, MeasureTextEx(font, help, size, 0).x / layout.GetScale());
+    const float helpY = current.GetPosition().y > layout.Point(0, bottom - 40).y ? top + 120 : bottom - 34;
+    DrawRectangleRounded(layout.Rect(624 - width / 2, helpY, width + 32, 34), 0.65f, 8, panel);
+    label(help, 640 - width / 2, helpY + 8, 18, WHITE, width);
 }
 
 void MainGameState::DrawBackground() const

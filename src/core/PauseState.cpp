@@ -1,4 +1,6 @@
 #include <PauseState.hpp>
+#include <MenuBackground.hpp>
+#include <ResourceManager.hpp>
 #include <MainGameState.hpp>
 #include <StateMachine.hpp>
 #include <raylib.h>
@@ -11,13 +13,14 @@ namespace
         "ABANDONAR PARTIDA",
         "CERRAR JUEGO"
     };
-
-    const int OPTION_COUNT = 4;
 }
 
 PauseState::PauseState(MainGameState& gameState)
     : game(gameState)
 {
+    layout.Update();
+    for (int i = 0; i < OPTION_COUNT; ++i)
+        buttons[i] = MenuButton(OPTIONS[i], { 415, 200 + i * 92.0f, 450, 72 });
 }
 
 void PauseState::handleInput()
@@ -61,8 +64,12 @@ void PauseState::handleInput()
     if (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W))
         selected = (selected + OPTION_COUNT - 1) % OPTION_COUNT;
 
-    if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE))
+    layout.Update();
+    const bool activate = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE);
+    for (int i = 0; i < OPTION_COUNT; ++i)
     {
+        if (!buttons[i].Update(layout, i == selected, activate && i == selected)) continue;
+        selected = i;
         switch (selected)
         {
             case 0:
@@ -85,6 +92,7 @@ void PauseState::handleInput()
             default:
                 break;
         }
+        return;
     }
 }
 
@@ -95,65 +103,30 @@ void PauseState::update(float deltaTime)
 
 void PauseState::render()
 {
+    layout.Update();
+    const Font font = ResourceManager::Get().GetFont("assets/fonts/LilitaOne-Regular.ttf", 128);
+    auto centered = [&](const char* text, float y, float size) {
+        const float height = layout.ScaleValue(size);
+        Vector2 pos = layout.Point(640, y);
+        pos.x -= MeasureTextEx(font, text, height, 0).x * 0.5f;
+        DrawTextEx(font, text, pos, height, 0, RAYWHITE);
+    };
+
     BeginDrawing();
-
-    ClearBackground(BLACK);
-
-    const int width  = GetScreenWidth();
-    const int height = GetScreenHeight();
-
-    // Escala sencilla, misma proporcion que el lienzo 1280x720.
-    const float scale = static_cast<float>(height) / 720.0f;
-
-    const char* title = "PAUSA";
-    const int titleSize = static_cast<int>(52.0f * scale);
-    DrawText(title, (width - MeasureText(title, titleSize)) / 2,
-             static_cast<int>(height * 0.18f), titleSize, RAYWHITE);
+    DrawMenuBackground();
+    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.48f));
+    centered("PAUSA", 85, 68);
 
     if (confirm != Confirm::None)
     {
-        const char* line1 = "Cerrar el juego?";
-        if (confirm == Confirm::Abandon){
-            line1 = "El equipo rival ganara la partida.";
-        }
-        const char* line2 = "Seguro?   S / N";
-
-        const int size1 = static_cast<int>(28.0f * scale);
-        const int size2 = static_cast<int>(22.0f * scale);
-
-        DrawText(line1, (width - MeasureText(line1, size1)) / 2,
-                 static_cast<int>(height * 0.45f), size1, RAYWHITE);
-        DrawText(line2, (width - MeasureText(line2, size2)) / 2,
-                 static_cast<int>(height * 0.55f), size2, LIGHTGRAY);
+        centered(confirm == Confirm::Abandon ? "El equipo rival ganara la partida." : "Cerrar el juego?", 300, 34);
+        centered("Confirmar: S     Cancelar: N / Esc", 375, 24);
     }
     else
     {
-        const int size = static_cast<int>(30.0f * scale);
-        const int startY = static_cast<int>(height * 0.40f);
-        const int gap = static_cast<int>(56.0f * scale);
-
-        for (int i = 0; i < OPTION_COUNT; ++i)
-        {
-            const int textWidth = MeasureText(OPTIONS[i], size);
-            const int x = (width - textWidth) / 2;
-            const int y = startY + i * gap;
-
-            if (i == selected)
-            {
-                DrawText(">", x - static_cast<int>(40.0f * scale), y, size, YELLOW);
-                DrawText(OPTIONS[i], x, y, size, RAYWHITE);
-            }
-            else
-            {
-                DrawText(OPTIONS[i], x, y, size, GRAY);
-            }
-        }
-
-        const char* hint = "ESC: continuar";
-        const int hintSize = static_cast<int>(18.0f * scale);
-        DrawText(hint, (width - MeasureText(hint, hintSize)) / 2,
-                 height - static_cast<int>(60.0f * scale), hintSize, DARKGRAY);
+        for (const MenuButton& button : buttons)
+            button.Draw(layout, font);
+        centered("Esc  Continuar", 610, 22);
     }
-
     EndDrawing();
 }
