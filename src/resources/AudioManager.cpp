@@ -1,9 +1,16 @@
 #include "AudioManager.hpp"
 #include "ResourceManager.hpp"
+#include <algorithm>
 
 namespace
 {
     const char* SOUNDS_DIR = "assets/sounds/";
+    const float MUSIC_FADE_SECONDS = 0.4f;   // lo que tarda en bajar o en subir
+
+    std::string FullPath(const std::string& path)
+    {
+        return ResourceManager::Get().GetBasePath() + SOUNDS_DIR + path;
+    }
 }
 
 AudioManager& AudioManager::Get()
@@ -21,7 +28,7 @@ Sound& AudioManager::GetSound(const std::string& path)
     }
 
     Sound sound = {};
-    const std::string file = ResourceManager::Get().GetBasePath() + SOUNDS_DIR + path;
+    const std::string file = FullPath(path);
 
     if (FileExists(file.c_str()))
     {
@@ -35,6 +42,31 @@ Sound& AudioManager::GetSound(const std::string& path)
     }
 
     return sounds[path] = sound;
+}
+
+Music& AudioManager::GetMusic(const std::string& path)
+{
+    auto it = tracks.find(path);
+    if (it != tracks.end())
+    {
+        return it->second;
+    }
+
+    Music music = {};
+    const std::string file = FullPath(path);
+
+    if (FileExists(file.c_str()))
+    {
+        music = LoadMusicStream(file.c_str());
+    }
+
+    if (music.frameCount == 0)
+    {
+        TraceLog(LOG_WARNING, "AudioManager: no se pudo cargar la música %s",
+                 path.c_str());
+    }
+
+    return tracks[path] = music;
 }
 
 void AudioManager::PlaySfx(const char* path, float volume, float pitch)
@@ -58,6 +90,60 @@ void AudioManager::PlaySfxVariant(const char* basePath, int variants)
     PlaySfx(path.c_str());
 }
 
+void AudioManager::PlayMusic(const char* path, bool loop)
+{
+    requestedMusic = path;
+    requestedLoop = loop;
+}
+
+void AudioManager::Update(float deltaTime)
+{
+    if (!IsAudioDeviceReady()) return;
+
+    const float step = deltaTime / MUSIC_FADE_SECONDS;
+
+    if (currentMusic != requestedMusic)
+    {
+        musicFade = std::max(0.0f, musicFade - step);
+
+        // Si no suena nada (no había pista, faltaba el archivo o ya terminó)
+        // no hay nada que bajar y la nueva entra directamente.
+        const bool playing = !currentMusic.empty() &&
+                             IsMusicStreamPlaying(GetMusic(currentMusic));
+
+        if (musicFade <= 0.0f || !playing)
+        {
+            if (playing) StopMusicStream(GetMusic(currentMusic));
+
+            currentMusic = requestedMusic;
+            musicFade = 0.0f;
+
+            if (!currentMusic.empty())
+            {
+                Music& next = GetMusic(currentMusic);
+                if (next.frameCount > 0)
+                {
+                    next.looping = requestedLoop;
+                    SetMusicVolume(next, 0.0f);
+                    PlayMusicStream(next);
+                }
+            }
+        }
+    }
+    else
+    {
+        musicFade = std::min(1.0f, musicFade + step);
+    }
+
+    if (currentMusic.empty()) return;
+
+    Music& music = GetMusic(currentMusic);
+    if (!IsMusicStreamPlaying(music)) return;   // no se cargó o ya terminó
+
+    SetMusicVolume(music, musicFade);
+    UpdateMusicStream(music);
+}
+
 void AudioManager::UnloadAll()
 {
     for (auto& entry : sounds)
@@ -68,4 +154,16 @@ void AudioManager::UnloadAll()
         }
     }
     sounds.clear();
+
+    for (auto& entry : tracks)
+    {
+        if (entry.second.frameCount > 0)
+        {
+            UnloadMusicStream(entry.second);
+        }
+    }
+    tracks.clear();
+    currentMusic.clear();
+    requestedMusic.clear();
+    musicFade = 0.0f;
 }

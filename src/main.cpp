@@ -35,6 +35,7 @@ int main()
             state_machine.getCurrentState()->handleInput();
             state_machine.getCurrentState()->update(delta_time);
             state_machine.getCurrentState()->render();
+            AudioManager::Get().Update(GetFrameTime());
         }
 
     } // StateMachine y sus estados se destruyen aquí.

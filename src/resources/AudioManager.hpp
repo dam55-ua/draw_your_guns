@@ -21,7 +21,16 @@ class AudioManager
         // player/hurt_1.wav, player/hurt_2.wav o player/hurt_3.wav.
         void PlaySfxVariant(const char* basePath, int variants);
 
-        // Libera todos los sonidos. Llamar antes de CloseAudioDevice().
+        // Cambia de pista: la actual baja hasta callarse y después entra la
+        // nueva desde el principio, así que nunca suenan dos a la vez. Si ya es
+        // la pista pedida no hace nada, por lo que se puede llamar sin
+        // comprobarlo. loop = false para las que suenan una vez (victoria).
+        void PlayMusic(const char* path, bool loop = true);
+
+        // Avanza el fundido y el streaming. Llamar una vez por frame.
+        void Update(float deltaTime);
+
+        // Libera sonidos y música. Llamar antes de CloseAudioDevice().
         void UnloadAll();
 
     private:
@@ -29,8 +38,15 @@ class AudioManager
         ~AudioManager() = default;
 
         Sound& GetSound(const std::string& path);
+        Music& GetMusic(const std::string& path);
 
         // Clave: path. Los que no se pudieron cargar se guardan vacíos
         // (frameCount 0) para no reintentarlo ni repetir el aviso.
         std::unordered_map<std::string, Sound> sounds;
+        std::unordered_map<std::string, Music> tracks;
+
+        std::string currentMusic;    // la que suena ("" = ninguna)
+        std::string requestedMusic;  // la última pedida con PlayMusic
+        bool requestedLoop = true;
+        float musicFade = 0.0f;      // 0 = en silencio, 1 = a su volumen
 };
