@@ -16,6 +16,7 @@ int main()
     ToggleFullscreen();
     SetTargetFPS(60);
     InitAudioDevice();
+    AudioManager::Get().Preload();
 
     float delta_time = 0.0f;
 

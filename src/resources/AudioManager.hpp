@@ -3,6 +3,7 @@
 #include <raylib.h>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 // Gestor de audio. Las rutas son relativas a assets/sounds/ (p. ej.
 // "ui/hover.wav"). Si no hay dispositivo de audio o falta un archivo, avisa
@@ -14,6 +15,10 @@ class AudioManager
 
         AudioManager(const AudioManager&) = delete;
         AudioManager& operator=(const AudioManager&) = delete;
+
+        // Carga todo assets/sounds/ para no leer del disco durante el juego (en
+        // WSL cada lectura para el juego varios ms). Llamar tras InitAudioDevice().
+        void Preload();
 
         void PlaySfx(const char* path, float volume = 1.0f, float pitch = 1.0f);
 
@@ -66,12 +71,17 @@ class AudioManager
 
         Sound& GetSound(const std::string& path);
         Music& GetMusic(const std::string& path);
+        Music LoadStream(const std::string& path);
 
         // Clave: path. Los que no se pudieron cargar se guardan vacíos
         // (frameCount 0) para no reintentarlo ni repetir el aviso.
         std::unordered_map<std::string, Sound> sounds;
         std::unordered_map<std::string, Music> tracks;
         std::unordered_map<std::string, Loop> loops;   // Clave: id
+
+        // Archivos de la música y los bucles. raylib los va descodificando
+        // mientras suenan, así que tienen que seguir en memoria.
+        std::unordered_map<std::string, std::vector<unsigned char>> streamFiles;
 
         std::string currentMusic;    // la que suena ("" = ninguna)
         std::string requestedMusic;  // la última pedida con PlayMusic

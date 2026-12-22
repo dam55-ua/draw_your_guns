@@ -7,29 +7,14 @@ namespace
     const char* SOUNDS_DIR = "assets/sounds/";
     const float MUSIC_FADE_SECONDS = 0.4f;   // lo que tarda en bajar o en subir
 
+    // Audio preparado por adelantado: dos mitades de 1/4 de segundo a 44,1 kHz,
+    // para que la música no se corte si un frame se alarga. El valor por
+    // defecto depende de la versión de raylib (la 5.5 solo guarda unos 66 ms).
+    const int STREAM_BUFFER_FRAMES = 11025;
+
     std::string FullPath(const std::string& path)
     {
         return ResourceManager::Get().GetBasePath() + SOUNDS_DIR + path;
-    }
-
-    // Abre un archivo en streaming. Si no se puede, avisa y lo devuelve vacío.
-    Music LoadStream(const std::string& path)
-    {
-        Music music = {};
-        const std::string file = FullPath(path);
-
-        if (FileExists(file.c_str()))
-        {
-            music = LoadMusicStream(file.c_str());
-        }
-
-        if (music.frameCount == 0)
-        {
-            TraceLog(LOG_WARNING, "AudioManager: no se pudo cargar %s",
-                     path.c_str());
-        }
-
-        return music;
     }
 }
 
@@ -62,6 +47,65 @@ Sound& AudioManager::GetSound(const std::string& path)
     }
 
     return sounds[path] = sound;
+}
+
+// Abre un archivo en streaming desde memoria. Si no se puede, avisa y lo
+// devuelve vacío.
+Music AudioManager::LoadStream(const std::string& path)
+{
+    Music music = {};
+    std::vector<unsigned char>& bytes = streamFiles[path];
+
+    if (bytes.empty())
+    {
+        const std::string file = FullPath(path);
+        int size = 0;
+        unsigned char* data = FileExists(file.c_str()) ? LoadFileData(file.c_str(), &size) : nullptr;
+        if (data != nullptr)
+        {
+            bytes.assign(data, data + size);
+            UnloadFileData(data);
+        }
+    }
+
+    if (!bytes.empty())
+    {
+        SetAudioStreamBufferSizeDefault(STREAM_BUFFER_FRAMES);
+        music = LoadMusicStreamFromMemory(GetFileExtension(path.c_str()), bytes.data(),
+                                          static_cast<int>(bytes.size()));
+    }
+
+    if (music.frameCount == 0)
+    {
+        TraceLog(LOG_WARNING, "AudioManager: no se pudo cargar %s", path.c_str());
+    }
+
+    return music;
+}
+
+void AudioManager::Preload()
+{
+    if (!IsAudioDeviceReady()) return;
+
+    const std::string dir = FullPath("");
+    if (!DirectoryExists(dir.c_str())) return;
+
+    const FilePathList files = LoadDirectoryFilesEx(dir.c_str(), ".wav;.ogg", true);
+    for (unsigned int i = 0; i < files.count; ++i)
+    {
+        // La clave es la misma que usa PlaySfx: relativa y con '/' (en Windows
+        // raylib devuelve '\\').
+        std::string path = files.paths[i];
+        std::replace(path.begin(), path.end(), '\\', '/');
+        const std::size_t start = path.find(SOUNDS_DIR);
+        if (start == std::string::npos) continue;
+        path = path.substr(start + std::string(SOUNDS_DIR).size());
+        path.erase(0, path.find_first_not_of('/'));
+
+        if (IsFileExtension(path.c_str(), ".ogg")) GetMusic(path);
+        else                                       GetSound(path);
+    }
+    UnloadDirectoryFiles(files);
 }
 
 Music& AudioManager::GetMusic(const std::string& path)
@@ -264,6 +308,7 @@ void AudioManager::UnloadAll()
         }
     }
     loops.clear();
+    streamFiles.clear();   // después de cerrar los streams que los usan
 
     currentMusic.clear();
     requestedMusic.clear();
