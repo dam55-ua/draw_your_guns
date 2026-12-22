@@ -1,4 +1,5 @@
 #include "Gravestone.hpp"
+#include <AudioManager.hpp>
 #include <GameTypes.hpp>
 #include <ResourceManager.hpp>
 
@@ -32,6 +33,7 @@ void Gravestone::Update(float dt, float groundY)
         position.y = groundY;
         velocityY = 0.0f;
         grounded = true;
+        AudioManager::Get().PlaySfx("player/gravestone_drop.wav");
     }
 }
 

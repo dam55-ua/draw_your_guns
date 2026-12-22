@@ -1,4 +1,5 @@
 #include <UfoEvent.hpp>
+#include <AudioManager.hpp>
 #include <MainGameState.hpp>
 #include <ResourceManager.hpp>
 #include <algorithm>
@@ -8,6 +9,8 @@ void UfoEvent::Start(MainGameState& game, int round) {
     elapsed = 0;
     attacked = false;
     active = true;
+    AudioManager::Get().PlaySfx("events/ufo_arrive.wav");
+    AudioManager::Get().PlayLoop("ufo", "events/ufo_hover_loop.wav");
     texture = ResourceManager::Get().GetTexture("assets/sprites/events/ufo.png");
     target = game.GetUfoTarget();
     radius = GetScreenWidth() * 0.12f;
@@ -15,12 +18,20 @@ void UfoEvent::Start(MainGameState& game, int round) {
 
 void UfoEvent::Update(MainGameState& game, float dt) {
     if (!active) return;
+    const float previous = elapsed;
     elapsed += dt;
+    AudioManager& audio = AudioManager::Get();
+    if (previous < 2.0f && elapsed >= 2.0f) audio.PlaySfx("events/ufo_charge.wav");
     if (!attacked && elapsed >= 2.5f) {
         attacked = true;
+        audio.PlaySfx("events/ufo_beam.wav");
         game.ApplyEventBlast(target, radius, 60);
     }
-    if (elapsed >= 5.0f) active = false;
+    if (previous < 3.0f && elapsed >= 3.0f) audio.PlaySfx("events/ufo_leave.wav");
+    if (elapsed >= 5.0f) {
+        active = false;
+        audio.StopLoop("ufo");
+    } else audio.PlayLoop("ufo", "events/ufo_hover_loop.wav");
 }
 
 void UfoEvent::Render() const {

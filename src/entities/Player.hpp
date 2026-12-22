@@ -92,6 +92,7 @@ class Player
         Animation animation;
         float animationTime;
         bool movedThisFrame;
+        float distanceToStep = 0.0f;
         bool thrustRequested = false;
         bool thrusting = false;
         Item selectedItem = Item::Pistol;

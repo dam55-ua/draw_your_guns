@@ -20,6 +20,7 @@ void GameOverState::init()
     // Las dos suenan una sola vez.
     const char* music = (result == Result::Draw) ? "music/draw.ogg" : "music/victory.ogg";
     AudioManager::Get().StopAllLoops();
+    AudioManager::Get().PlaySfx(result == Result::Draw ? "game/draw_sting.wav" : "game/victory_sting.wav");
     AudioManager::Get().PlayMusic(music, false);
 }
 

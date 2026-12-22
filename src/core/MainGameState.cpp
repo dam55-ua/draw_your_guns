@@ -59,6 +59,12 @@ MainGameState::MainGameState(MapEventConfig config, TeamAccessories accessories)
 								map(GetScreenWidth(), GetScreenHeight())
 {
 }
+MainGameState::~MainGameState()
+{
+    // La máquina de estados puede sustituir la partida sin llamar a unloadResources.
+    AudioManager::Get().StopAllLoops();
+}
+
 float MainGameState::GetGroundY() const
 {
     return static_cast<float>(GetScreenHeight()) - GameConfig::GROUND_HEIGHT;
@@ -161,7 +167,7 @@ void MainGameState::init()
         ResourceManager::Get().GetTexture("assets/sprites/events/misil.png");
         events.Add(std::make_unique<AirstrikeEvent>(eventConfig.airstrikeStartRound, eventConfig.airstrikeInterval));
     }
-    events.BeginRound(*this, rounds.GetRound());
+    BeginTurn(true);
 }
 
 void MainGameState::ClampPlayerBounds(Player& player, float& minX, float& maxX) const
@@ -226,6 +232,7 @@ void MainGameState::handleInput()
             buildType.reset();
             current.ClearAim();
             structureMenu.Open();
+            AudioManager::Get().PlaySfx("build/menu_open.wav");
         }
         return;
     }
@@ -236,6 +243,7 @@ void MainGameState::handleInput()
         if (const std::optional<StructureType> chosen = structureMenu.Update())
         {
             buildType = chosen;
+            AudioManager::Get().PlaySfx("build/select.wav");
         }
         return;
     }
@@ -250,7 +258,11 @@ void MainGameState::handleInput()
     if (buildType.has_value())
     {
         // Modo construcción: clic coloca, R voltea, clic derecho cancela. ENTER sigue pasando turno.
-        if (IsKeyPressed(KEY_R)) buildFlipped = !buildFlipped;
+        if (IsKeyPressed(KEY_R))
+        {
+            buildFlipped = !buildFlipped;
+            AudioManager::Get().PlaySfx("build/flip.wav");
+        }
 
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {
@@ -258,9 +270,11 @@ void MainGameState::handleInput()
             if (CanPlaceStructure(ghost))
             {
                 structures.push_back(ghost);
+                AudioManager::Get().PlaySfx("build/place.wav");
                 ++structuresPlacedThisTurn;
                 buildType.reset();
             }
+            else AudioManager::Get().PlaySfx("build/invalid.wav");
         }
         else if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) buildType.reset();
         else if (IsKeyPressed(KEY_ENTER)) NextTurn();
@@ -377,6 +391,7 @@ void MainGameState::update(float deltaTime)
     if (inventory.IsOpen())
     {
         // La rueda es modal: congelamos el mundo mientras está abierta.
+        SetJetpackAudio(false);
         return;
     }
 
@@ -425,6 +440,8 @@ void MainGameState::update(float deltaTime)
             {
                 inventory.ConsumeJetpackFuel(team, GameConfig::JETPACK_FUEL_PER_SECOND * deltaTime);
                 current.Thrust();
+                if (inventory.GetJetpackFuel(team) <= 0.0f)
+                    AudioManager::Get().PlaySfx("player/jetpack_empty.wav");
             }
 
             // Depósito vacío: vuelve a la pistola, como con la munición.
@@ -447,6 +464,7 @@ void MainGameState::update(float deltaTime)
 
     // Quien cae al agua muere en el momento y se ahoga (sin explosión ni lápida).
     DrownPlayersInWater();
+    SetJetpackAudio(current.IsAlive() && current.IsThrusting() && current.GetSelectedItem() == Item::Jetpack);
 
     if (!deathSequence.IsActive())
     {
@@ -813,7 +831,11 @@ void MainGameState::UpdateGravestones(float deltaTime)
 void MainGameState::ProcessDeathEvent(DeathEvent event)
 {
     // Ahogado: ni explosión, ni daño al terreno, ni lápida (el render lo hunde y lo desvanece).
-    if (event.drowned) return;
+    if (event.drowned)
+    {
+        AudioManager::Get().PlaySfx("player/drown.wav");
+        return;
+    }
 
     // Posición actual del cuerpo: puede haber caído desde que murió.
     const Player& dead = players[event.playerIndex];
@@ -828,6 +850,7 @@ void MainGameState::ProcessDeathEvent(DeathEvent event)
 
     Explosion deathExplosion;
     deathExplosion.Activate(deathPosition, true);
+    AudioManager::Get().PlaySfx("player/death_explosion.wav");
     deathExplosions.push_back(deathExplosion);
 
     map.destroyTerrainAt(deathPosition, deathExplosion.GetRadius());
@@ -1014,7 +1037,8 @@ bool MainGameState::CheckGameOver()
         return false;
     }
 
-    // Doble KO: empate 
+    AudioManager::Get().PlaySfx("game/team_eliminated.wav");
+    // Doble KO: empate
     if (!leftAlive && !rightAlive)
     {
        state_machine->add_state(std::make_unique<GameOverState>(GameOverState::Result::Draw, eventConfig, teamAccessories), true);
@@ -1031,8 +1055,31 @@ bool MainGameState::CheckGameOver()
     return true;
 }
 
+void MainGameState::SetJetpackAudio(bool active)
+{
+    AudioManager& audio = AudioManager::Get();
+    if (active != jetpackAudio)
+    {
+        audio.PlaySfx(active ? "player/jetpack_start.wav" : "player/jetpack_stop.wav");
+        jetpackAudio = active;
+        if (!active) audio.StopLoop("jetpack");
+    }
+    // PlayLoop es idempotente y recupera el bucle tras StopAllLoops en pausa.
+    if (active) audio.PlayLoop("jetpack", "player/jetpack_loop.wav");
+}
+
+void MainGameState::BeginTurn(bool newRound)
+{
+    AudioManager& audio = AudioManager::Get();
+    if (newRound) audio.PlaySfx("game/round_start.wav");
+    audio.PlaySfx("game/turn_start.wav");
+    events.BeginRound(*this, rounds.GetRound());
+    if (newRound && events.IsActive()) audio.PlaySfx("events/event_announce.wav");
+}
+
 void MainGameState::NextTurn()
 {
+    SetJetpackAudio(false);
     std::vector<bool> alive;
     for (const Player& player : players) alive.push_back(player.GetHp() > 0);
 
@@ -1055,7 +1102,7 @@ void MainGameState::NextTurn()
         currentPlayerIndex = next;
         ++turnNumber;
         players[next].ResetTurn();
-        events.BeginRound(*this, rounds.GetRound());
+        BeginTurn(rounds.GetRound() != roundBefore);
     }
 }
 
@@ -1337,6 +1384,7 @@ void MainGameState::render()
 
 void MainGameState::unloadResources()
 {
+    AudioManager::Get().StopAllLoops();
     map.unloadTerrain();
 }
 
@@ -1410,6 +1458,7 @@ void MainGameState::DrownPlayersInWater()
         }
     }
     if (deaths.empty()) return;
+    AudioManager::Get().PlaySfx("events/splash.wav");
 
     if (deathSequence.IsActive()) {
         // Se suman a la secuencia en curso sin cambiar cómo acaba el turno:

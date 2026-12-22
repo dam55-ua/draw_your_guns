@@ -20,7 +20,7 @@ class MainGameState : public GameState
 {
     public:
         explicit MainGameState(MapEventConfig config = {}, TeamAccessories accessories = {});
-        ~MainGameState() = default;
+        ~MainGameState() override;
 
         void init() override;
         void handleInput() override;
@@ -45,6 +45,9 @@ class MainGameState : public GameState
     private:
         float GetGroundY() const;
         void NextTurn();
+        void BeginTurn(bool newRound);
+        void SetJetpackAudio(bool active);
+        bool jetpackAudio = false;
         void ApplyImpact(Vector2 impactPosition, const Projectile& projectile);
         // Da créditos al equipo que disparó por la vida quitada a un enemigo.
         void RewardHit(int shooterTeam, int victimIndex, float hpLost);
