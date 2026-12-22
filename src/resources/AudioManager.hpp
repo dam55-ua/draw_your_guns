@@ -34,6 +34,18 @@ class AudioManager
         // comprobarlo. loop = false para las que suenan una vez (victoria).
         void PlayMusic(const char* path, bool loop = true);
 
+        // Volúmenes de 0 a 1. El general y el silencio afectan a todo; los
+        // bucles cuentan como efectos. Llamar después de InitAudioDevice().
+        void SetMasterVolume(float v);
+        void SetMusicVolume(float v);
+        void SetSfxVolume(float v);
+        void SetMuted(bool value);
+
+        float GetMasterVolume() const { return masterVolume; }
+        float GetMusicVolume() const { return musicVolume; }
+        float GetSfxVolume() const { return sfxVolume; }
+        bool IsMuted() const { return muted; }
+
         // Avanza el fundido y el streaming de la música y los bucles. Llamar una vez por frame.
         void Update(float deltaTime);
 
@@ -50,6 +62,8 @@ class AudioManager
             Music stream;   // Music y no Sound: los Sound de raylib no se repiten
         };
 
+        void ApplyMasterVolume() const;
+
         Sound& GetSound(const std::string& path);
         Music& GetMusic(const std::string& path);
 
@@ -63,4 +77,9 @@ class AudioManager
         std::string requestedMusic;  // la última pedida con PlayMusic
         bool requestedLoop = true;
         float musicFade = 0.0f;      // 0 = en silencio, 1 = a su volumen
+
+        float masterVolume = 1.0f;
+        float musicVolume = 1.0f;
+        float sfxVolume = 1.0f;
+        bool muted = false;
 };

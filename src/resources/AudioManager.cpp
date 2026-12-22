@@ -82,7 +82,7 @@ void AudioManager::PlaySfx(const char* path, float volume, float pitch)
     Sound& sound = GetSound(path);
     if (sound.frameCount == 0) return;
 
-    SetSoundVolume(sound, volume);
+    SetSoundVolume(sound, volume * sfxVolume);
     SetSoundPitch(sound, pitch);
     PlaySound(sound);
 }
@@ -119,6 +119,7 @@ void AudioManager::PlayLoop(const char* id, const char* path)
     const Music& stream = it->second.stream;
     if (stream.frameCount > 0 && !IsMusicStreamPlaying(stream))
     {
+        ::SetMusicVolume(stream, sfxVolume);
         PlayMusicStream(stream);
     }
 }
@@ -146,6 +147,38 @@ void AudioManager::PlayMusic(const char* path, bool loop)
     requestedLoop = loop;
 }
 
+// Las funciones con :: son las de raylib, que se llaman igual que las nuestras.
+void AudioManager::ApplyMasterVolume() const
+{
+    if (IsAudioDeviceReady())
+    {
+        ::SetMasterVolume(muted ? 0.0f : masterVolume);
+    }
+}
+
+void AudioManager::SetMasterVolume(float v)
+{
+    masterVolume = std::clamp(v, 0.0f, 1.0f);
+    ApplyMasterVolume();
+}
+
+void AudioManager::SetMuted(bool value)
+{
+    muted = value;
+    ApplyMasterVolume();
+}
+
+// Update aplica el volumen nuevo a la música y a los bucles que ya suenan.
+void AudioManager::SetMusicVolume(float v)
+{
+    musicVolume = std::clamp(v, 0.0f, 1.0f);
+}
+
+void AudioManager::SetSfxVolume(float v)
+{
+    sfxVolume = std::clamp(v, 0.0f, 1.0f);
+}
+
 void AudioManager::Update(float deltaTime)
 {
     if (!IsAudioDeviceReady()) return;
@@ -154,6 +187,7 @@ void AudioManager::Update(float deltaTime)
     {
         if (IsMusicStreamPlaying(entry.second.stream))
         {
+            ::SetMusicVolume(entry.second.stream, sfxVolume);
             UpdateMusicStream(entry.second.stream);
         }
     }
@@ -182,7 +216,7 @@ void AudioManager::Update(float deltaTime)
                 if (next.frameCount > 0)
                 {
                     next.looping = requestedLoop;
-                    SetMusicVolume(next, 0.0f);
+                    ::SetMusicVolume(next, 0.0f);
                     PlayMusicStream(next);
                 }
             }
@@ -198,7 +232,7 @@ void AudioManager::Update(float deltaTime)
     Music& music = GetMusic(currentMusic);
     if (!IsMusicStreamPlaying(music)) return;   // no se cargó o ya terminó
 
-    SetMusicVolume(music, musicFade);
+    ::SetMusicVolume(music, musicFade * musicVolume);
     UpdateMusicStream(music);
 }
 
