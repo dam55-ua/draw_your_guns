@@ -29,11 +29,13 @@ void GameOverState::handleInput()
 
     if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE))
     {
+        AudioManager::Get().PlaySfx("ui/confirm.wav");
         // Reemplaza este estado con una partida nueva (init() regenera el mapa).
         state_machine->add_state(std::make_unique<MainGameState>(config, accessories), true);
     }
     else if (IsKeyPressed(KEY_ESCAPE))
     {
+        AudioManager::Get().PlaySfx("ui/back.wav");
         state_machine->add_state(std::make_unique<MainMenuState>(), true);
     }
 }

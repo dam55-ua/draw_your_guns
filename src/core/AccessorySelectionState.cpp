@@ -4,6 +4,7 @@
 #include <StateMachine.hpp>
 #include <MenuBackground.hpp>
 #include <ResourceManager.hpp>
+#include <AudioManager.hpp>
 #include <raylib.h>
 #include <memory>
 
@@ -86,6 +87,7 @@ void AccessorySelectionState::ChangeAccessory(TeamPicker& picker, int step)
 
     picker.index = (picker.index + step + ACCESSORY_COUNT) % ACCESSORY_COUNT;
     picker.preview.SetAccessory(static_cast<Accessory>(picker.index));
+    AudioManager::Get().PlaySfx("ui/accessory_select.wav");
 }
 
 void AccessorySelectionState::ToggleConfirm(TeamPicker& picker)
@@ -95,6 +97,10 @@ void AccessorySelectionState::ToggleConfirm(TeamPicker& picker)
 
     picker.confirmed = !picker.confirmed;
     picker.confirmButton.SetLabel(picker.confirmed ? "LISTO" : "CONFIRMAR");
+
+    if (AllConfirmed())        AudioManager::Get().PlaySfx("ui/start_match.wav");
+    else if (picker.confirmed) AudioManager::Get().PlaySfx("ui/confirm.wav");
+    else                       AudioManager::Get().PlaySfx("ui/back.wav");
 }
 
 bool AccessorySelectionState::AllConfirmed() const
@@ -108,6 +114,7 @@ void AccessorySelectionState::handleInput()
 {
     if (IsKeyPressed(KEY_ESCAPE))
     {
+        AudioManager::Get().PlaySfx("ui/back.wav");
         state_machine->add_state(std::make_unique<EventSelectionState>(config), true);
         return;
     }
@@ -128,8 +135,11 @@ void AccessorySelectionState::update(float deltaTime)
     {
         picker.preview.UpdateAnimation(deltaTime);   // animación de reposo
 
-        if (picker.previousButton.Update(layout, false, false)) ChangeAccessory(picker, -1);
-        if (picker.nextButton.Update(layout, false, false))     ChangeAccessory(picker, +1);
+        if (!picker.confirmed)   // al confirmar, las flechas se ocultan
+        {
+            if (picker.previousButton.Update(layout, false, false)) ChangeAccessory(picker, -1);
+            if (picker.nextButton.Update(layout, false, false))     ChangeAccessory(picker, +1);
+        }
         if (picker.confirmButton.Update(layout, picker.confirmed, false)) ToggleConfirm(picker);
     }
 
