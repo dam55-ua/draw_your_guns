@@ -21,13 +21,20 @@ class AudioManager
         // player/hurt_1.wav, player/hurt_2.wav o player/hurt_3.wav.
         void PlaySfxVariant(const char* basePath, int variants);
 
+        // Efectos que se repiten hasta pararlos (jetpack, cohete...). El id
+        // distingue bucles que suenan a la vez, aunque usen el mismo archivo.
+        // Si ese bucle ya suena no hace nada: se puede llamar en cada frame.
+        void PlayLoop(const char* id, const char* path);
+        void StopLoop(const char* id);
+        void StopAllLoops();   // al salir de la partida o pausarla
+
         // Cambia de pista: la actual baja hasta callarse y después entra la
         // nueva desde el principio, así que nunca suenan dos a la vez. Si ya es
         // la pista pedida no hace nada, por lo que se puede llamar sin
         // comprobarlo. loop = false para las que suenan una vez (victoria).
         void PlayMusic(const char* path, bool loop = true);
 
-        // Avanza el fundido y el streaming. Llamar una vez por frame.
+        // Avanza el fundido y el streaming de la música y los bucles. Llamar una vez por frame.
         void Update(float deltaTime);
 
         // Libera sonidos y música. Llamar antes de CloseAudioDevice().
@@ -37,6 +44,12 @@ class AudioManager
         AudioManager() = default;
         ~AudioManager() = default;
 
+        struct Loop
+        {
+            std::string path;
+            Music stream;   // Music y no Sound: los Sound de raylib no se repiten
+        };
+
         Sound& GetSound(const std::string& path);
         Music& GetMusic(const std::string& path);
 
@@ -44,6 +57,7 @@ class AudioManager
         // (frameCount 0) para no reintentarlo ni repetir el aviso.
         std::unordered_map<std::string, Sound> sounds;
         std::unordered_map<std::string, Music> tracks;
+        std::unordered_map<std::string, Loop> loops;   // Clave: id
 
         std::string currentMusic;    // la que suena ("" = ninguna)
         std::string requestedMusic;  // la última pedida con PlayMusic

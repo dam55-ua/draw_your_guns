@@ -11,6 +11,26 @@ namespace
     {
         return ResourceManager::Get().GetBasePath() + SOUNDS_DIR + path;
     }
+
+    // Abre un archivo en streaming. Si no se puede, avisa y lo devuelve vacío.
+    Music LoadStream(const std::string& path)
+    {
+        Music music = {};
+        const std::string file = FullPath(path);
+
+        if (FileExists(file.c_str()))
+        {
+            music = LoadMusicStream(file.c_str());
+        }
+
+        if (music.frameCount == 0)
+        {
+            TraceLog(LOG_WARNING, "AudioManager: no se pudo cargar %s",
+                     path.c_str());
+        }
+
+        return music;
+    }
 }
 
 AudioManager& AudioManager::Get()
@@ -52,21 +72,7 @@ Music& AudioManager::GetMusic(const std::string& path)
         return it->second;
     }
 
-    Music music = {};
-    const std::string file = FullPath(path);
-
-    if (FileExists(file.c_str()))
-    {
-        music = LoadMusicStream(file.c_str());
-    }
-
-    if (music.frameCount == 0)
-    {
-        TraceLog(LOG_WARNING, "AudioManager: no se pudo cargar la música %s",
-                 path.c_str());
-    }
-
-    return tracks[path] = music;
+    return tracks[path] = LoadStream(path);
 }
 
 void AudioManager::PlaySfx(const char* path, float volume, float pitch)
@@ -90,6 +96,50 @@ void AudioManager::PlaySfxVariant(const char* basePath, int variants)
     PlaySfx(path.c_str());
 }
 
+void AudioManager::PlayLoop(const char* id, const char* path)
+{
+    if (!IsAudioDeviceReady()) return;
+
+    auto it = loops.find(id);
+
+    // Mismo id con otro archivo: se cambia el sonido de ese bucle.
+    if (it != loops.end() && it->second.path != path)
+    {
+        if (it->second.stream.frameCount > 0) UnloadMusicStream(it->second.stream);
+        loops.erase(it);
+        it = loops.end();
+    }
+
+    if (it == loops.end())
+    {
+        it = loops.emplace(id, Loop{ path, LoadStream(path) }).first;
+        it->second.stream.looping = true;
+    }
+
+    const Music& stream = it->second.stream;
+    if (stream.frameCount > 0 && !IsMusicStreamPlaying(stream))
+    {
+        PlayMusicStream(stream);
+    }
+}
+
+void AudioManager::StopLoop(const char* id)
+{
+    auto it = loops.find(id);
+    if (it != loops.end() && IsMusicStreamPlaying(it->second.stream))
+    {
+        StopMusicStream(it->second.stream);
+    }
+}
+
+void AudioManager::StopAllLoops()
+{
+    for (auto& entry : loops)
+    {
+        StopLoop(entry.first.c_str());
+    }
+}
+
 void AudioManager::PlayMusic(const char* path, bool loop)
 {
     requestedMusic = path;
@@ -99,6 +149,14 @@ void AudioManager::PlayMusic(const char* path, bool loop)
 void AudioManager::Update(float deltaTime)
 {
     if (!IsAudioDeviceReady()) return;
+
+    for (auto& entry : loops)
+    {
+        if (IsMusicStreamPlaying(entry.second.stream))
+        {
+            UpdateMusicStream(entry.second.stream);
+        }
+    }
 
     const float step = deltaTime / MUSIC_FADE_SECONDS;
 
@@ -163,6 +221,16 @@ void AudioManager::UnloadAll()
         }
     }
     tracks.clear();
+
+    for (auto& entry : loops)
+    {
+        if (entry.second.stream.frameCount > 0)
+        {
+            UnloadMusicStream(entry.second.stream);
+        }
+    }
+    loops.clear();
+
     currentMusic.clear();
     requestedMusic.clear();
     musicFade = 0.0f;
