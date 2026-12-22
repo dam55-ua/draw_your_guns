@@ -28,10 +28,13 @@ void PauseState::init()
 {
     AudioManager::Get().StopAllLoops();
     AudioManager::Get().PlayMusic("music/pause.ogg");
+    AudioManager::Get().PlaySfx("ui/open_menu.wav");
 }
 
 void PauseState::handleInput()
 {
+    AudioManager& audio = AudioManager::Get();
+
     // Confirmacion: S = si, N o ESC = no.
     if (confirm != Confirm::None)
     {
@@ -42,6 +45,7 @@ void PauseState::handleInput()
 
             if (action == Confirm::Abandon)
             {
+                audio.PlaySfx("ui/confirm.wav");
                 game.RequestAbandon();
                 state_machine->remove_state(false);
             }
@@ -54,7 +58,10 @@ void PauseState::handleInput()
         }
 
         if (IsKeyPressed(KEY_N) || IsKeyPressed(KEY_ESCAPE))
+        {
+            audio.PlaySfx("ui/back.wav");
             confirm = Confirm::None;
+        }
 
         return;
     }
@@ -62,14 +69,18 @@ void PauseState::handleInput()
     // ESC tambien reanuda.
     if (IsKeyPressed(KEY_ESCAPE))
     {
+        audio.PlaySfx("ui/back.wav");
         state_machine->remove_state(false);
         return;
     }
 
+    const int previousSelected = selected;
     if (IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S))
         selected = (selected + 1) % OPTION_COUNT;
     if (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W))
         selected = (selected + OPTION_COUNT - 1) % OPTION_COUNT;
+    if (selected != previousSelected)
+        audio.PlaySfx("ui/hover.wav");
 
     layout.Update();
     const bool activate = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE);
@@ -77,6 +88,8 @@ void PauseState::handleInput()
     {
         if (!buttons[i].Update(layout, i == selected, activate && i == selected)) continue;
         selected = i;
+        // Abandonar y cerrar piden confirmacion antes.
+        audio.PlaySfx(selected < 2 ? "ui/confirm.wav" : "ui/confirm_dialog.wav");
         switch (selected)
         {
             case 0:

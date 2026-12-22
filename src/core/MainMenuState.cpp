@@ -57,11 +57,14 @@ void MainMenuState::LoadResources()
 void MainMenuState::handleInput()
 {
     const int count = static_cast<int>(buttons.size());
+    const int previousFocus = focusIndex;
 
     if (IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S))
         focusIndex = (focusIndex + 1) % count;
     if (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W))
         focusIndex = (focusIndex + count - 1) % count;
+    if (focusIndex != previousFocus)
+        AudioManager::Get().PlaySfx("ui/hover.wav");
 
     if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE))
         activateFocused = true;
@@ -87,6 +90,10 @@ void MainMenuState::update(float deltaTime)
     }
 
     activateFocused = false;
+
+    // SALIR no suena: el juego se cierra en el acto.
+    if (pressed == 0) AudioManager::Get().PlaySfx("ui/confirm.wav");
+    if (pressed == 1 || pressed == 2) AudioManager::Get().PlaySfx("ui/open_menu.wav");
 
     switch (pressed)
     {
