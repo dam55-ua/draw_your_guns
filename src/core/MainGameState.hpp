@@ -100,6 +100,7 @@ class MainGameState : public GameState
         DeathSequence deathSequence;
         bool eventDeaths = false;
         int currentPlayerIndex;
+        int turnNumber = 1;   // Contador informativo del HUD.
         RoundTracker rounds;
         MapEventConfig eventConfig;
         TeamAccessories teamAccessories;

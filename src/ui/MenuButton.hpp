@@ -22,4 +22,5 @@ private:
     std::string label;
     Rectangle bounds = { 0, 0, 0, 0 };   // coordenadas de diseno
     bool focused = false;
+    bool hovered = false;
 };
