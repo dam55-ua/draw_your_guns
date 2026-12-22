@@ -3,6 +3,7 @@
 #include <MenuBackground.hpp>
 #include <ResourceManager.hpp>
 #include <AudioManager.hpp>
+#include <Settings.hpp>
 #include <raylib.h>
 #include <algorithm>
 #include <cmath>
@@ -75,6 +76,7 @@ void SettingsState::handleInput()
     if (IsKeyPressed(KEY_ESCAPE))
     {
         AudioManager::Get().PlaySfx("ui/back.wav");
+        Settings::Save();
         state_machine->remove_state(false);
         return;
     }

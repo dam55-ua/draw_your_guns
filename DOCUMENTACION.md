@@ -79,6 +79,14 @@ Para evitar partidas estancadas y aportar dinamismo, el escenario evoluciona seg
 * **Subida del Nivel del Mar (A partir de la ronda 17):** Un bloque que representa el agua asciende desde el límite inferior del mapa. La velocidad de ascenso se incrementa de forma exponencial o proporcional con cada nueva ronda transcurrida.
 * **UFO Loco (Ronda 6)**: Aparece un UFO que destruye una parte significativa del mapa. Normalmente el centro.  
 
+### 1.4. Configuración del jugador
+Desde **CONFIGURACIÓN**, en el menú principal, se ajustan el volumen general, el de la música y el de los efectos, silenciar todo y la pantalla completa. Se guarda al salir de la pantalla con ESC y se carga al arrancar el juego, desde este archivo:
+
+* Windows: `%APPDATA%\draw_your_guns\settings.cfg`
+* Linux: `~/.config/draw_your_guns/settings.cfg` (o dentro de `$XDG_CONFIG_HOME`, si está definida, como en el Flatpak)
+
+Si se borra el archivo, el juego vuelve a los valores por defecto.
+
 ---
 
 ## 2. Estrategia de Gestión de Ramas (Git)

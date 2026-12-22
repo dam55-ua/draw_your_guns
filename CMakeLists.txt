@@ -78,6 +78,8 @@ set(CORE_SOURCES
     src/resources/AudioManager.hpp
     src/resources/ResourceManager.cpp
     src/resources/ResourceManager.hpp
+    src/resources/Settings.cpp
+    src/resources/Settings.hpp
     src/ui/MenuBackground.hpp
     src/ui/MenuButton.cpp
     src/ui/MenuButton.hpp
