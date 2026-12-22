@@ -74,6 +74,8 @@ set(CORE_SOURCES
     src/core/GameState.hpp
     src/core/StateMachine.cpp
     src/core/StateMachine.hpp
+    src/resources/AudioManager.cpp
+    src/resources/AudioManager.hpp
     src/resources/ResourceManager.cpp
     src/resources/ResourceManager.hpp
     src/ui/MenuBackground.hpp

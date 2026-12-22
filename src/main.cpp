@@ -1,6 +1,7 @@
 #include <StateMachine.hpp>
 #include <MainMenuState.hpp>
 #include <ResourceManager.hpp>
+#include <AudioManager.hpp>
 #include <memory>
 
 extern "C" {
@@ -14,6 +15,7 @@ int main()
     SetExitKey(KEY_NULL);
     ToggleFullscreen();
     SetTargetFPS(60);
+    InitAudioDevice();
 
     float delta_time = 0.0f;
 
@@ -37,6 +39,8 @@ int main()
 
     } // StateMachine y sus estados se destruyen aquí.
 
+    AudioManager::Get().UnloadAll();
+    CloseAudioDevice();
     ResourceManager::Get().UnloadAll();
     CloseWindow();
 
