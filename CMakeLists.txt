@@ -357,7 +357,8 @@ if(BUILD_TESTING)
     target_link_libraries(event_test_support PUBLIC libCore)
     dyg_set_warnings(event_test_support)
 
-    foreach(test IN ITEMS airstrike_event ufo_event water_rise_event player_terrain_collision)
+    foreach(test IN ITEMS airstrike_event ufo_event water_rise_event player_terrain_collision
+                          inventory projectile map_destruction)
         add_executable(${test}_test tests/${test}_test.cpp)
         target_link_libraries(${test}_test PRIVATE event_test_support)
         dyg_set_warnings(${test}_test)
