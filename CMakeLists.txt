@@ -133,11 +133,11 @@ set(GAME_SOURCES
     src/core/AirstrikeEvent.cpp
     src/core/AirstrikeEvent.hpp
     src/core/CreditWallet.hpp
-    src/core/OptionsState.cpp
-    src/core/OptionsState.hpp
     src/core/PauseState.cpp
     src/core/PauseState.hpp
     src/core/RoundTracker.hpp
+    src/core/SettingsState.cpp
+    src/core/SettingsState.hpp
     src/entities/Accessory.hpp
     src/entities/Explosion.cpp
     src/entities/Explosion.hpp

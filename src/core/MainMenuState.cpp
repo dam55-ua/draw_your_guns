@@ -1,6 +1,6 @@
 #include <MainMenuState.hpp>
 #include <HowToPlayState.hpp>
-#include <OptionsState.hpp>
+#include <SettingsState.hpp>
 #include <EventSelectionState.hpp>
 #include <StateMachine.hpp>
 #include <MenuBackground.hpp>
@@ -12,10 +12,10 @@
 
 MainMenuState::MainMenuState()
     : buttons{
-        MenuButton("JUGAR",      { 760.0f, 130.0f, 450.0f, 86.0f }),
-        MenuButton("COMO JUGAR", { 760.0f, 236.0f, 450.0f, 86.0f }),
-        MenuButton("OPCIONES",   { 760.0f, 342.0f, 450.0f, 86.0f }),
-        MenuButton("SALIR",      { 760.0f, 448.0f, 450.0f, 86.0f })
+        MenuButton("JUGAR",         { 760.0f, 130.0f, 450.0f, 86.0f }),
+        MenuButton("COMO JUGAR",    { 760.0f, 236.0f, 450.0f, 86.0f }),
+        MenuButton("CONFIGURACIÓN", { 760.0f, 342.0f, 450.0f, 86.0f }),
+        MenuButton("SALIR",         { 760.0f, 448.0f, 450.0f, 86.0f })
       }
 {
 }
@@ -99,7 +99,7 @@ void MainMenuState::update(float deltaTime)
     {
         case 0: state_machine->add_state(std::make_unique<EventSelectionState>(), true); break;
         case 1: state_machine->add_state(std::make_unique<HowToPlayState>(), false); break;
-        case 2: state_machine->add_state(std::make_unique<OptionsState>(), false); break;
+        case 2: state_machine->add_state(std::make_unique<SettingsState>(), false); break;
         case 3: state_machine->remove_state(true); break;
         default: break;
     }
