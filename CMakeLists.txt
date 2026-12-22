@@ -343,4 +343,31 @@ if(BUILD_TESTING)
     endif()
 
     add_test(NAME credit_wallet COMMAND credit_wallet_test)
+
+    # Los tres eventos usan MainGameState. Compilamos sus dependencias una
+    # sola vez para los tests, sin el main del juego.
+    set(EVENT_TEST_SOURCES ${GAME_SOURCES})
+    list(REMOVE_ITEM EVENT_TEST_SOURCES src/main.cpp)
+    add_library(event_test_support STATIC ${EVENT_TEST_SOURCES})
+    target_include_directories(event_test_support PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/entities
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/map
+    )
+    target_link_libraries(event_test_support PUBLIC libCore)
+    dyg_set_warnings(event_test_support)
+
+    foreach(event IN ITEMS airstrike_event ufo_event water_rise_event)
+        add_executable(${event}_test tests/${event}_test.cpp)
+        target_link_libraries(${event}_test PRIVATE event_test_support)
+        dyg_set_warnings(${event}_test)
+
+        if(MSVC)
+            target_compile_options(${event}_test PRIVATE /UNDEBUG)
+        else()
+            target_compile_options(${event}_test PRIVATE -UNDEBUG)
+        endif()
+
+        add_test(NAME ${event} COMMAND ${event}_test)
+    endforeach()
 endif()
