@@ -128,7 +128,7 @@ void Player::ClearAim()
     aimPower = 0.0f;
 }
 
-void Player::Move(float direction, float dt, float minX, float maxX)
+void Player::Move(float direction, float dt, float minX, float maxX, const Map& map)
 {
     if (!IsAlive() || direction == 0.0f || turnMoveBudget <= 0.0f) return;
 
@@ -139,12 +139,31 @@ void Player::Move(float direction, float dt, float minX, float maxX)
     if (newX < minX) newX = minX;
     if (newX > maxX) newX = maxX;
 
-    turnMoveBudget -= std::fabs(newX - position.x);
-    if (newX != position.x)
+    // Comprobar toda la franja que barre el cuerpo, también bajo un saliente.
+    const Rectangle body = GetBounds();
+    const float dx = newX - position.x;
+    if (dx == 0.0f) return;
+    const float side = dx > 0 ? body.x + body.width : body.x + dx;
+    const float stepHeight = grounded ? GameConfig::MAX_STEP_HEIGHT : 0.0f;
+    if (map.checkCollision({side, body.y, std::fabs(dx), body.height - stepHeight})) return;
+
+    // Solo andando se puede subir un escalón, y debe quedar espacio para la cabeza.
+    if (grounded)
     {
-        movedThisFrame = true;
-        facingLeft = (direction < 0.0f);
+        for (float y = std::ceil(position.y - stepHeight); y < position.y; ++y)
+        {
+            if (!map.checkCollision({side, y, std::fabs(dx), 1.0f})) continue;
+            const float top = y - body.height;
+            if (map.checkCollision({std::min(body.x, body.x + dx), top,
+                                    body.width + std::fabs(dx), body.y - top})) return;
+            position.y = y;
+            break;
+        }
     }
+
+    turnMoveBudget -= std::fabs(dx);
+    movedThisFrame = true;
+    facingLeft = (direction < 0.0f);
     position.x = newX;
 }
 
@@ -162,7 +181,7 @@ void Player::Thrust()
     grounded = false;   // despega aunque estuviera en el suelo
 }
 
-void Player::Update(float dt, float groundY)
+void Player::Update(float dt, float groundY, const Map& map)
 {
     // El impulso solo dura el fotograma en que se pidió; se guarda en
     // 'thrusting' para que el dibujado sepa si hay que pintar la llama.
@@ -171,8 +190,13 @@ void Player::Update(float dt, float groundY)
 
     UpdateAnimation(dt);
 
+    const Rectangle body = GetBounds();
     if (grounded)
     {
+        // También hay apoyo si solo un extremo de los pies toca el borde.
+        const float row = std::ceil(position.y);
+        if (map.checkCollision({body.x, row, body.width, 1.0f}))
+            groundY = std::min(groundY, row);
         if (groundY > position.y + 1.0f)
         {
             grounded = false;      // ya no hay suelo debajo
@@ -194,7 +218,28 @@ void Player::Update(float dt, float groundY)
     {
         velocityY = -GameConfig::JETPACK_MAX_RISE_SPEED;
     }
-    position.y += velocityY * dt;
+    const float nextY = position.y + velocityY * dt;
+    // Recorrer las filas cruzadas evita saltarse techos o suelos finos entre frames.
+    if (velocityY < 0.0f)
+    {
+        for (float y = std::ceil(body.y) - 1; y >= std::floor(nextY - body.height); --y)
+        {
+            if (!map.checkCollision({body.x, y, body.width, 1.0f})) continue;
+            position.y = y + 1 + body.height;
+            velocityY = 0.0f;
+            return;
+        }
+    }
+    else
+    {
+        for (float y = std::floor(position.y); y <= std::min(nextY, groundY); ++y)
+        {
+            if (!map.checkCollision({body.x, y, body.width, 1.0f})) continue;
+            groundY = y;
+            break;
+        }
+    }
+    position.y = nextY;
 
     // Techo: el sprite completo no puede salir por arriba de la pantalla.
     if (position.y < FEET_IN_FRAME.y)
@@ -301,23 +346,6 @@ ShotData Player::BuildShot() const
     shot.power = aimPower;
     return shot;
 }
-
-bool Player::HasWallAhead(float direction, float deltaTime, const Map& map) const
-{
-    const Rectangle bounds = GetBounds();
-    const float feetY = bounds.y + bounds.height;               // los pies
-    const float limitY = feetY - GameConfig::MAX_STEP_HEIGHT;   // altura máxima que puedo subir sin saltar
-
-    // El sonda cubre justo el próximo paso, para no meternos dentro de la pared.
-    const float probeWidth = GameConfig::MOVE_SPEED * deltaTime + 2.0f;
-
-    // Banda fina de 1 px: si el terreno la cruza, es que es más alto que un escalón.
-    Rectangle band = { 0.0f, limitY, probeWidth, 1.0f };
-    band.x = (direction > 0.0f) ? bounds.x + bounds.width : bounds.x - probeWidth;
-
-    return map.checkCollision(band);
-}
-
 
 Vector2 Player::GetShoulder() const
 {

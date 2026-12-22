@@ -405,7 +405,7 @@ void MainGameState::update(float deltaTime)
 
             if (!HasWallAhead(current, direction, deltaTime))
             {
-                current.Move(direction, deltaTime, minX, maxX);
+                current.Move(direction, deltaTime, minX, maxX, map);
             }
         }
 
@@ -435,7 +435,7 @@ void MainGameState::update(float deltaTime)
         const Vector2 position = player.GetPosition();
         const float groundY = GetGroundYAt(position.x, GameConfig::PLAYER_WIDTH * 0.5f, position.y);
 
-        player.Update(deltaTime, groundY);
+        player.Update(deltaTime, groundY, map);
     }
 
     // Quien cae al agua muere en el momento y se ahoga (sin explosión ni lápida).
@@ -507,10 +507,7 @@ float MainGameState::GetGroundYAt(float x, float halfWidth, float feetY) const
 
 bool MainGameState::HasWallAhead(const Player& player, float direction, float deltaTime) const
 {
-    if (player.HasWallAhead(direction, deltaTime, map)) return true;
-
-    // Misma sonda que Player::HasWallAhead pero cubriendo todo el cuerpo por
-    // encima de un escalón: la pared (o el lado alto de la escalera) frena al jugador.
+    // Las estructuras conservan su propia geometría. Player::Move comprueba el terreno.
     const Rectangle bounds = player.GetBounds();
     const float feetY = bounds.y + bounds.height;
     const float probeWidth = GameConfig::MOVE_SPEED * deltaTime + 2.0f;
