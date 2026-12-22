@@ -1,5 +1,6 @@
 #include <MenuButton.hpp>
 #include <UILayout.hpp>
+#include <AudioManager.hpp>
 #include <utility>
 
 namespace
@@ -25,7 +26,12 @@ bool MenuButton::Update(const UILayout& layout, bool hasFocus, bool activated)
 {
     focused = hasFocus;
 
+    const bool wasHovered = hovered;
     hovered = CheckCollisionPointRec(GetMousePosition(), GetScreenBounds(layout));
+    if (hovered && !wasHovered && updated)
+        AudioManager::Get().PlaySfx("ui/hover.wav");
+    updated = true;
+
     const bool clicked = hovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
 
     return clicked || activated;

@@ -74,8 +74,12 @@ set(CORE_SOURCES
     src/core/GameState.hpp
     src/core/StateMachine.cpp
     src/core/StateMachine.hpp
+    src/resources/AudioManager.cpp
+    src/resources/AudioManager.hpp
     src/resources/ResourceManager.cpp
     src/resources/ResourceManager.hpp
+    src/resources/Settings.cpp
+    src/resources/Settings.hpp
     src/ui/MenuBackground.hpp
     src/ui/MenuButton.cpp
     src/ui/MenuButton.hpp
@@ -131,11 +135,11 @@ set(GAME_SOURCES
     src/core/AirstrikeEvent.cpp
     src/core/AirstrikeEvent.hpp
     src/core/CreditWallet.hpp
-    src/core/OptionsState.cpp
-    src/core/OptionsState.hpp
     src/core/PauseState.cpp
     src/core/PauseState.hpp
     src/core/RoundTracker.hpp
+    src/core/SettingsState.cpp
+    src/core/SettingsState.hpp
     src/entities/Accessory.hpp
     src/entities/Explosion.cpp
     src/entities/Explosion.hpp

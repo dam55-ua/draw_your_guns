@@ -7,6 +7,7 @@
 #include <PauseState.hpp>
 #include <StateMachine.hpp>
 #include <ResourceManager.hpp>
+#include <AudioManager.hpp>
 #include <Weapon.hpp>
 #include <raylib.h>
 #include <initializer_list>
@@ -65,6 +66,7 @@ float MainGameState::GetGroundY() const
 
 void MainGameState::init()
 {
+    AudioManager::Get().PlayMusic("music/gameplay.ogg");
 
     // Precarga de recursos de combate.
     auto& resources = ResourceManager::Get();
@@ -1055,6 +1057,12 @@ void MainGameState::NextTurn()
         players[next].ResetTurn();
         events.BeginRound(*this, rounds.GetRound());
     }
+}
+
+// Al volver de la pausa.
+void MainGameState::resume()
+{
+    AudioManager::Get().PlayMusic("music/gameplay.ogg");
 }
 
 void MainGameState::RequestAbandon()
