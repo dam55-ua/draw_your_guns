@@ -299,6 +299,9 @@ void MainGameState::handleInput()
             const Weapon weapon(item);
             const WeaponStats& stats = weapon.GetStats();
 
+            // Un solo sonido por disparo, aunque la escopeta lance varios perdigones.
+            AudioManager::Get().PlaySfx(stats.shotSound);
+
             // Cobra el nivel de potencia. Si el saldo ya no llega (p. ej. tras
             // comprar munición), baja al nivel más alto que se pueda pagar.
             while (powerLevel > 1 && !credits.TrySpend(team, GetPowerLevelCost(powerLevel, item)))
