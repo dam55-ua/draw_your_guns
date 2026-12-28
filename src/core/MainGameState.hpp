@@ -98,6 +98,7 @@ class MainGameState : public GameState
         int powerLevel = 1;   // 1..POWER_LEVEL_MAX; vuelve a 1 al cambiar de turno
         std::vector<Projectile> projectiles;
         bool shotActive = false;
+        Item shotItem = Item::Pistol;   // arma del disparo en curso
         Explosion explosion;
         std::vector<Explosion> deathExplosions;
         DeathSequence deathSequence;

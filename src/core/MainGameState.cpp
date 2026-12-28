@@ -320,6 +320,7 @@ void MainGameState::handleInput()
 
             projectiles.clear();
             shotActive = true;
+            shotItem = item;
             shotDamageDealt.assign(players.size(), 0.0f);
 
             const int pellets = stats.pellets > 0 ? stats.pellets : 1;
@@ -622,6 +623,13 @@ void MainGameState::UpdateProjectiles(float deltaTime)
 {
     if (!shotActive) return;
 
+    // Bucles del arma que está disparando.
+    AudioManager& audio = AudioManager::Get();
+    if (shotItem == Item::Bazooka)
+        audio.PlayLoop("rocket", "weapons/rocket_loop.wav");
+    if (shotItem == Item::Grenade)
+        audio.PlayLoop("fuse", "weapons/grenade_fuse.wav");
+
     bool anyActive = false;
 
     for (Projectile& projectile : projectiles)
@@ -679,6 +687,7 @@ void MainGameState::UpdateProjectiles(float deltaTime)
                                   GameConfig::GRENADE_BOUNCE,
                                   GameConfig::GRENADE_FRICTION,
                                   GameConfig::GRENADE_STOP_SPEED);
+                AudioManager::Get().PlaySfx("weapons/grenade_bounce.wav");
                 anyActive = true;
             }
             else
@@ -730,6 +739,7 @@ void MainGameState::UpdateProjectiles(float deltaTime)
                                   GameConfig::GRENADE_BOUNCE,
                                   GameConfig::GRENADE_FRICTION,
                                   GameConfig::GRENADE_STOP_SPEED);
+                AudioManager::Get().PlaySfx("weapons/grenade_bounce.wav");
                 anyActive = true;
             }
             else if (projectile.HasFuse())
@@ -740,6 +750,7 @@ void MainGameState::UpdateProjectiles(float deltaTime)
                                   GameConfig::GRENADE_BOUNCE,
                                   GameConfig::GRENADE_FRICTION,
                                   GameConfig::GRENADE_STOP_SPEED);
+                AudioManager::Get().PlaySfx("weapons/grenade_bounce.wav");
                 anyActive = true;
             }
             else
@@ -768,6 +779,9 @@ void MainGameState::UpdateProjectiles(float deltaTime)
     // Todos los perdigones han terminado: acaba el disparo.
     if (!anyActive)
     {
+        AudioManager::Get().StopLoop("rocket");
+        AudioManager::Get().StopLoop("fuse");
+
         projectiles.clear();
         shotActive = false;
 
