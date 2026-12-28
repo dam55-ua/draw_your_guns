@@ -1,8 +1,12 @@
-name: Empaquetado Flatpak en cada release
+name: Paquetes en cada release (Flatpak, .deb y Windows)
 
 # Se lanza al publicar una release. También se puede lanzar a mano desde la
-# pestaña Actions (workflow_dispatch) para probarlo: en ese caso el paquete
-# solo se guarda como artefacto del workflow, no se sube a ninguna release.
+# pestaña Actions (workflow_dispatch) para probarlo: en ese caso los paquetes
+# solo se guardan como artefactos del workflow, no se suben a ninguna release.
+# Cada paquete se genera en su propio trabajo (en paralelo):
+#   flatpak  -> draw_your_guns-<tag>.flatpak            (make dist)
+#   deb      -> draw-your-guns_<versión>_amd64.deb      (make deb, con debian/)
+#   windows  -> draw_your_guns-<versión>-win64.exe/.zip (CPack: NSIS y ZIP)
 on:
   release:
     types: [published]
@@ -69,3 +73,75 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "${{ github.event.release.tag_name }}" "${{ steps.bundle.outputs.name }}" --clobber
+
+  deb:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      # Los mismos pasos que a mano: herramientas de empaquetado y, con
+      # 'apt build-dep .', las Build-Depends de debian/control (debhelper...).
+      - name: Instalar dependencias de construcción
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev lintian
+          sudo apt-get build-dep -y .
+
+      # dpkg-buildpackage (vía make deb) deja el .deb en la raíz del proyecto.
+      - name: Construir el paquete (make deb)
+        id: deb
+        run: |
+          make deb
+          echo "name=$(ls draw-your-guns_*.deb)" >> "$GITHUB_OUTPUT"
+
+      # Falla si lintian encuentra errores (los avisos no paran el workflow).
+      - name: Comprobar el paquete con lintian
+        run: lintian "${{ steps.deb.outputs.name }}"
+
+      - name: Guardar como artefacto del workflow
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.deb.outputs.name }}
+          path: ${{ steps.deb.outputs.name }}
+
+      - name: Adjuntar el paquete a la release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "${{ steps.deb.outputs.name }}" --clobber
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # CPack necesita NSIS (makensis) para el instalador .exe; el ZIP no.
+      - name: Instalar NSIS
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
+            choco install nsis -y --no-progress
+          }
+
+      - name: Configurar y compilar
+        run: |
+          cmake -S . -B build
+          cmake --build build --config Release --parallel
+
+      # cpack genera en build/ el instalador NSIS y el ZIP (ver CMakeLists.txt).
+      - name: Generar el instalador y el ZIP (cpack)
+        working-directory: build
+        run: cpack -C Release
+
+      - name: Guardar como artefacto del workflow
+        uses: actions/upload-artifact@v4
+        with:
+          name: draw_your_guns-windows
+          path: |
+            build/draw_your_guns-*-win64.exe
+            build/draw_your_guns-*-win64.zip
+
+      - name: Adjuntar los paquetes a la release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ github.event.release.tag_name }}" (Get-ChildItem build/draw_your_guns-*-win64.*).FullName --clobber

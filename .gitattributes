@@ -1,0 +1,4 @@
+# Los ficheros de debian/ se usan en Linux: siempre con finales de línea LF,
+# aunque se clonen en Windows con core.autocrlf=true (con CRLF, debian/rules
+# no se puede ejecutar y dpkg-buildpackage falla al leer control/changelog).
+debian/** text eol=lf

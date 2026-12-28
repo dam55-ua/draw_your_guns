@@ -42,7 +42,6 @@
 
 # debug information files
 *.dwo
-game
 .vscode/settings.json
 
 # Directorio de compilación
@@ -52,6 +51,16 @@ game
 /out/
 /.vs/
 CMakeUserPresets.json
+
+# Empaquetado .deb (restos que deja dpkg-buildpackage en debian/)
+/debian/draw-your-guns/
+/debian/.debhelper/
+/debian/debhelper-build-stamp
+/debian/files
+/debian/*.substvars
+/debian/*.debhelper.log
+/debian/*.debhelper
+*.deb
 
 # Empaquetado Flatpak
 /build-flatpak/

@@ -1,4 +1,5 @@
 #include <AirstrikeEvent.hpp>
+#include <AudioManager.hpp>
 #include <MainGameState.hpp>
 #include <ResourceManager.hpp>
 #include <algorithm>
@@ -7,6 +8,7 @@
 void AirstrikeEvent::Start(MainGameState&, int round) {
     if (!ShouldStart(round)) return;
     elapsed = 0;
+    AudioManager::Get().PlaySfx("events/airstrike_siren.wav");
     active = true;
     texture = ResourceManager::Get().GetTexture("assets/sprites/events/misil.png");
     safeStrip = GetRandomValue(0, 4);
@@ -23,6 +25,11 @@ void AirstrikeEvent::Update(MainGameState& game, float dt) {
     const float previous = elapsed;
     elapsed += dt;
     if (elapsed <= 1.5f) return;
+    // Los cuatro misiles empiezan a caer a la vez. Un silbido por oleada.
+    if (previous <= 1.5f) {
+        AudioManager::Get().PlaySfx("events/plane_flyby.wav");
+        AudioManager::Get().PlaySfx("events/missile_whistle.wav");
+    }
     const float distance = 420 * (elapsed - std::max(previous, 1.5f));
     active = false;
     for (auto& missile : missiles) {
@@ -33,8 +40,12 @@ void AirstrikeEvent::Update(MainGameState& game, float dt) {
             const float step = std::min(remaining, 2.0f);
             missile.position.y += step;
             remaining -= step;
-            if (game.AirstrikeHitsWater(missile.position)) missile.active = false;
+            if (game.AirstrikeHitsWater(missile.position)) {
+                AudioManager::Get().PlaySfx("events/splash.wav");
+                missile.active = false;
+            }
             else if (game.AirstrikeHits(missile.position)) {
+                AudioManager::Get().PlaySfx("explosions/large.wav");
                 game.ApplyEventBlast(missile.position, GetScreenWidth() * 0.035f, 40);
                 missile.active = false;
             }

@@ -1,6 +1,8 @@
 #include <StateMachine.hpp>
 #include <MainMenuState.hpp>
 #include <ResourceManager.hpp>
+#include <AudioManager.hpp>
+#include <Settings.hpp>
 #include <memory>
 
 extern "C" {
@@ -12,8 +14,10 @@ int main()
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "Draw your guns!");
     SetExitKey(KEY_NULL);
-    ToggleFullscreen();
     SetTargetFPS(60);
+    InitAudioDevice();
+    Settings::Load();
+    AudioManager::Get().Preload();
 
     float delta_time = 0.0f;
 
@@ -33,10 +37,13 @@ int main()
             state_machine.getCurrentState()->handleInput();
             state_machine.getCurrentState()->update(delta_time);
             state_machine.getCurrentState()->render();
+            AudioManager::Get().Update(GetFrameTime());
         }
 
     } // StateMachine y sus estados se destruyen aquí.
 
+    AudioManager::Get().UnloadAll();
+    CloseAudioDevice();
     ResourceManager::Get().UnloadAll();
     CloseWindow();
 

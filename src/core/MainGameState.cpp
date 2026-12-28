@@ -1,4 +1,5 @@
 #include <MainGameState.hpp>
+#include <UILayout.hpp>
 #include <UfoEvent.hpp>
 #include <WaterRiseEvent.hpp>
 #include <AirstrikeEvent.hpp>
@@ -6,6 +7,7 @@
 #include <PauseState.hpp>
 #include <StateMachine.hpp>
 #include <ResourceManager.hpp>
+#include <AudioManager.hpp>
 #include <Weapon.hpp>
 #include <raylib.h>
 #include <initializer_list>
@@ -14,10 +16,55 @@
 #include <cmath>
 #include <vector>
 
+namespace
+{
+    // Normal y punto de contacto de un círculo que toca un rectángulo (hitbox de
+    // un jugador o una lápida). Sirve para que la granada rebote contra él.
+    struct RectContact
+    {
+        Vector2 point;   // punto de la superficie del rectángulo
+        Vector2 normal;  // hacia fuera del rectángulo
+    };
+
+    RectContact GetRectContact(Vector2 center, const Rectangle& rect)
+    {
+        const float right = rect.x + rect.width;
+        const float bottom = rect.y + rect.height;
+        const Vector2 closest = { std::clamp(center.x, rect.x, right),
+                                  std::clamp(center.y, rect.y, bottom) };
+        const float dx = center.x - closest.x;
+        const float dy = center.y - closest.y;
+        const float length = std::sqrt(dx * dx + dy * dy);
+
+        if (length > 0.0001f)
+        {
+            return { closest, { dx / length, dy / length } };
+        }
+
+        // El centro ya está dentro: sale por el lado más cercano.
+        const float toLeft = center.x - rect.x;
+        const float toRight = right - center.x;
+        const float toTop = center.y - rect.y;
+        const float toBottom = bottom - center.y;
+        const float nearest = std::min({ toLeft, toRight, toTop, toBottom });
+
+        if (nearest == toTop) return { { center.x, rect.y }, { 0.0f, -1.0f } };
+        if (nearest == toLeft) return { { rect.x, center.y }, { -1.0f, 0.0f } };
+        if (nearest == toRight) return { { right, center.y }, { 1.0f, 0.0f } };
+        return { { center.x, bottom }, { 0.0f, 1.0f } };
+    }
+}
+
 MainGameState::MainGameState(MapEventConfig config, TeamAccessories accessories): players{}, projectiles{}, shotActive(false), explosion(), currentPlayerIndex(0), eventConfig(config), teamAccessories(accessories), events(config), pendingShot(std::nullopt), 
 								map(GetScreenWidth(), GetScreenHeight())
 {
 }
+MainGameState::~MainGameState()
+{
+    // La máquina de estados puede sustituir la partida sin llamar a unloadResources.
+    AudioManager::Get().StopAllLoops();
+}
+
 float MainGameState::GetGroundY() const
 {
     return static_cast<float>(GetScreenHeight()) - GameConfig::GROUND_HEIGHT;
@@ -25,9 +72,13 @@ float MainGameState::GetGroundY() const
 
 void MainGameState::init()
 {
+    AudioManager::Get().PlayMusic("music/gameplay.ogg");
 
     // Precarga de recursos de combate.
     auto& resources = ResourceManager::Get();
+    const Font hudFont = resources.GetFont("assets/fonts/LilitaOne-Regular.ttf", 32);
+    if (hudFont.texture.id != GetFontDefault().texture.id)
+        SetTextureFilter(hudFont.texture, TEXTURE_FILTER_BILINEAR);
 
     resources.GetTexture( "assets/sprites/effects/explosion1.png" );
 
@@ -98,6 +149,7 @@ void MainGameState::init()
     explosion = Explosion();
 
     currentPlayerIndex = 0;
+    turnNumber = 1;
     rounds.Reset(static_cast<int>(players.size()));
     pendingShot = std::nullopt;
     players[currentPlayerIndex].ResetTurn();
@@ -115,7 +167,7 @@ void MainGameState::init()
         ResourceManager::Get().GetTexture("assets/sprites/events/misil.png");
         events.Add(std::make_unique<AirstrikeEvent>(eventConfig.airstrikeStartRound, eventConfig.airstrikeInterval));
     }
-    events.BeginRound(*this, rounds.GetRound());
+    BeginTurn(true);
 }
 
 void MainGameState::ClampPlayerBounds(Player& player, float& minX, float& maxX) const
@@ -180,6 +232,7 @@ void MainGameState::handleInput()
             buildType.reset();
             current.ClearAim();
             structureMenu.Open();
+            AudioManager::Get().PlaySfx("build/menu_open.wav");
         }
         return;
     }
@@ -190,6 +243,7 @@ void MainGameState::handleInput()
         if (const std::optional<StructureType> chosen = structureMenu.Update())
         {
             buildType = chosen;
+            AudioManager::Get().PlaySfx("build/select.wav");
         }
         return;
     }
@@ -204,7 +258,11 @@ void MainGameState::handleInput()
     if (buildType.has_value())
     {
         // Modo construcción: clic coloca, R voltea, clic derecho cancela. ENTER sigue pasando turno.
-        if (IsKeyPressed(KEY_R)) buildFlipped = !buildFlipped;
+        if (IsKeyPressed(KEY_R))
+        {
+            buildFlipped = !buildFlipped;
+            AudioManager::Get().PlaySfx("build/flip.wav");
+        }
 
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {
@@ -212,9 +270,11 @@ void MainGameState::handleInput()
             if (CanPlaceStructure(ghost))
             {
                 structures.push_back(ghost);
+                AudioManager::Get().PlaySfx("build/place.wav");
                 ++structuresPlacedThisTurn;
                 buildType.reset();
             }
+            else AudioManager::Get().PlaySfx("build/invalid.wav");
         }
         else if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) buildType.reset();
         else if (IsKeyPressed(KEY_ENTER)) NextTurn();
@@ -239,12 +299,16 @@ void MainGameState::handleInput()
             const Weapon weapon(item);
             const WeaponStats& stats = weapon.GetStats();
 
+            // Un solo sonido por disparo, aunque la escopeta lance varios perdigones.
+            AudioManager::Get().PlaySfx(stats.shotSound);
+
             // Cobra el nivel de potencia. Si el saldo ya no llega (p. ej. tras
             // comprar munición), baja al nivel más alto que se pueda pagar.
             while (powerLevel > 1 && !credits.TrySpend(team, GetPowerLevelCost(powerLevel, item)))
             {
                 --powerLevel;
             }
+            shotPowerLevel = powerLevel;
             const float powerScale = 1.0f + GameConfig::POWER_LEVEL_BONUS
                                           * static_cast<float>(powerLevel - 1);
             const float explosionRadius = stats.explosionRadius * powerScale;
@@ -257,6 +321,7 @@ void MainGameState::handleInput()
 
             projectiles.clear();
             shotActive = true;
+            shotItem = item;
             shotDamageDealt.assign(players.size(), 0.0f);
 
             const int pellets = stats.pellets > 0 ? stats.pellets : 1;
@@ -331,6 +396,7 @@ void MainGameState::update(float deltaTime)
     if (inventory.IsOpen())
     {
         // La rueda es modal: congelamos el mundo mientras está abierta.
+        SetJetpackAudio(false);
         return;
     }
 
@@ -366,7 +432,7 @@ void MainGameState::update(float deltaTime)
 
             if (!HasWallAhead(current, direction, deltaTime))
             {
-                current.Move(direction, deltaTime, minX, maxX);
+                current.Move(direction, deltaTime, minX, maxX, map);
             }
         }
 
@@ -379,6 +445,8 @@ void MainGameState::update(float deltaTime)
             {
                 inventory.ConsumeJetpackFuel(team, GameConfig::JETPACK_FUEL_PER_SECOND * deltaTime);
                 current.Thrust();
+                if (inventory.GetJetpackFuel(team) <= 0.0f)
+                    AudioManager::Get().PlaySfx("player/jetpack_empty.wav");
             }
 
             // Depósito vacío: vuelve a la pistola, como con la munición.
@@ -396,11 +464,12 @@ void MainGameState::update(float deltaTime)
         const Vector2 position = player.GetPosition();
         const float groundY = GetGroundYAt(position.x, GameConfig::PLAYER_WIDTH * 0.5f, position.y);
 
-        player.Update(deltaTime, groundY);
+        player.Update(deltaTime, groundY, map);
     }
 
     // Quien cae al agua muere en el momento y se ahoga (sin explosión ni lápida).
     DrownPlayersInWater();
+    SetJetpackAudio(current.IsAlive() && current.IsThrusting() && current.GetSelectedItem() == Item::Jetpack);
 
     if (!deathSequence.IsActive())
     {
@@ -468,10 +537,7 @@ float MainGameState::GetGroundYAt(float x, float halfWidth, float feetY) const
 
 bool MainGameState::HasWallAhead(const Player& player, float direction, float deltaTime) const
 {
-    if (player.HasWallAhead(direction, deltaTime, map)) return true;
-
-    // Misma sonda que Player::HasWallAhead pero cubriendo todo el cuerpo por
-    // encima de un escalón: la pared (o el lado alto de la escalera) frena al jugador.
+    // Las estructuras conservan su propia geometría. Player::Move comprueba el terreno.
     const Rectangle bounds = player.GetBounds();
     const float feetY = bounds.y + bounds.height;
     const float probeWidth = GameConfig::MOVE_SPEED * deltaTime + 2.0f;
@@ -558,6 +624,13 @@ void MainGameState::UpdateProjectiles(float deltaTime)
 {
     if (!shotActive) return;
 
+    // Bucles del arma que está disparando.
+    AudioManager& audio = AudioManager::Get();
+    if (shotItem == Item::Bazooka)
+        audio.PlayLoop("rocket", "weapons/rocket_loop.wav");
+    if (shotItem == Item::Grenade)
+        audio.PlayLoop("fuse", "weapons/grenade_fuse.wav");
+
     bool anyActive = false;
 
     for (Projectile& projectile : projectiles)
@@ -615,11 +688,14 @@ void MainGameState::UpdateProjectiles(float deltaTime)
                                   GameConfig::GRENADE_BOUNCE,
                                   GameConfig::GRENADE_FRICTION,
                                   GameConfig::GRENADE_STOP_SPEED);
+                AudioManager::Get().PlaySfx("weapons/grenade_bounce.wav");
                 anyActive = true;
             }
             else
             {
                 // Las estructuras paran el proyectil: la pared sirve de cobertura.
+                if (!projectile.IsLargeExplosion())
+                    AudioManager::Get().PlaySfx("impacts/bullet_structure.wav");
                 projectile.Deactivate();
                 ApplyImpact(*structureImpact, projectile);
             }
@@ -635,17 +711,17 @@ void MainGameState::UpdateProjectiles(float deltaTime)
 
         Vector2 impactPoint = positionNow;
         bool hit = false;
+        std::optional<Rectangle> playerBounds;
 
         for (int i = 1; i <= steps; ++i)
         {
             const float t = static_cast<float>(i) / static_cast<float>(steps);
             const Vector2 point = { previous.x + dx * t, previous.y + dy * t };
 
-            // La granada atraviesa jugadores hasta que explota.
             const bool terrainHit = map.checkCollisionProjectile(point, radius);
-            const bool playerHit = !projectile.HasFuse() && CheckPlayerImpact(point, radius);
+            if (!terrainHit) playerBounds = FindPlayerImpactBounds(point, radius);
 
-            if (terrainHit || playerHit)
+            if (terrainHit || playerBounds.has_value())
             {
                 impactPoint = point;
                 hit = true;
@@ -655,7 +731,21 @@ void MainGameState::UpdateProjectiles(float deltaTime)
 
         if (hit)
         {
-            if (projectile.HasFuse())
+            if (projectile.HasFuse() && playerBounds.has_value())
+            {
+                // La granada rebota contra el jugador (o la lápida) sin explotar.
+                // Se saca de la hitbox para que no se quede atrapada dentro.
+                const RectContact contact = GetRectContact(impactPoint, *playerBounds);
+                const Vector2 outside = { contact.point.x + contact.normal.x * radius,
+                                          contact.point.y + contact.normal.y * radius };
+                projectile.Bounce(outside, contact.normal,
+                                  GameConfig::GRENADE_BOUNCE,
+                                  GameConfig::GRENADE_FRICTION,
+                                  GameConfig::GRENADE_STOP_SPEED);
+                AudioManager::Get().PlaySfx("weapons/grenade_bounce.wav");
+                anyActive = true;
+            }
+            else if (projectile.HasFuse())
             {
                 // La granada rebota o rueda por el terreno y sigue la mecha.
                 const Vector2 normal = map.getCollisionNormal(impactPoint, radius);
@@ -663,10 +753,13 @@ void MainGameState::UpdateProjectiles(float deltaTime)
                                   GameConfig::GRENADE_BOUNCE,
                                   GameConfig::GRENADE_FRICTION,
                                   GameConfig::GRENADE_STOP_SPEED);
+                AudioManager::Get().PlaySfx("weapons/grenade_bounce.wav");
                 anyActive = true;
             }
             else
             {
+                if (!projectile.IsLargeExplosion() && !playerBounds.has_value())
+                    AudioManager::Get().PlaySfx("impacts/bullet_ground.wav");
                 projectile.Deactivate();
                 ApplyImpact(impactPoint, projectile);
             }
@@ -691,6 +784,9 @@ void MainGameState::UpdateProjectiles(float deltaTime)
     // Todos los perdigones han terminado: acaba el disparo.
     if (!anyActive)
     {
+        AudioManager::Get().StopLoop("rocket");
+        AudioManager::Get().StopLoop("fuse");
+
         projectiles.clear();
         shotActive = false;
 
@@ -703,11 +799,17 @@ void MainGameState::UpdateProjectiles(float deltaTime)
 
 bool MainGameState::CheckPlayerImpact(Vector2 impactPosition, float radius) const
 {
+    return FindPlayerImpactBounds(impactPosition, radius).has_value();
+}
+
+std::optional<Rectangle> MainGameState::FindPlayerImpactBounds(Vector2 impactPosition, float radius) const
+{
     for (const Gravestone& gravestone : gravestones)
     {
-        if (CheckCollisionCircleRec(impactPosition, radius, gravestone.GetBounds()))
+        const Rectangle bounds = gravestone.GetBounds();
+        if (CheckCollisionCircleRec(impactPosition, radius, bounds))
         {
-            return true;
+            return bounds;
         }
     }
 
@@ -717,13 +819,15 @@ bool MainGameState::CheckPlayerImpact(Vector2 impactPosition, float radius) cons
         if (i == currentPlayerIndex) continue;
         if (!players[i].IsAlive()) continue;
 
-        if (CheckCollisionCircleRec(impactPosition, radius, players[i].GetBounds()))
+        // Hitbox de impacto: incluye la cabeza (issue #105).
+        const Rectangle bounds = players[i].GetHitBounds();
+        if (CheckCollisionCircleRec(impactPosition, radius, bounds))
         {
-            return true;
+            return bounds;
         }
     }
 
-    return false;
+    return std::nullopt;
 }
 
 void MainGameState::UpdateGravestones(float deltaTime)
@@ -749,7 +853,11 @@ void MainGameState::UpdateGravestones(float deltaTime)
 void MainGameState::ProcessDeathEvent(DeathEvent event)
 {
     // Ahogado: ni explosión, ni daño al terreno, ni lápida (el render lo hunde y lo desvanece).
-    if (event.drowned) return;
+    if (event.drowned)
+    {
+        AudioManager::Get().PlaySfx("player/drown.wav");
+        return;
+    }
 
     // Posición actual del cuerpo: puede haber caído desde que murió.
     const Player& dead = players[event.playerIndex];
@@ -764,9 +872,11 @@ void MainGameState::ProcessDeathEvent(DeathEvent event)
 
     Explosion deathExplosion;
     deathExplosion.Activate(deathPosition, true);
+    AudioManager::Get().PlaySfx("player/death_explosion.wav");
     deathExplosions.push_back(deathExplosion);
 
-    map.destroyTerrainAt(deathPosition, deathExplosion.GetRadius());
+    if (map.destroyTerrainAt(deathPosition, deathExplosion.GetRadius()))
+        AudioManager::Get().PlaySfx("explosions/terrain_debris.wav");
     DamageStructuresAt(deathPosition, deathExplosion.GetRadius());
 
     for (int i = 0; i < static_cast<int>(players.size()); ++i)
@@ -821,8 +931,16 @@ void MainGameState::ApplyImpact(Vector2 impactPosition, const Projectile& projec
     const float radius = projectile.GetExplosionRadius();
     const int maxDamage = projectile.GetExplosionDamage();
 
-    explosion.Activate(impactPosition, projectile.IsLargeExplosion(), radius);
-    map.destroyTerrainAt(impactPosition, radius);
+    const bool largeExplosion = projectile.IsLargeExplosion();
+
+    AudioManager& audio = AudioManager::Get();
+    audio.PlaySfx(largeExplosion ? "explosions/large.wav" : "explosions/small.wav");
+    if (shotPowerLevel >= 3)
+        audio.PlaySfx("explosions/level3.wav", 0.7f);
+
+    explosion.Activate(impactPosition, largeExplosion, radius);
+    if (map.destroyTerrainAt(impactPosition, radius))
+        audio.PlaySfx("explosions/terrain_debris.wav");
     DamageStructuresAt(impactPosition, radius);
 
     std::vector<DeathEvent> deaths;
@@ -832,7 +950,8 @@ void MainGameState::ApplyImpact(Vector2 impactPosition, const Projectile& projec
         Player& player = players[i];
         if (player.GetHp() <= 0.0f) continue;
 
-        const Rectangle bounds = player.GetBounds();
+        // Hitbox de impacto: una explosión que solo alcanza la cabeza también daña (issue #105).
+        const Rectangle bounds = player.GetHitBounds();
 
         // Punto del jugador más cercano a la explosión: un impacto directo
         // cuenta como distancia 0 aunque el centro del jugador esté más lejos.
@@ -949,7 +1068,8 @@ bool MainGameState::CheckGameOver()
         return false;
     }
 
-    // Doble KO: empate 
+    AudioManager::Get().PlaySfx("game/team_eliminated.wav");
+    // Doble KO: empate
     if (!leftAlive && !rightAlive)
     {
        state_machine->add_state(std::make_unique<GameOverState>(GameOverState::Result::Draw, eventConfig, teamAccessories), true);
@@ -966,8 +1086,31 @@ bool MainGameState::CheckGameOver()
     return true;
 }
 
+void MainGameState::SetJetpackAudio(bool active)
+{
+    AudioManager& audio = AudioManager::Get();
+    if (active != jetpackAudio)
+    {
+        audio.PlaySfx(active ? "player/jetpack_start.wav" : "player/jetpack_stop.wav");
+        jetpackAudio = active;
+        if (!active) audio.StopLoop("jetpack");
+    }
+    // PlayLoop es idempotente y recupera el bucle tras StopAllLoops en pausa.
+    if (active) audio.PlayLoop("jetpack", "player/jetpack_loop.wav");
+}
+
+void MainGameState::BeginTurn(bool newRound)
+{
+    AudioManager& audio = AudioManager::Get();
+    if (newRound) audio.PlaySfx("game/round_start.wav");
+    audio.PlaySfx("game/turn_start.wav");
+    events.BeginRound(*this, rounds.GetRound());
+    if (newRound && events.IsActive()) audio.PlaySfx("events/event_announce.wav");
+}
+
 void MainGameState::NextTurn()
 {
+    SetJetpackAudio(false);
     std::vector<bool> alive;
     for (const Player& player : players) alive.push_back(player.GetHp() > 0);
 
@@ -988,9 +1131,16 @@ void MainGameState::NextTurn()
         }
 
         currentPlayerIndex = next;
+        ++turnNumber;
         players[next].ResetTurn();
-        events.BeginRound(*this, rounds.GetRound());
+        BeginTurn(rounds.GetRound() != roundBefore);
     }
+}
+
+// Al volver de la pausa.
+void MainGameState::resume()
+{
+    AudioManager::Get().PlayMusic("music/gameplay.ogg");
 }
 
 void MainGameState::RequestAbandon()
@@ -1028,7 +1178,10 @@ void MainGameState::RenderJetpackFuelBar() const
     const Vector2 feet = current.GetPosition();
     const float frameW = static_cast<float>(frame.width) / scale;
     const float frameH = static_cast<float>(frame.height) / scale;
-    const Vector2 topLeft = { feet.x - frameW * 0.5f, feet.y - barBottomOffset - frameH };
+    const Vector2 topLeft = {
+        std::clamp(feet.x - frameW * 0.5f, 0.0f, std::max(0.0f, GetScreenWidth() - frameW)),
+        std::max(0.0f, feet.y - barBottomOffset - frameH)
+    };
 
     DrawTexturePro(frame,
                    { 0.0f, 0.0f, static_cast<float>(frame.width), static_cast<float>(frame.height) },
@@ -1049,80 +1202,103 @@ void MainGameState::RenderJetpackFuelBar() const
 
 void MainGameState::RenderHud() const
 {
-    RenderJetpackFuelBar();
-
     const Player& current = players[currentPlayerIndex];
-    const char* teamName = (current.GetTeam() == Player::Team::Left) ? "IZQUIERDA" : "DERECHA";
-
-    DrawText(TextFormat("Ronda: %d", rounds.GetRound()), GetScreenWidth() - 180, 20, 24, DARKGRAY);
-    DrawText(TextFormat("Turno: equipo %s", teamName), 20, 20, 24, DARKGRAY);
-    DrawText(TextFormat("Movimiento restante: %.0f px", current.GetRemainingMove()), 20, 50, 18, GRAY);
-
-    // Objeto equipado y cantidad del equipo.
     const int team = static_cast<int>(current.GetTeam());
     const Item item = current.GetSelectedItem();
-    if (ItemIsInfinite(item))
+    const bool jetpack = item == Item::Jetpack;
+    const Color accent = team == 0 ? Color{105, 212, 255, 255} : Color{255, 140, 123, 255};
+    const Color gold = {255, 209, 94, 255};
+    const Color panel = {34, 24, 27, 218};
+    const Color muted = {230, 219, 205, 255};
+
+    UILayout layout;
+    layout.Update();
+    if (layout.GetScale() <= 0) return;
+    ResourceManager& resources = ResourceManager::Get();
+    const Font font = resources.GetFont("assets/fonts/LilitaOne-Regular.ttf", 32);
+    auto label = [&](const char* text, float x, float y, float size, Color color, float maxWidth) {
+        float height = layout.ScaleValue(size);
+        const float width = MeasureTextEx(font, text, height, 0).x;
+        if (width > layout.ScaleValue(maxWidth)) height *= layout.ScaleValue(maxWidth) / width;
+        DrawTextEx(font, text, layout.Point(x, y), height, 0, color);
+    };
+    auto icon = [&](const char* path, float x, float y, float w, float h) {
+        const Texture2D texture = resources.GetTexture(path, true);
+        if (!texture.id) return;
+        const float scale = std::min(w / texture.width, h / texture.height);
+        const float iw = texture.width * scale;
+        const float ih = texture.height * scale;
+        DrawTexturePro(texture, {0, 0, float(texture.width), float(texture.height)},
+                       layout.Rect(x + (w - iw) / 2, y + (h - ih) / 2, iw, ih), {0, 0}, 0, WHITE);
+    };
+
+    // Anclar los paneles a las esquinas incluso si la pantalla no es 16:9.
+    const Vector2 origin = layout.Point(0, 0);
+    const float left = 16 - origin.x / layout.GetScale();
+    const float right = 1280 - left - 416;
+    const float top = 16 - origin.y / layout.GetScale();
+    const float bottom = 720 - top;
+    const float y = current.GetBounds().y < layout.Point(0, top + 160).y ? bottom - 166 : top;
+
+    DrawRectangleRounded(layout.Rect(left, y, 350, 108), 0.26f, 8, panel);
+    label(team == 0 ? "EQUIPO IZQUIERDO" : "EQUIPO DERECHO", left + 16, y + 10, 22, accent, 190);
+    label(TextFormat("Jugador %d", currentPlayerIndex / 2 + 1), left + 16, y + 36, 28, WHITE, 133);
+    icon("assets/sprites/ui/icono_vida.png", left + 153, y + 38, 27, 24);
+    label(TextFormat("%.0f", current.GetHp()), left + 185, y + 37, 24, WHITE, 46);
+    label(TextFormat("RONDA %d", rounds.GetRound()), left + 239, y + 12, 19, gold, 98);
+    label(TextFormat("Turno %d", turnNumber), left + 239, y + 40, 20, WHITE, 98);
+
+    label("Movimiento", left + 16, y + 76, 18, muted, 104);
+    const float move = current.GetRemainingMove() / GameConfig::TURN_MOVE_BUDGET;
+    DrawRectangleRounded(layout.Rect(left + 128, y + 81, 206, 10), 1, 8, Fade(WHITE, 0.24f));
+    if (move > 0)
+        DrawRectangleRounded(layout.Rect(left + 128, y + 81, 206 * move, 10), 1, 8, accent);
+
+    const int cost = jetpack ? 0 : GetPowerLevelCost(powerLevel, item);
+    const bool insufficient = !credits.CanAfford(team, cost);
+    const bool limit = !jetpack && powerLevel < GameConfig::POWER_LEVEL_MAX &&
+                       !credits.CanAfford(team, GetPowerLevelCost(powerLevel + 1, item));
+    DrawRectangleRounded(layout.Rect(right, y, 416, 108), 0.26f, 8, panel);
+    icon("assets/sprites/ui/panel_menu_armas.png", right + 5, y + 4, 104, 67);
+    icon(ItemTexturePath(item), right + 21, y + 16, 72, 42);
+    label(ItemName(item), right + 115, y + 10, 26, WHITE, 141);
+    const char* ammo = jetpack ? TextFormat("Combustible %d%%", inventory.GetAmount(item, team))
+                     : ItemIsInfinite(item) ? "Mun. ilimitada" : TextFormat("Mun. x%d", inventory.GetAmount(item, team));
+    label(ammo, right + 115, y + 40, 18, muted, 146);
+    icon("assets/sprites/ui/icono_credito1.png", right + 270, y + 13, 35, 35);
+    label(TextFormat("%d cr", credits.Get(team)), right + 311, y + 14, 28, gold, 90);
+
+    if (jetpack)
     {
-        DrawText(TextFormat("Objeto: %s", ItemName(item)),
-                 GetScreenWidth() - 240, 50, 18, DARKGRAY);
+        RenderJetpackFuelBar();
+        label("W / Arriba   Impulsar", right + 16, y + 74, 19, gold, 380);
     }
     else
     {
-        DrawText(TextFormat("Objeto: %s (x%d)", ItemName(item), inventory.GetAmount(item, team)),
-                 GetScreenWidth() - 240, 50, 18, DARKGRAY);
+        label("Potencia", right + 16, y + 75, 18, muted, 78);
+        const float segment = 112.0f / GameConfig::POWER_LEVEL_MAX;
+        for (int i = 0; i < GameConfig::POWER_LEVEL_MAX; ++i)
+            DrawRectangleRounded(layout.Rect(right + 100 + i * segment, y + 79, segment - 4, 12),
+                                 0.45f, 6, i < powerLevel ? gold : Fade(WHITE, 0.24f));
+
+        icon("assets/sprites/ui/icono_credito2.png", right + 260, y + 72, 24, 24);
+        label(TextFormat("Coste: %d cr", cost), right + 290, y + 74, 19, insufficient ? RED : WHITE, 112);
+        if (insufficient || limit)
+            label(insufficient ? "Saldo insuficiente" : "Falta saldo para subir", right + 263, y + 46,
+                  15, Color{255, 159, 126, 255}, 140);
     }
 
-    // Créditos del equipo en turno (issue #94), debajo del objeto equipado.
-    DrawText(TextFormat("Créditos: %d", credits.Get(team)),
-             GetScreenWidth() - 240, 76, 18, GOLD);
-
-    // Nivel de potencia mientras se apunta (el jetpack no dispara).
-    if (current.IsAiming() && item != Item::Jetpack)
-    {
-        const int cost = GetPowerLevelCost(powerLevel, item);
-        const char* costText = cost > 0 ? TextFormat("%d cr", cost) : "gratis";
-        const char* levelText = TextFormat("Potencia: nivel %d/%d (%s)",
-                                           powerLevel, GameConfig::POWER_LEVEL_MAX, costText);
-        const char* hintText = "Rueda del ratón: cambiar nivel";
-        // Alineados a la derecha para que no se salgan de la pantalla.
-        DrawText(levelText, GetScreenWidth() - 20 - MeasureText(levelText, 18), 100, 18,
-                 powerLevel > 1 ? ORANGE : DARKGRAY);
-        DrawText(hintText, GetScreenWidth() - 20 - MeasureText(hintText, 14), 122, 14, GRAY);
-    }
-
-    for (int i = 0; i < static_cast<int>(players.size()); ++i)
-    {
-        const char* name = (players[i].GetTeam() == Player::Team::Left) ? "IZQ" : "DER";
-        const Color color = (players[i].GetTeam() == Player::Team::Left) ? BLUE : RED;
-        DrawText(TextFormat("%s: %.0f HP", name, players[i].GetHp()), 20, 76 + i * 24, 18, color);
-    }
-
-    
-    const float lastShotY = 76.0f + static_cast<float>(players.size()) * 24.0f + 4.0f;
-    if (pendingShot.has_value())
-    {
-        const ShotData& shot = *pendingShot;
-        DrawText(TextFormat("Ultimo disparo [feat/proyectile]: origen (%.0f, %.0f), angulo %.0f, potencia %.0f",
-                            shot.origin.x, shot.origin.y, shot.angleDeg, shot.power),
-                 20, lastShotY, 18, MAROON);
-    }
-    
-
-    if (buildType.has_value())
-    {
-        DrawText(TextFormat("Construyendo: %s  (click: colocar | R: voltear | clic dcho. o ESC: cancelar)",
-                            Structure::GetName(*buildType)),
-                 20, GetScreenHeight() - 82, 18, MAROON);
-    }
-    else if (!CanBuildThisTurn())
-    {
-        DrawText("Ya has colocado la estructura de este turno", 20, GetScreenHeight() - 82, 18, GRAY);
-    }
-
-    DrawText("Raton: apuntar | Click: disparar | E: estructuras | TAB/I: inventario | ENTER: pasar turno",
-             20, GetScreenHeight() - 56, 18, GRAY);
-    DrawText("A/D o Flechas: mover | W: saltar | ESC: pausa",
-              20, GetScreenHeight() - 30, 18, DARKGRAY);
+    const char* action = jetpack ? "W: impulsar" : "W: saltar    Raton: apuntar    Clic/Espacio: disparar    Rueda: potencia";
+    const char* building = CanBuildThisTurn() ? "E: estructuras" : "Estructura ya colocada";
+    const char* help = TextFormat("A/D o flechas: mover    %s    %s    Tab/I: inventario    Enter: pasar turno    Esc: pausa",
+                                  action, building);
+    if (buildType)
+        help = TextFormat("%s    Clic: colocar    R: voltear    Clic derecho / Esc: cancelar", Structure::GetName(*buildType));
+    const float size = layout.ScaleValue(18);
+    const float width = std::min(1216.0f, MeasureTextEx(font, help, size, 0).x / layout.GetScale());
+    const float helpY = current.GetPosition().y > layout.Point(0, bottom - 40).y ? top + 120 : bottom - 34;
+    DrawRectangleRounded(layout.Rect(624 - width / 2, helpY, width + 32, 34), 0.65f, 8, panel);
+    label(help, 640 - width / 2, helpY + 8, 18, WHITE, width);
 }
 
 void MainGameState::DrawBackground() const
@@ -1239,6 +1415,7 @@ void MainGameState::render()
 
 void MainGameState::unloadResources()
 {
+    AudioManager::Get().StopAllLoops();
     map.unloadTerrain();
 }
 
@@ -1271,12 +1448,13 @@ void MainGameState::ApplyEventBlast(Vector2 center, float radius, float damage)
     Explosion eventExplosion;
     eventExplosion.Activate(center, true, radius);
     deathExplosions.push_back(eventExplosion);
-    map.destroyTerrainAt(center, radius);
+    if (map.destroyTerrainAt(center, radius))
+        AudioManager::Get().PlaySfx("explosions/terrain_debris.wav");
     DamageStructuresAt(center, radius);
     std::vector<DeathEvent> deaths;
     for (int i = 0; i < static_cast<int>(players.size()); ++i) {
         Player& player = players[i];
-        if (!player.IsAlive() || !CheckCollisionCircleRec(center, radius, player.GetBounds())) continue;
+        if (!player.IsAlive() || !CheckCollisionCircleRec(center, radius, player.GetHitBounds())) continue;
         player.ApplyDamage(damage);
         if (!player.IsAlive()) deaths.push_back({player.GetTeam(), i});
     }
@@ -1312,6 +1490,7 @@ void MainGameState::DrownPlayersInWater()
         }
     }
     if (deaths.empty()) return;
+    AudioManager::Get().PlaySfx("events/splash.wav");
 
     if (deathSequence.IsActive()) {
         // Se suman a la secuencia en curso sin cambiar cómo acaba el turno:
@@ -1334,6 +1513,6 @@ bool MainGameState::AirstrikeHits(Vector2 position) const
     if (map.checkCollisionProjectile(position, 4)) return true;
     if (FindStructureImpact(position, position, 4).has_value()) return true;
     for (const auto& player : players)
-        if (player.IsAlive() && CheckCollisionCircleRec(position, 4, player.GetBounds())) return true;
+        if (player.IsAlive() && CheckCollisionCircleRec(position, 4, player.GetHitBounds())) return true;
     return false;
 }

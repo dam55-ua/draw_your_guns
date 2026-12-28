@@ -1,11 +1,13 @@
 #include <MenuButton.hpp>
 #include <UILayout.hpp>
+#include <AudioManager.hpp>
 #include <utility>
 
 namespace
 {
     const Color FILL       = { 245, 161, 28, 255 };
-    const Color FILL_FOCUS = { 255, 188, 72, 255 };
+    const Color FILL_FOCUS = { 116, 42, 18, 255 };
+    const Color HIGHLIGHT  = { 255, 230, 115, 255 };
     const Color BORDER     = {  46,  19,  5, 255 };
     const Color TEXT       = { 255, 244, 224, 255 };
 }
@@ -24,8 +26,13 @@ bool MenuButton::Update(const UILayout& layout, bool hasFocus, bool activated)
 {
     focused = hasFocus;
 
-    const bool over = CheckCollisionPointRec(GetMousePosition(), GetScreenBounds(layout));
-    const bool clicked = over && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    const bool wasHovered = hovered;
+    hovered = CheckCollisionPointRec(GetMousePosition(), GetScreenBounds(layout));
+    if (hovered && !wasHovered && updated)
+        AudioManager::Get().PlaySfx("ui/hover.wav");
+    updated = true;
+
+    const bool clicked = hovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
 
     return clicked || activated;
 }
@@ -39,6 +46,8 @@ void MenuButton::Draw(const UILayout& layout, const Font& font) const
                          0.3f, 8, Fade(BLACK, 0.35f));
 
     DrawRectangleRounded(r, 0.3f, 8, BORDER);
+    if (focused || hovered)
+        DrawRectangleRoundedLinesEx(r, 0.3f, 8, layout.ScaleValue(3), HIGHLIGHT);
 
     const Rectangle inner = {
         r.x + border,
@@ -47,10 +56,7 @@ void MenuButton::Draw(const UILayout& layout, const Font& font) const
         r.height - border * 2.0f
     };
 
-    Color fill = FILL;
-    if (focused)
-        fill = FILL_FOCUS;
-
+    const Color fill = focused ? FILL_FOCUS : (hovered ? HIGHLIGHT : FILL);
     DrawRectangleRounded(inner, 0.25f, 8, fill);
 
     const float size = layout.ScaleValue(30.0f);
@@ -60,5 +66,5 @@ void MenuButton::Draw(const UILayout& layout, const Font& font) const
     DrawTextEx(font, label.c_str(),
                { r.x + (r.width  - textSize.x) * 0.5f,
                  r.y + (r.height - textSize.y) * 0.5f },
-               size, spacing, TEXT);
+               size, spacing, focused ? TEXT : BORDER);
 }

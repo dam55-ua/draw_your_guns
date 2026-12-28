@@ -155,13 +155,41 @@ Para llevar el juego a otro ordenador Windows basta con copiar el `.exe` junto c
 
 ## 7. Integración continua (GitHub Actions)
 
-Nuevo workflow `.github/workflows/build.yml`, que se ejecuta en cada PR a `main` o `develop` y al fusionarlo en esas ramas (salvo cambios solo de ficheros `.md`). También se puede lanzar a mano para probar una rama sin PR:
+### 7.1. Cuándo se ejecutan las pruebas
 
-* **Matriz:** `ubuntu-latest` y `windows-latest` (Visual Studio 2022), con `fail-fast: false` para ver siempre el resultado de los dos sistemas.
-* **Pasos:** en Linux instala las cabeceras de X11/OpenGL; después, en ambos, configura, compila e instala con los mismos comandos del apartado 5.
-* **Artefacto:** en Windows guarda el `.exe` con sus assets, para probar el juego sin compilarlo.
+El workflow [build.yml](.github/workflows/build.yml) define tres formas de iniciar la comprobación.
 
-La CI comprueba que el proyecto compila en ambos sistemas en cada cambio (por ejemplo, detecta un `.cpp` nuevo que no se ha añadido al `CMakeLists.txt`). No ejecuta el juego, porque los runners no tienen pantalla.
+* **Pull request.** Si la rama de destino es `develop` o `main`, las pruebas se lanzan al abrir la PR, al reabrirla y al actualizar su rama de origen con nuevos commits. Se comprueba el resultado de combinar los cambios con la rama de destino antes de integrarlos.
+* **Push.** Cada actualización de `develop` o `main`, tanto por un push directo como al fusionar una PR, vuelve a comprobar el estado de la rama actualizada.
+* **Ejecución manual.** Desde la pestaña Actions se puede elegir una rama y lanzar el workflow con `workflow_dispatch` incluso sin una PR abierta.
+
+Los dos eventos automáticos excluyen los cambios que solo afectan a ficheros Markdown (`paths-ignore: '**.md'`). Si se modifica también código, se ejecutan las pruebas. Una ejecución nueva para la misma referencia cancela la anterior si sigue en curso.
+
+### 7.2. Ejecución en Linux y Windows
+
+GitHub Actions configura el proyecto con CMake, compila en Release y ejecuta CTest antes de comprobar la instalación. La matriz usa `fail-fast: false` para que un fallo en un sistema no cancele el otro. Si falla una prueba, CTest muestra su salida y el trabajo de ese sistema falla. En Windows también se guarda el ejecutable del juego con sus assets como artefacto.
+
+Las pruebas de eventos, colisiones del jugador y destrucción del mapa abren una ventana oculta con `InitWindow()`. Aunque la ventana no sea visible, raylib necesita crear un contexto OpenGL.
+
+* **Linux (`ubuntu-latest`).** Se instalan `xvfb` y `xauth` junto con las dependencias de X11 y OpenGL. El comando `xvfb-run -a ctest --test-dir build -C Release --output-on-failure` ejecuta la suite en una pantalla virtual libre.
+* **Windows (`windows-latest`, MSVC).** Se descarga Mesa3D 26.3.2 para x64, se verifica su SHA-256 y se extraen `opengl32.dll` y `libgallium_wgl.dll` junto a los ejecutables en `build/Release`. El paso de pruebas define `GALLIUM_DRIVER=llvmpipe` para renderizar por CPU y ejecuta `ctest --test-dir build -C Release --output-on-failure`.
+
+### 7.3. Pruebas registradas en CTest
+
+Con `BUILD_TESTING=ON` (valor predeterminado), `ctest --test-dir build -C Release -N` enumera las diez pruebas sin ejecutarlas. [CMakeLists.txt](CMakeLists.txt) mantiene los `assert` activos en Release mediante `/UNDEBUG` en MSVC y `-UNDEBUG` en GCC y Clang.
+
+| Prueba | Qué comprueba |
+| :--- | :--- |
+| `round_events` | Avance de turnos y rondas, jugadores eliminados y activación de eventos. |
+| `death_sequence` | Orden y duración de las fases de muerte por ahogamiento o explosión. |
+| `credit_wallet` | Saldos por equipo, gastos, coste de potencia y créditos por daño. |
+| `airstrike_event` | Rondas de activación, aviso, fin del ataque aéreo y detección del agua. |
+| `ufo_event` | Activación del ovni en la ronda prevista y finalización tras actualizar y dibujar el evento. |
+| `water_rise_event` | Inicio, subida progresiva del agua y límites del nivel. |
+| `player_terrain_collision` | Movimiento, aterrizaje y colisiones con bordes y techos al caer, saltar o usar el jetpack. |
+| `inventory` | Consumo y reposición de munición, independencia de equipos y límites de combustible. |
+| `projectile` | Trayectoria con gravedad, rebotes, reposo, mecha, desactivación y relanzamiento. |
+| `map_destruction` | Destrucción circular del terreno, impactos solapados y detección de suelo y colisiones tras la explosión. |
 
 ---
 

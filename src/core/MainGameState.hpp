@@ -20,7 +20,7 @@ class MainGameState : public GameState
 {
     public:
         explicit MainGameState(MapEventConfig config = {}, TeamAccessories accessories = {});
-        ~MainGameState() = default;
+        ~MainGameState() override;
 
         void init() override;
         void handleInput() override;
@@ -40,11 +40,14 @@ class MainGameState : public GameState
         void RequestRestart();
 
         void pause() override {};
-        void resume() override {};
+        void resume() override;
 
     private:
         float GetGroundY() const;
         void NextTurn();
+        void BeginTurn(bool newRound);
+        void SetJetpackAudio(bool active);
+        bool jetpackAudio = false;
         void ApplyImpact(Vector2 impactPosition, const Projectile& projectile);
         // Da créditos al equipo que disparó por la vida quitada a un enemigo.
         void RewardHit(int shooterTeam, int victimIndex, float hpLost);
@@ -58,6 +61,8 @@ class MainGameState : public GameState
         void DamageStructuresAt(Vector2 center, float radius);
         bool CheckGameOver();
         bool CheckPlayerImpact(Vector2 impactPosition, float radius) const;
+        // Hitbox (jugador o lápida) que toca el proyectil, sin contar al tirador.
+        std::optional<Rectangle> FindPlayerImpactBounds(Vector2 impactPosition, float radius) const;
         // Primer punto del tramo from->to en el que el proyectil toca una estructura.
         std::optional<Vector2> FindStructureImpact(Vector2 from, Vector2 to, float radius) const;
         void UpdateGravestones(float deltaTime);
@@ -93,11 +98,14 @@ class MainGameState : public GameState
         int powerLevel = 1;   // 1..POWER_LEVEL_MAX; vuelve a 1 al cambiar de turno
         std::vector<Projectile> projectiles;
         bool shotActive = false;
+        Item shotItem = Item::Pistol;   // arma del disparo en curso
+        int shotPowerLevel = 1;         // potencia del disparo en curso
         Explosion explosion;
         std::vector<Explosion> deathExplosions;
         DeathSequence deathSequence;
         bool eventDeaths = false;
         int currentPlayerIndex;
+        int turnNumber = 1;   // Contador informativo del HUD.
         RoundTracker rounds;
         MapEventConfig eventConfig;
         TeamAccessories teamAccessories;

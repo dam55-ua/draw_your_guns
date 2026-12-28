@@ -38,6 +38,12 @@ set(APP_ID es.ua.DrawYourGuns)
 # Ruta absoluta de los assets una vez instalado (la usa ResourceManager como DATA_DIR).
 # Equivale a $(PREFIX)/share/draw_your_guns/ del Makefile.
 set(DYG_DATA_DIR "${CMAKE_INSTALL_FULL_DATADIR}/${APP_NAME}/")
+# En Windows el usuario elige la carpeta al instalar, así que no hay una ruta
+# fija: los assets van junto al .exe (ver la instalación más abajo) y
+# ResourceManager los encuentra con GetApplicationDirectory(). DATA_DIR vacío.
+if(WIN32)
+    set(DYG_DATA_DIR "")
+endif()
 
 # MSVC: runtime de C/C++ estático (/MT, /MTd en Debug) para que el .exe no
 # dependa de MSVCP140.dll ni VCRUNTIME140.dll (Visual C++ Redistributable).
@@ -68,8 +74,12 @@ set(CORE_SOURCES
     src/core/GameState.hpp
     src/core/StateMachine.cpp
     src/core/StateMachine.hpp
+    src/resources/AudioManager.cpp
+    src/resources/AudioManager.hpp
     src/resources/ResourceManager.cpp
     src/resources/ResourceManager.hpp
+    src/resources/Settings.cpp
+    src/resources/Settings.hpp
     src/ui/MenuBackground.hpp
     src/ui/MenuButton.cpp
     src/ui/MenuButton.hpp
@@ -125,11 +135,11 @@ set(GAME_SOURCES
     src/core/AirstrikeEvent.cpp
     src/core/AirstrikeEvent.hpp
     src/core/CreditWallet.hpp
-    src/core/OptionsState.cpp
-    src/core/OptionsState.hpp
     src/core/PauseState.cpp
     src/core/PauseState.hpp
     src/core/RoundTracker.hpp
+    src/core/SettingsState.cpp
+    src/core/SettingsState.hpp
     src/entities/Accessory.hpp
     src/entities/Explosion.cpp
     src/entities/Explosion.hpp
@@ -158,6 +168,11 @@ set(GAME_SOURCES
 )
 
 add_executable(${APP_NAME} ${GAME_SOURCES})
+
+# Icono del .exe en Windows (fichero de recursos con el .ico)
+if(WIN32)
+    target_sources(${APP_NAME} PRIVATE windows/draw_your_guns.rc)
+endif()
 
 # PRIVATE: solo el juego usa estos includes. src/ hace falta por los
 # #include "map/Map.hpp"; src/core ya llega desde libCore.
@@ -206,11 +221,16 @@ add_custom_command(TARGET ${APP_NAME} POST_BUILD
 #   <prefix>/share/applications/es.ua.DrawYourGuns.desktop
 #   <prefix>/share/metainfo/es.ua.DrawYourGuns.metainfo.xml
 #   <prefix>/share/icons/hicolor/256x256/apps/es.ua.DrawYourGuns.png
+# En Windows los assets van junto al ejecutable: <prefix>/bin/assets/
 # ---------------------------------------------------------------------------
 install(TARGETS ${APP_NAME} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
-install(DIRECTORY ${ASSETS_DIR}
-        DESTINATION ${CMAKE_INSTALL_DATADIR}/${APP_NAME})
+if(WIN32)
+    install(DIRECTORY ${ASSETS_DIR} DESTINATION ${CMAKE_INSTALL_BINDIR})
+else()
+    install(DIRECTORY ${ASSETS_DIR}
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/${APP_NAME})
+endif()
 
 # Integración con el escritorio: solo tiene sentido en Linux (freedesktop)
 if(UNIX AND NOT APPLE)
@@ -221,6 +241,44 @@ if(UNIX AND NOT APPLE)
             DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
     install(FILES ${FLATPAK_DIR}/${APP_ID}.png
             DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps)
+endif()
+
+# ---------------------------------------------------------------------------
+# Empaquetado para Windows con CPack (empaqueta lo que instalan las reglas de
+# arriba). Tras compilar en Release:
+#   cd build && cpack -C Release
+# Genera en build/:
+#   draw_your_guns-<versión>-win64.exe   instalador NSIS (necesita NSIS instalado)
+#   draw_your_guns-<versión>-win64.zip   versión portable
+# En Linux el .deb se genera con debian/ y 'make deb' (ver DOCUMENTACION.md).
+# ---------------------------------------------------------------------------
+if(WIN32)
+    set(CPACK_GENERATOR "NSIS;ZIP")
+    set(CPACK_PACKAGE_NAME ${APP_NAME})
+    set(CPACK_PACKAGE_VENDOR "Draw your guns! team (DCA, Universidad de Alicante)")
+    set(CPACK_PACKAGE_DESCRIPTION_SUMMARY
+        "Juego de artillería 2D por turnos con terreno destructible")
+    set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/dam55-ua/draw_your_guns")
+    set(CPACK_PACKAGE_FILE_NAME "${APP_NAME}-${PROJECT_VERSION}-win64")
+    set(CPACK_RESOURCE_FILE_LICENSE ${CMAKE_CURRENT_SOURCE_DIR}/LICENSE)
+    # Carpeta por defecto: C:\Program Files\Draw your guns
+    set(CPACK_PACKAGE_INSTALL_DIRECTORY "Draw your guns")
+    # Acceso directo en el menú Inicio: bin\draw_your_guns.exe -> "Draw your guns!"
+    set(CPACK_PACKAGE_EXECUTABLES ${APP_NAME} "Draw your guns!")
+
+    # Opciones del instalador NSIS
+    set(WINDOWS_ICON ${CMAKE_CURRENT_SOURCE_DIR}/windows/${APP_ID}.ico)
+    set(CPACK_NSIS_DISPLAY_NAME "Draw your guns!")
+    set(CPACK_NSIS_PACKAGE_NAME "Draw your guns!")
+    set(CPACK_NSIS_MUI_ICON ${WINDOWS_ICON})
+    set(CPACK_NSIS_MUI_UNIICON ${WINDOWS_ICON})
+    # Icono en "Aplicaciones instaladas" de Windows
+    set(CPACK_NSIS_INSTALLED_ICON_NAME "bin\\\\${APP_NAME}.exe")
+    set(CPACK_NSIS_URL_INFO_ABOUT ${CPACK_PACKAGE_HOMEPAGE_URL})
+    # Si ya hay una versión instalada, ofrece desinstalarla antes
+    set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
+
+    include(CPack)
 endif()
 
 # ---------------------------------------------------------------------------
@@ -289,4 +347,32 @@ if(BUILD_TESTING)
     endif()
 
     add_test(NAME credit_wallet COMMAND credit_wallet_test)
+
+    # Los tres eventos usan MainGameState. Compilamos sus dependencias una
+    # sola vez para los tests, sin el main del juego.
+    set(EVENT_TEST_SOURCES ${GAME_SOURCES})
+    list(REMOVE_ITEM EVENT_TEST_SOURCES src/main.cpp)
+    add_library(event_test_support STATIC ${EVENT_TEST_SOURCES})
+    target_include_directories(event_test_support PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/entities
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/map
+    )
+    target_link_libraries(event_test_support PUBLIC libCore)
+    dyg_set_warnings(event_test_support)
+
+    foreach(test IN ITEMS airstrike_event ufo_event water_rise_event player_terrain_collision
+                          inventory projectile map_destruction)
+        add_executable(${test}_test tests/${test}_test.cpp)
+        target_link_libraries(${test}_test PRIVATE event_test_support)
+        dyg_set_warnings(${test}_test)
+
+        if(MSVC)
+            target_compile_options(${test}_test PRIVATE /UNDEBUG)
+        else()
+            target_compile_options(${test}_test PRIVATE -UNDEBUG)
+        endif()
+
+        add_test(NAME ${test} COMMAND ${test}_test)
+    endforeach()
 endif()

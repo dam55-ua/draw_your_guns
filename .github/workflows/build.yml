@@ -1,8 +1,8 @@
 name: Compilación con CMake (Linux y Windows)
 
 # Comprueba que el proyecto CMake configura, compila, pasa los tests (ctest) e
-# instala tanto en Linux como en Windows. No ejecuta el juego (los runners no
-# tienen pantalla); los tests sí, porque no abren ventana. Se ejecuta:
+# instala tanto en Linux como en Windows. Los tests de eventos abren ventanas
+# ocultas de raylib, por lo que en Linux se usa una pantalla virtual. Se ejecuta:
 #   - En cada PR a main o develop (compila el resultado de fusionar el PR).
 #   - Al fusionar en main o develop (el merge cuenta como push), para comprobar
 #     la rama tras juntarse varios PR.
@@ -39,14 +39,13 @@ jobs:
       - uses: actions/checkout@v4
 
       # raylib se compila desde el código fuente (FetchContent) y en Linux
-      # necesita las cabeceras de X11 y OpenGL. En Windows no hace falta nada:
-      # el runner ya trae Visual Studio 2022 y CMake.
-      - name: Instalar dependencias de raylib (Linux)
+      # necesita las cabeceras de X11 y OpenGL.
+      - name: Instalar dependencias de raylib y de los tests (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libx11-dev libxrandr-dev libxinerama-dev \
-            libxcursor-dev libxi-dev libgl1-mesa-dev
+            libxcursor-dev libxi-dev libgl1-mesa-dev xvfb xauth
 
       # Los mismos comandos que se documentan para compilar a mano.
       # --config Release solo lo usa Visual Studio (en Linux ya es Release por defecto).
@@ -59,7 +58,28 @@ jobs:
       # Ejecuta los tests de tests/ registrados en CTest. Si alguno falla,
       # ctest devuelve un código distinto de 0 y la CI falla. -C Release lo
       # necesita Visual Studio (multiconfiguración); en Linux no afecta.
-      - name: Tests
+      - name: Tests (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a ctest --test-dir build -C Release --output-on-failure
+
+      # Las ventanas ocultas de raylib también necesitan OpenGL. Cargamos
+      # Mesa junto a los ejecutables sin cambiar el controlador del sistema.
+      - name: Preparar OpenGL por software (Windows x64)
+        if: runner.os == 'Windows'
+        run: |
+          $url = 'https://github.com/pal1000/mesa-dist-win/releases/download/26.3.2/mesa3d-26.3.2-release-msvc.7z'
+          $archive = "$env:RUNNER_TEMP\mesa.7z"
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne 'c84f03ab5732298821e9d72c9d459f5301a1f1a98ce9a195f0e5fabfc8056d08') {
+            throw 'SHA-256 de Mesa incorrecto'
+          }
+          tar.exe -xf $archive -C build/Release --strip-components 1 x64/opengl32.dll x64/libgallium_wgl.dll
+          if ($LASTEXITCODE -ne 0) { throw 'Error al extraer Mesa' }
+
+      - name: Tests (Windows)
+        if: runner.os == 'Windows'
+        env:
+          GALLIUM_DRIVER: llvmpipe
         run: ctest --test-dir build -C Release --output-on-failure
 
       - name: Instalar (comprueba las reglas install)

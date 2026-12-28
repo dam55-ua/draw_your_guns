@@ -1,0 +1,5 @@
+draw-your-guns (0.2.0) unstable; urgency=medium
+
+  * Primera versión empaquetada como .deb (#97).
+
+ -- Jonathan Villacis <jva23@alu.ua.es>  Sun, 13 Dec 2026 12:00:00 +0100
