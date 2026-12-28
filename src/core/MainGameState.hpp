@@ -99,6 +99,7 @@ class MainGameState : public GameState
         std::vector<Projectile> projectiles;
         bool shotActive = false;
         Item shotItem = Item::Pistol;   // arma del disparo en curso
+        int shotPowerLevel = 1;         // potencia del disparo en curso
         Explosion explosion;
         std::vector<Explosion> deathExplosions;
         DeathSequence deathSequence;

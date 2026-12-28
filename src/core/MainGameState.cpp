@@ -308,6 +308,7 @@ void MainGameState::handleInput()
             {
                 --powerLevel;
             }
+            shotPowerLevel = powerLevel;
             const float powerScale = 1.0f + GameConfig::POWER_LEVEL_BONUS
                                           * static_cast<float>(powerLevel - 1);
             const float explosionRadius = stats.explosionRadius * powerScale;
@@ -693,6 +694,8 @@ void MainGameState::UpdateProjectiles(float deltaTime)
             else
             {
                 // Las estructuras paran el proyectil: la pared sirve de cobertura.
+                if (!projectile.IsLargeExplosion())
+                    AudioManager::Get().PlaySfx("impacts/bullet_structure.wav");
                 projectile.Deactivate();
                 ApplyImpact(*structureImpact, projectile);
             }
@@ -755,6 +758,8 @@ void MainGameState::UpdateProjectiles(float deltaTime)
             }
             else
             {
+                if (!projectile.IsLargeExplosion() && !playerBounds.has_value())
+                    AudioManager::Get().PlaySfx("impacts/bullet_ground.wav");
                 projectile.Deactivate();
                 ApplyImpact(impactPoint, projectile);
             }
@@ -870,7 +875,8 @@ void MainGameState::ProcessDeathEvent(DeathEvent event)
     AudioManager::Get().PlaySfx("player/death_explosion.wav");
     deathExplosions.push_back(deathExplosion);
 
-    map.destroyTerrainAt(deathPosition, deathExplosion.GetRadius());
+    if (map.destroyTerrainAt(deathPosition, deathExplosion.GetRadius()))
+        AudioManager::Get().PlaySfx("explosions/terrain_debris.wav");
     DamageStructuresAt(deathPosition, deathExplosion.GetRadius());
 
     for (int i = 0; i < static_cast<int>(players.size()); ++i)
@@ -925,8 +931,16 @@ void MainGameState::ApplyImpact(Vector2 impactPosition, const Projectile& projec
     const float radius = projectile.GetExplosionRadius();
     const int maxDamage = projectile.GetExplosionDamage();
 
-    explosion.Activate(impactPosition, projectile.IsLargeExplosion(), radius);
-    map.destroyTerrainAt(impactPosition, radius);
+    const bool largeExplosion = projectile.IsLargeExplosion();
+
+    AudioManager& audio = AudioManager::Get();
+    audio.PlaySfx(largeExplosion ? "explosions/large.wav" : "explosions/small.wav");
+    if (shotPowerLevel >= 3)
+        audio.PlaySfx("explosions/level3.wav", 0.7f);
+
+    explosion.Activate(impactPosition, largeExplosion, radius);
+    if (map.destroyTerrainAt(impactPosition, radius))
+        audio.PlaySfx("explosions/terrain_debris.wav");
     DamageStructuresAt(impactPosition, radius);
 
     std::vector<DeathEvent> deaths;
@@ -1434,7 +1448,8 @@ void MainGameState::ApplyEventBlast(Vector2 center, float radius, float damage)
     Explosion eventExplosion;
     eventExplosion.Activate(center, true, radius);
     deathExplosions.push_back(eventExplosion);
-    map.destroyTerrainAt(center, radius);
+    if (map.destroyTerrainAt(center, radius))
+        AudioManager::Get().PlaySfx("explosions/terrain_debris.wav");
     DamageStructuresAt(center, radius);
     std::vector<DeathEvent> deaths;
     for (int i = 0; i < static_cast<int>(players.size()); ++i) {
