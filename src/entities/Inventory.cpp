@@ -1,5 +1,4 @@
 #include "Inventory.hpp"
-#include <AudioManager.hpp>
 #include <Player.hpp>
 #include <ResourceManager.hpp>
 #include <cmath>
@@ -165,11 +164,8 @@ void Inventory::ConsumeJetpackFuel(int team, float amount)
 void Inventory::RefillJetpackFuel(int team, float amount)
 {
     if (amount <= 0.0f) return;
-    const float previousFuel = jetpackFuel[team];
     jetpackFuel[team] += amount;
     if (jetpackFuel[team] > 100.0f) jetpackFuel[team] = 100.0f;
-    if (jetpackFuel[team] > previousFuel)
-        AudioManager::Get().PlaySfx("player/jetpack_refill.wav");
 }
 
 void Inventory::Replenish(int round)
@@ -179,15 +175,11 @@ void Inventory::Replenish(int round)
     // recargas del jetpack se compran con créditos desde la rueda.
     if (round % 5 != 0) return;
 
-    bool restored = false;
     for (int i = 0; i < 2; ++i)
     {
-        if (bazookaAmmo[i] < 1) { bazookaAmmo[i] = 1; restored = true; }
-        if (grenadeAmmo[i] < 1) { grenadeAmmo[i] = 1; restored = true; }
+        if (bazookaAmmo[i] < 1) bazookaAmmo[i] = 1;
+        if (grenadeAmmo[i] < 1) grenadeAmmo[i] = 1;
     }
-
-    if (restored)
-        AudioManager::Get().PlaySfx("inventory/replenish.wav", 0.8f);
 }
 
 void Inventory::Update(Player& player, CreditWallet& wallet)
@@ -245,20 +237,9 @@ void Inventory::Update(Player& player, CreditWallet& wallet)
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && hovered >= 0)
     {
         const Item item = static_cast<Item>(hovered);
-
-        // Si está agotado, intenta comprar una unidad.
-        if (!IsAvailable(item, team))
-        {
-            if (TryBuy(item, team, wallet))
-                AudioManager::Get().PlaySfx("inventory/buy.wav", 0.9f);
-            else
-                AudioManager::Get().PlaySfx("ui/back.wav", 0.8f);
-        }
-
+        TryBuy(item, team, wallet);
         if (IsAvailable(item, team))
         {
-            if (player.GetSelectedItem() != item)
-                AudioManager::Get().PlaySfx("inventory/equip.wav", 0.9f);
             player.SetSelectedItem(item);
         }
         Close();
@@ -273,8 +254,6 @@ void Inventory::Update(Player& player, CreditWallet& wallet)
             const Item item = static_cast<Item>(hovered);
             if (IsAvailable(item, team))
             {
-                if (player.GetSelectedItem() != item)
-                    AudioManager::Get().PlaySfx("inventory/equip.wav", 0.9f);
                 player.SetSelectedItem(item);
             }
         }

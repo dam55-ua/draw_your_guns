@@ -12,9 +12,6 @@ struct WeaponStats
     Vector2 gripPx;
     Vector2 muzzlePx;
 
-    // Sonido al disparar
-    const char* shotSound;
-
     // Disparo: si fixedSpeed es 0, se usa speedScale * potencia.
     float speedScale;
     float fixedSpeed;

@@ -833,11 +833,11 @@ Vector2 Map::getCollisionNormal(Vector2 center, float radius) const
 }
 
 // Borra todos los píxeles sólidos dentro del círculo de la explosión.
-bool Map::destroyTerrainAt(Vector2 impactPoint, float radius)
+void Map::destroyTerrainAt(Vector2 impactPoint, float radius)
 {
     if (radius <= 0.0f || (terrainMask.empty() && islandMask.empty()))
     {
-        return false;
+        return;
     }
 
     const int waterTopY = getWaterTopY();
@@ -926,8 +926,6 @@ bool Map::destroyTerrainAt(Vector2 impactPoint, float radius)
     {
         UpdateTexture(islandTexture, islandImage.data);
     }
-
-    return terrainChanged || islandChanged;
 }
 
 const std::vector<SpawnBase>& Map::getSpawnBases() const
