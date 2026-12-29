@@ -4,7 +4,6 @@
 #include <StateMachine.hpp>
 #include <MenuBackground.hpp>
 #include <ResourceManager.hpp>
-#include <AudioManager.hpp>
 #include <raylib.h>
 #include <memory>
 
@@ -31,10 +30,7 @@ namespace
     void Adjust(int& value, int step)
     {
         const int next = value + step;
-        if (next < MIN_ROUND || next > MAX_ROUND) return;   // en el tope no suena
-
-        value = next;
-        AudioManager::Get().PlaySfx("ui/value_tick.wav");
+        if (next >= MIN_ROUND && next <= MAX_ROUND) value = next;
     }
 }
 
@@ -54,8 +50,6 @@ void EventSelectionState::init()
 
 void EventSelectionState::Activate(int option)
 {
-    AudioManager::Get().PlaySfx(option < 3 ? "ui/toggle.wav" : "ui/confirm.wav");
-
     switch (option) {
         case 0: config.ufo = !config.ufo; break;
         case 1: config.water = !config.water; break;
@@ -67,15 +61,11 @@ void EventSelectionState::Activate(int option)
 void EventSelectionState::handleInput()
 {
     if (IsKeyPressed(KEY_ESCAPE)) {
-        AudioManager::Get().PlaySfx("ui/back.wav");
         state_machine->add_state(std::make_unique<MainMenuState>(), true);
         return;
     }
-
-    const int previousFocus = focus;
     if (IsKeyPressed(KEY_DOWN)) focus = (focus + 1) % OPTION_COUNT;
     if (IsKeyPressed(KEY_UP)) focus = (focus + OPTION_COUNT - 1) % OPTION_COUNT;
-    if (focus != previousFocus) AudioManager::Get().PlaySfx("ui/hover.wav");
 
     const int step = IsKeyPressed(KEY_RIGHT) ? 1 : (IsKeyPressed(KEY_LEFT) ? -1 : 0);
     if (step != 0) {

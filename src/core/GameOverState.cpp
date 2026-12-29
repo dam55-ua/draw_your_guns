@@ -2,7 +2,6 @@
 #include <MainGameState.hpp>
 #include <MainMenuState.hpp>
 #include <StateMachine.hpp>
-#include <AudioManager.hpp>
 #include <raylib.h>
 
 // Evita que la misma pulsacion que mato al jugador reinicie al instante.
@@ -16,12 +15,6 @@ GameOverState::GameOverState(Result result, MapEventConfig config, TeamAccessori
 void GameOverState::init()
 {
     elapsed = 0.0f;
-
-    // Las dos suenan una sola vez.
-    const char* music = (result == Result::Draw) ? "music/draw.ogg" : "music/victory.ogg";
-    AudioManager::Get().StopAllLoops();
-    AudioManager::Get().PlaySfx(result == Result::Draw ? "game/draw_sting.wav" : "game/victory_sting.wav");
-    AudioManager::Get().PlayMusic(music, false);
 }
 
 void GameOverState::handleInput()
@@ -30,13 +23,11 @@ void GameOverState::handleInput()
 
     if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE))
     {
-        AudioManager::Get().PlaySfx("ui/confirm.wav");
         // Reemplaza este estado con una partida nueva (init() regenera el mapa).
         state_machine->add_state(std::make_unique<MainGameState>(config, accessories), true);
     }
     else if (IsKeyPressed(KEY_ESCAPE))
     {
-        AudioManager::Get().PlaySfx("ui/back.wav");
         state_machine->add_state(std::make_unique<MainMenuState>(), true);
     }
 }

@@ -17,15 +17,16 @@ class Player
 
         void ResetTurn();
         void ClearAim();
-        void Move(float direction, float dt, float minX, float maxX, const Map& map);
+        void Move(float direction, float dt, float minX, float maxX);
         void Jump();
         // Impulso del jetpack para este fotograma (se aplica en Update).
         void Thrust();
         bool IsThrusting() const { return thrusting; }
-        void Update(float dt, float groundY, const Map& map);
-        void UpdateAnimation(float dt);
+        void Update(float dt, float groundY);
         void UpdateAim(Vector2 mousePosition);
         ShotData BuildShot() const;
+
+        bool HasWallAhead(float direction, float deltaTime, const Map& map) const;
 
         void Render() const;
         // Ahogamiento (progress 0..1): se oscurece hacia azul, se hunde y se desvanece. Sin barra de vida.
@@ -42,9 +43,6 @@ class Player
         Team GetTeam() const { return team; }
         Vector2 GetPosition() const { return position; }
         Rectangle GetBounds() const;
-        // Hitbox de impacto: como GetBounds pero llega hasta la cabeza del fotograma actual.
-        // GetBounds sigue siendo la del movimiento y la colocación de estructuras.
-        Rectangle GetHitBounds() const;
         float GetHp() const { return hp; }
         bool IsAlive() const { return hp > 0.0f; }
         Item GetSelectedItem() const { return selectedItem; }
@@ -64,10 +62,8 @@ class Player
         Vector2 GetHand() const;
         Vector2 GetMuzzle() const;
         float GetAimScreenAngle() const;
+        void UpdateAnimation(float dt);
         int GetAnimationFrame() const;
-        // Pose de apuntar (quieto en el suelo) y fotograma que se dibuja ahora.
-        bool IsInAimPose() const;
-        int GetRenderFrame() const;
         // offset desplaza el dibujo y tint se multiplica por todos sus colores (alfa incluido).
         void RenderBody(Vector2 offset = { 0.0f, 0.0f }, Color tint = WHITE) const;
         void RenderAccessory(Vector2 headCenter, Color tint = WHITE) const;
@@ -92,7 +88,6 @@ class Player
         Animation animation;
         float animationTime;
         bool movedThisFrame;
-        float distanceToStep = 0.0f;
         bool thrustRequested = false;
         bool thrusting = false;
         Item selectedItem = Item::Pistol;

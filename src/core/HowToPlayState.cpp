@@ -1,16 +1,12 @@
 #include <HowToPlayState.hpp>
 #include <StateMachine.hpp>
 #include <MenuBackground.hpp>
-#include <AudioManager.hpp>
 #include <raylib.h>
 
 void HowToPlayState::handleInput()
 {
     if (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE))
-    {
-        AudioManager::Get().PlaySfx("ui/back.wav");
         state_machine->remove_state(false);
-    }
 }
 
 void HowToPlayState::update(float deltaTime)

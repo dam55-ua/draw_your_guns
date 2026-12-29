@@ -1,5 +1,4 @@
 #include "ResourceManager.hpp"
-#include <vector>
 
 // DATA_DIR se define al compilar (p. ej. -DDATA_DIR=\"/app/share/draw_your_guns/\")
 // para que el juego instalado encuentre sus assets.
@@ -90,13 +89,7 @@ Font ResourceManager::GetFont(const std::string& path, int size)
         return it->second;
     }
 
-    // ASCII y Latin-1 (tildes, eñe, ¿ y ¡): por defecto raylib solo carga ASCII.
-    std::vector<int> codepoints;
-    for (int c = 32; c <= 126; ++c)  codepoints.push_back(c);
-    for (int c = 161; c <= 255; ++c) codepoints.push_back(c);
-
-    Font font = LoadFontEx(Resolve(path).c_str(), size, codepoints.data(),
-                           static_cast<int>(codepoints.size()));
+    Font font = LoadFontEx(Resolve(path).c_str(), size, nullptr, 0);
 
     if (font.texture.id == 0)
     {

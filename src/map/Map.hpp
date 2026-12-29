@@ -131,7 +131,7 @@ public:
     int getWaterTopY() const;
     float waterRiseForRound(int round, int startRound) const;
     void raiseWater(float pixels);
-    bool destroyTerrainAt(Vector2 impactPoint, float radius);
+    void destroyTerrainAt(Vector2 impactPoint, float radius);
     bool checkCollisionProjectile(Vector2 center, float radius) const;
     // Normal media de la superficie sólida más cercana (para los rebotes de la granada).
     Vector2 getCollisionNormal(Vector2 center, float radius) const;
