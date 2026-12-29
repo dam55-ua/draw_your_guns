@@ -299,12 +299,16 @@ void MainGameState::handleInput()
             const Weapon weapon(item);
             const WeaponStats& stats = weapon.GetStats();
 
+            // Un solo sonido por disparo, aunque la escopeta lance varios perdigones.
+            AudioManager::Get().PlaySfx(stats.shotSound);
+
             // Cobra el nivel de potencia. Si el saldo ya no llega (p. ej. tras
             // comprar munición), baja al nivel más alto que se pueda pagar.
             while (powerLevel > 1 && !credits.TrySpend(team, GetPowerLevelCost(powerLevel, item)))
             {
                 --powerLevel;
             }
+            shotPowerLevel = powerLevel;
             const float powerScale = 1.0f + GameConfig::POWER_LEVEL_BONUS
                                           * static_cast<float>(powerLevel - 1);
             const float explosionRadius = stats.explosionRadius * powerScale;
@@ -317,6 +321,7 @@ void MainGameState::handleInput()
 
             projectiles.clear();
             shotActive = true;
+            shotItem = item;
             shotDamageDealt.assign(players.size(), 0.0f);
 
             const int pellets = stats.pellets > 0 ? stats.pellets : 1;
@@ -619,6 +624,13 @@ void MainGameState::UpdateProjectiles(float deltaTime)
 {
     if (!shotActive) return;
 
+    // Bucles del arma que está disparando.
+    AudioManager& audio = AudioManager::Get();
+    if (shotItem == Item::Bazooka)
+        audio.PlayLoop("rocket", "weapons/rocket_loop.wav");
+    if (shotItem == Item::Grenade)
+        audio.PlayLoop("fuse", "weapons/grenade_fuse.wav");
+
     bool anyActive = false;
 
     for (Projectile& projectile : projectiles)
@@ -676,11 +688,14 @@ void MainGameState::UpdateProjectiles(float deltaTime)
                                   GameConfig::GRENADE_BOUNCE,
                                   GameConfig::GRENADE_FRICTION,
                                   GameConfig::GRENADE_STOP_SPEED);
+                AudioManager::Get().PlaySfx("weapons/grenade_bounce.wav");
                 anyActive = true;
             }
             else
             {
                 // Las estructuras paran el proyectil: la pared sirve de cobertura.
+                if (!projectile.IsLargeExplosion())
+                    AudioManager::Get().PlaySfx("impacts/bullet_structure.wav");
                 projectile.Deactivate();
                 ApplyImpact(*structureImpact, projectile);
             }
@@ -727,6 +742,7 @@ void MainGameState::UpdateProjectiles(float deltaTime)
                                   GameConfig::GRENADE_BOUNCE,
                                   GameConfig::GRENADE_FRICTION,
                                   GameConfig::GRENADE_STOP_SPEED);
+                AudioManager::Get().PlaySfx("weapons/grenade_bounce.wav");
                 anyActive = true;
             }
             else if (projectile.HasFuse())
@@ -737,10 +753,13 @@ void MainGameState::UpdateProjectiles(float deltaTime)
                                   GameConfig::GRENADE_BOUNCE,
                                   GameConfig::GRENADE_FRICTION,
                                   GameConfig::GRENADE_STOP_SPEED);
+                AudioManager::Get().PlaySfx("weapons/grenade_bounce.wav");
                 anyActive = true;
             }
             else
             {
+                if (!projectile.IsLargeExplosion() && !playerBounds.has_value())
+                    AudioManager::Get().PlaySfx("impacts/bullet_ground.wav");
                 projectile.Deactivate();
                 ApplyImpact(impactPoint, projectile);
             }
@@ -765,6 +784,9 @@ void MainGameState::UpdateProjectiles(float deltaTime)
     // Todos los perdigones han terminado: acaba el disparo.
     if (!anyActive)
     {
+        AudioManager::Get().StopLoop("rocket");
+        AudioManager::Get().StopLoop("fuse");
+
         projectiles.clear();
         shotActive = false;
 
@@ -853,7 +875,8 @@ void MainGameState::ProcessDeathEvent(DeathEvent event)
     AudioManager::Get().PlaySfx("player/death_explosion.wav");
     deathExplosions.push_back(deathExplosion);
 
-    map.destroyTerrainAt(deathPosition, deathExplosion.GetRadius());
+    if (map.destroyTerrainAt(deathPosition, deathExplosion.GetRadius()))
+        AudioManager::Get().PlaySfx("explosions/terrain_debris.wav");
     DamageStructuresAt(deathPosition, deathExplosion.GetRadius());
 
     for (int i = 0; i < static_cast<int>(players.size()); ++i)
@@ -908,8 +931,16 @@ void MainGameState::ApplyImpact(Vector2 impactPosition, const Projectile& projec
     const float radius = projectile.GetExplosionRadius();
     const int maxDamage = projectile.GetExplosionDamage();
 
-    explosion.Activate(impactPosition, projectile.IsLargeExplosion(), radius);
-    map.destroyTerrainAt(impactPosition, radius);
+    const bool largeExplosion = projectile.IsLargeExplosion();
+
+    AudioManager& audio = AudioManager::Get();
+    audio.PlaySfx(largeExplosion ? "explosions/large.wav" : "explosions/small.wav");
+    if (shotPowerLevel >= 3)
+        audio.PlaySfx("explosions/level3.wav", 0.7f);
+
+    explosion.Activate(impactPosition, largeExplosion, radius);
+    if (map.destroyTerrainAt(impactPosition, radius))
+        audio.PlaySfx("explosions/terrain_debris.wav");
     DamageStructuresAt(impactPosition, radius);
 
     std::vector<DeathEvent> deaths;
@@ -1417,7 +1448,8 @@ void MainGameState::ApplyEventBlast(Vector2 center, float radius, float damage)
     Explosion eventExplosion;
     eventExplosion.Activate(center, true, radius);
     deathExplosions.push_back(eventExplosion);
-    map.destroyTerrainAt(center, radius);
+    if (map.destroyTerrainAt(center, radius))
+        AudioManager::Get().PlaySfx("explosions/terrain_debris.wav");
     DamageStructuresAt(center, radius);
     std::vector<DeathEvent> deaths;
     for (int i = 0; i < static_cast<int>(players.size()); ++i) {

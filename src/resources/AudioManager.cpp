@@ -140,7 +140,7 @@ void AudioManager::PlaySfxVariant(const char* basePath, int variants)
     PlaySfx(path.c_str());
 }
 
-void AudioManager::PlayLoop(const char* id, const char* path)
+void AudioManager::PlayLoop(const char* id, const char* path, float pitch)
 {
     if (!IsAudioDeviceReady()) return;
 
@@ -156,8 +156,17 @@ void AudioManager::PlayLoop(const char* id, const char* path)
 
     if (it == loops.end())
     {
-        it = loops.emplace(id, Loop{ path, LoadStream(path) }).first;
+        it = loops.emplace(id, Loop{ path, LoadStream(path), pitch }).first;
         it->second.stream.looping = true;
+
+        if (it->second.stream.frameCount > 0)
+            ::SetMusicPitch(it->second.stream, pitch);
+    }
+    else if (it->second.pitch != pitch)
+    {
+        // El bucle ya existe: solo cambiamos el pitch, sin reiniciarlo.
+        it->second.pitch = pitch;
+        ::SetMusicPitch(it->second.stream, pitch);
     }
 
     const Music& stream = it->second.stream;

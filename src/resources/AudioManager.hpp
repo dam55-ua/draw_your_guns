@@ -29,7 +29,7 @@ class AudioManager
         // Efectos que se repiten hasta pararlos (jetpack, cohete...). El id
         // distingue bucles que suenan a la vez, aunque usen el mismo archivo.
         // Si ese bucle ya suena no hace nada: se puede llamar en cada frame.
-        void PlayLoop(const char* id, const char* path);
+        void PlayLoop(const char* id, const char* path, float pitch = 1.0f);
         void StopLoop(const char* id);
         void StopAllLoops();   // al salir de la partida o pausarla
 
@@ -65,6 +65,7 @@ class AudioManager
         {
             std::string path;
             Music stream;   // Music y no Sound: los Sound de raylib no se repiten
+            float pitch = 1.0f;
         };
 
         void ApplyMasterVolume() const;

@@ -11,6 +11,7 @@ Weapon::Weapon(Item item)
         stats.textureWidthPx = 768.0f;
         stats.gripPx = { 420.0f, 270.0f };
         stats.muzzlePx = { 715.0f, 175.0f };
+        stats.shotSound = "weapons/bazooka_launch.wav";
 
         stats.speedScale = GameConfig::SHOT_SPEED_SCALE;
         stats.fixedSpeed = 0.0f;
@@ -39,6 +40,7 @@ Weapon::Weapon(Item item)
         stats.textureWidthPx = 800.0f;
         stats.gripPx = { 300.0f, 200.0f };
         stats.muzzlePx = { 740.0f, 150.0f };
+        stats.shotSound = "weapons/sniper_shot.wav";
 
         stats.speedScale = 0.0f;
         stats.fixedSpeed = 4000.0f;
@@ -67,6 +69,7 @@ Weapon::Weapon(Item item)
         stats.textureWidthPx = 800.0f;
         stats.gripPx = { 300.0f, 280.0f };
         stats.muzzlePx = { 750.0f, 180.0f };
+        stats.shotSound = "weapons/shotgun_shot.wav";
 
         stats.speedScale = 0.0f;
         stats.fixedSpeed = 1800.0f;
@@ -96,6 +99,7 @@ Weapon::Weapon(Item item)
         stats.textureWidthPx = 544.0f;
         stats.gripPx = { 272.0f, 480.0f };
         stats.muzzlePx = { 272.0f, 480.0f };   // sale de la mano
+        stats.shotSound = "weapons/grenade_throw.wav";
 
         stats.speedScale = GameConfig::SHOT_SPEED_SCALE;
         stats.fixedSpeed = 0.0f;
@@ -123,6 +127,7 @@ Weapon::Weapon(Item item)
     stats.textureWidthPx = 768.0f;
     stats.gripPx = { 220.0f, 420.0f };
     stats.muzzlePx = { 710.0f, 210.0f };
+    stats.shotSound = "weapons/pistol_shot.wav";
 
     stats.speedScale = 0.0f;
     stats.fixedSpeed = GameConfig::PISTOL_FIXED_SPEED;
