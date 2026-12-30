@@ -71,7 +71,7 @@ msgstr "Pistola"
 
 #: src/entities/Inventory.cpp:31
 msgid "Shotgun"
-msgstr "Shotgun"
+msgstr "Escopeta"
 
 #: src/entities/Inventory.cpp:32
 msgid "Sniper"
