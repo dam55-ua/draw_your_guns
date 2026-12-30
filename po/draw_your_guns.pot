@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 17:55+0100\n"
+"POT-Creation-Date: 2026-12-30 18:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -21,7 +21,7 @@ msgstr ""
 msgid "Play"
 msgstr ""
 
-#: src/core/MainMenuState.cpp:17
+#: src/core/MainMenuState.cpp:17 src/core/HowToPlayState.cpp:31
 msgid "How to play"
 msgstr ""
 
@@ -68,6 +68,42 @@ msgstr ""
 
 #: src/core/SettingsState.cpp:147
 msgid "Up/down: select | Left/right: change | ESC: back"
+msgstr ""
+
+#: src/core/HowToPlayState.cpp:36
+msgid "A / D or arrows: move"
+msgstr ""
+
+#: src/core/HowToPlayState.cpp:37
+msgid "W or up arrow: jump"
+msgstr ""
+
+#: src/core/HowToPlayState.cpp:38
+msgid "Mouse: aim"
+msgstr ""
+
+#: src/core/HowToPlayState.cpp:39
+msgid "Left click: shoot"
+msgstr ""
+
+#: src/core/HowToPlayState.cpp:40
+msgid "ENTER: end turn"
+msgstr ""
+
+#: src/core/HowToPlayState.cpp:41
+msgid "E: structures menu (1/2/3 or click to choose)"
+msgstr ""
+
+#: src/core/HowToPlayState.cpp:42
+msgid "Building: click to place | R flip | right click cancel"
+msgstr ""
+
+#: src/core/HowToPlayState.cpp:43
+msgid "ESC in game: back to menu"
+msgstr ""
+
+#: src/core/HowToPlayState.cpp:54
+msgid "ESC or ENTER: back"
 msgstr ""
 
 #: src/core/PauseState.cpp:16

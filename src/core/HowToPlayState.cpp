@@ -3,6 +3,7 @@
 #include <MenuBackground.hpp>
 #include <AudioManager.hpp>
 #include <raylib.h>
+#include <I18N.hpp>
 
 void HowToPlayState::handleInput()
 {
@@ -27,19 +28,19 @@ void HowToPlayState::render()
         const int width  = GetScreenWidth();
         const int height = GetScreenHeight();
 
-        const char* title = "COMO JUGAR";
+        const char* title = _("How to play");
         DrawText(title, (width - MeasureText(title, 52)) / 2, height / 6, 52,
                  Color{ 46, 19, 5, 255 });
 
         const char* lines[] = {
-            "A / D o flechas: moverse",
-            "W o flecha arriba: saltar",
-            "Raton: apuntar",
-            "Clic izquierdo: disparar",
-            "INTRO: pasar turno",
-            "E: menu de estructuras (1/2/3 o clic para elegir)",
-            "Construyendo: clic colocar | R voltear | clic dcho. cancelar",
-            "ESC en partida: volver al menu"
+            _("A / D or arrows: move"),
+            _("W or up arrow: jump"),
+            _("Mouse: aim"),
+            _("Left click: shoot"),
+            _("ENTER: end turn"),
+            _("E: structures menu (1/2/3 or click to choose)"),
+            _("Building: click to place | R flip | right click cancel"),
+            _("ESC in game: back to menu")
         };
 
         int y = height / 2 - 130;
@@ -50,7 +51,7 @@ void HowToPlayState::render()
             y += 48;
         }
 
-        const char* back = "ESC o INTRO: volver";
+        const char* back = _("ESC or ENTER: back");
         DrawText(back, (width - MeasureText(back, 22)) / 2, height - 90, 22,
                  Color{ 90, 60, 36, 255 });
 

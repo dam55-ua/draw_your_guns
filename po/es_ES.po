@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: draw_your_guns\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 17:55+0100\n"
+"POT-Creation-Date: 2026-12-30 18:27+0100\n"
 "PO-Revision-Date: 2026-12-30 13:32+0100\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -21,7 +21,7 @@ msgstr ""
 msgid "Play"
 msgstr "JUGAR"
 
-#: src/core/MainMenuState.cpp:17
+#: src/core/MainMenuState.cpp:17 src/core/HowToPlayState.cpp:31
 msgid "How to play"
 msgstr "CÓMO JUGAR"
 
@@ -69,6 +69,42 @@ msgstr "Pantalla completa: %s"
 #: src/core/SettingsState.cpp:147
 msgid "Up/down: select | Left/right: change | ESC: back"
 msgstr "Arriba/abajo: elegir | Izquierda/derecha: cambiar | ESC: volver"
+
+#: src/core/HowToPlayState.cpp:36
+msgid "A / D or arrows: move"
+msgstr "A / D o flechas: moverse"
+
+#: src/core/HowToPlayState.cpp:37
+msgid "W or up arrow: jump"
+msgstr "W o flecha arriba: saltar"
+
+#: src/core/HowToPlayState.cpp:38
+msgid "Mouse: aim"
+msgstr "Ratón: apuntar"
+
+#: src/core/HowToPlayState.cpp:39
+msgid "Left click: shoot"
+msgstr "Clic izquierdo: disparar"
+
+#: src/core/HowToPlayState.cpp:40
+msgid "ENTER: end turn"
+msgstr "INTRO: pasar turno"
+
+#: src/core/HowToPlayState.cpp:41
+msgid "E: structures menu (1/2/3 or click to choose)"
+msgstr "E: menú de estructuras (1/2/3 o clic para elegir)"
+
+#: src/core/HowToPlayState.cpp:42
+msgid "Building: click to place | R flip | right click cancel"
+msgstr "Construir: clic para colocar | R voltear | clic derecho: cancelar"
+
+#: src/core/HowToPlayState.cpp:43
+msgid "ESC in game: back to menu"
+msgstr "ESC en partida: volver al menú"
+
+#: src/core/HowToPlayState.cpp:54
+msgid "ESC or ENTER: back"
+msgstr "ESC o INTRO: volver"
 
 #: src/core/PauseState.cpp:16
 msgid "Continue"
