@@ -5,23 +5,22 @@
 #include <StateMachine.hpp>
 #include <AudioManager.hpp>
 #include <raylib.h>
-
-namespace
-{
-    const char* OPTIONS[] = {
-        "CONTINUAR",
-        "REINICIAR PARTIDA",
-        "ABANDONAR PARTIDA",
-        "CERRAR JUEGO"
-    };
-}
+#include <I18N.hpp>
 
 PauseState::PauseState(MainGameState& gameState)
     : game(gameState)
 {
     layout.Update();
+
+    const char* options[OPTION_COUNT] = {
+        _("Continue"),
+        _("Restart game"),
+        _("Leave game"),
+        _("Quit game")
+    };
+
     for (int i = 0; i < OPTION_COUNT; ++i)
-        buttons[i] = MenuButton(OPTIONS[i], { 415, 200 + i * 92.0f, 450, 72 });
+        buttons[i] = MenuButton(options[i], { 415, 200 + i * 92.0f, 450, 72 });
 }
 
 void PauseState::init()
@@ -135,18 +134,22 @@ void PauseState::render()
     BeginDrawing();
     DrawMenuBackground();
     DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.48f));
-    centered("PAUSA", 85, 68);
+    centered(_("PAUSE"), 85, 68);
 
     if (confirm != Confirm::None)
     {
-        centered(confirm == Confirm::Abandon ? "El equipo rival ganara la partida." : "Cerrar el juego?", 300, 34);
-        centered("Confirmar: S     Cancelar: N / Esc", 375, 24);
+        if (confirm == Confirm::Abandon)
+            centered(_("The rival team will win the match."), 300, 34);
+        else
+            centered(_("Quit the game?"), 300, 34);
+
+        centered(_("Confirm: S     Cancel: N / Esc"), 375, 24);
     }
     else
     {
         for (const MenuButton& button : buttons)
             button.Draw(layout, font);
-        centered("Esc  Continuar", 610, 22);
+        centered(_("Esc  Continue"), 610, 22);
     }
     EndDrawing();
 }

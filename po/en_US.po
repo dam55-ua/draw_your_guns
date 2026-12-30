@@ -5,9 +5,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: draw_your_guns\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 17:39+0100\n"
+"POT-Creation-Date: 2026-12-30 17:55+0100\n"
 "PO-Revision-Date: 2026-12-30 13:32+0100\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -44,28 +44,64 @@ msgstr "No"
 #: src/core/SettingsState.cpp:119
 #, c-format
 msgid "<   Master volume: %d %%   >"
-msgstr ""
+msgstr "<   Master volume: %d %%   >"
 
 #: src/core/SettingsState.cpp:120
 #, c-format
 msgid "<   Music volume: %d %%   >"
-msgstr ""
+msgstr "<   Music volume: %d %%   >"
 
 #: src/core/SettingsState.cpp:121
 #, c-format
 msgid "<   Effects volume: %d %%   >"
-msgstr ""
+msgstr "<   Effects volume: %d %%   >"
 
 #: src/core/SettingsState.cpp:122
 #, c-format
 msgid "Mute all: %s"
-msgstr ""
+msgstr "Mute all: %s"
 
 #: src/core/SettingsState.cpp:123
 #, c-format
 msgid "Fullscreen: %s"
-msgstr ""
+msgstr "Fullscreen: %s"
 
 #: src/core/SettingsState.cpp:147
 msgid "Up/down: select | Left/right: change | ESC: back"
-msgstr ""
+msgstr "Up/down: select | Left/right: change | ESC: back"
+
+#: src/core/PauseState.cpp:16
+msgid "Continue"
+msgstr "CONTINUE"
+
+#: src/core/PauseState.cpp:17
+msgid "Restart game"
+msgstr "RESTART GAME"
+
+#: src/core/PauseState.cpp:18
+msgid "Leave game"
+msgstr "LEAVE GAME"
+
+#: src/core/PauseState.cpp:19
+msgid "Quit game"
+msgstr "QUIT GAME"
+
+#: src/core/PauseState.cpp:137
+msgid "PAUSE"
+msgstr "PAUSE"
+
+#: src/core/PauseState.cpp:142
+msgid "The rival team will win the match."
+msgstr "The rival team will win the match."
+
+#: src/core/PauseState.cpp:144
+msgid "Quit the game?"
+msgstr "Quit the game?"
+
+#: src/core/PauseState.cpp:146
+msgid "Confirm: S     Cancel: N / Esc"
+msgstr "Confirm: S     Cancel: N / Esc"
+
+#: src/core/PauseState.cpp:152
+msgid "Esc  Continue"
+msgstr "Esc:  Continue"

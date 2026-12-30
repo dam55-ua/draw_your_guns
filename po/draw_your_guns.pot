@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 17:39+0100\n"
+"POT-Creation-Date: 2026-12-30 17:55+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -68,4 +68,40 @@ msgstr ""
 
 #: src/core/SettingsState.cpp:147
 msgid "Up/down: select | Left/right: change | ESC: back"
+msgstr ""
+
+#: src/core/PauseState.cpp:16
+msgid "Continue"
+msgstr ""
+
+#: src/core/PauseState.cpp:17
+msgid "Restart game"
+msgstr ""
+
+#: src/core/PauseState.cpp:18
+msgid "Leave game"
+msgstr ""
+
+#: src/core/PauseState.cpp:19
+msgid "Quit game"
+msgstr ""
+
+#: src/core/PauseState.cpp:137
+msgid "PAUSE"
+msgstr ""
+
+#: src/core/PauseState.cpp:142
+msgid "The rival team will win the match."
+msgstr ""
+
+#: src/core/PauseState.cpp:144
+msgid "Quit the game?"
+msgstr ""
+
+#: src/core/PauseState.cpp:146
+msgid "Confirm: S     Cancel: N / Esc"
+msgstr ""
+
+#: src/core/PauseState.cpp:152
+msgid "Esc  Continue"
 msgstr ""

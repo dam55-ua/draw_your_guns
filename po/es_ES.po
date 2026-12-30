@@ -5,9 +5,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: draw_your_guns\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 17:39+0100\n"
+"POT-Creation-Date: 2026-12-30 17:55+0100\n"
 "PO-Revision-Date: 2026-12-30 13:32+0100\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -69,3 +69,39 @@ msgstr "Pantalla completa: %s"
 #: src/core/SettingsState.cpp:147
 msgid "Up/down: select | Left/right: change | ESC: back"
 msgstr "Arriba/abajo: elegir | Izquierda/derecha: cambiar | ESC: volver"
+
+#: src/core/PauseState.cpp:16
+msgid "Continue"
+msgstr "CONTINUAR"
+
+#: src/core/PauseState.cpp:17
+msgid "Restart game"
+msgstr "REINICIAR PARTIDA"
+
+#: src/core/PauseState.cpp:18
+msgid "Leave game"
+msgstr "ABANDONAR PARTIDA"
+
+#: src/core/PauseState.cpp:19
+msgid "Quit game"
+msgstr "CERRAR JUEGO"
+
+#: src/core/PauseState.cpp:137
+msgid "PAUSE"
+msgstr "PAUSA"
+
+#: src/core/PauseState.cpp:142
+msgid "The rival team will win the match."
+msgstr "El equipo rival ganará la partida."
+
+#: src/core/PauseState.cpp:144
+msgid "Quit the game?"
+msgstr "¿Cerrar el juego?"
+
+#: src/core/PauseState.cpp:146
+msgid "Confirm: S     Cancel: N / Esc"
+msgstr "Confirmar: S     Cancelar: N / Esc"
+
+#: src/core/PauseState.cpp:152
+msgid "Esc  Continue"
+msgstr "Esc:  Continuar"
