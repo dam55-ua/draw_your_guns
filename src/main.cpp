@@ -4,6 +4,7 @@
 #include <AudioManager.hpp>
 #include <Settings.hpp>
 #include <memory>
+#include <I18N.hpp>
 
 extern "C" {
     #include <raylib.h>
@@ -16,6 +17,7 @@ int main()
     SetExitKey(KEY_NULL);
     SetTargetFPS(60);
     InitAudioDevice();
+    I18N::Init();
     Settings::Load();
     AudioManager::Get().Preload();
 

@@ -40,3 +40,7 @@ if(NOT raylib_FOUND)
 else()
     message(STATUS "Raylib encontrada en el sistema")
 endif()
+
+# GNU gettext: cabeceras/librería libintl (gettext) y herramientas (msgfmt/msgmerge)
+find_package(Intl REQUIRED)
+find_package(Gettext REQUIRED)
