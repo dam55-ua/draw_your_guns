@@ -65,30 +65,13 @@ target_include_directories(event_test_support PUBLIC
 target_link_libraries(event_test_support PUBLIC libCore)
 dyg_set_warnings(event_test_support)
 
-foreach(test IN ITEMS inventory projectile map_destruction player_terrain_collision)
+foreach(test IN ITEMS inventory projectile map_destruction player_terrain_collision
+                      airstrike_event ufo_event water_rise_event)
     add_executable(${test}_test ${test}_test.cpp)
     target_link_libraries(${test}_test PRIVATE
         event_test_support
         Boost::unit_test_framework
     )
     dyg_set_warnings(${test}_test)
-    add_test(NAME ${test} COMMAND ${test}_test)
-endforeach()
-
-# Tests pendientes de migrar a Boost.Test.
-foreach(test IN ITEMS airstrike_event ufo_event water_rise_event)
-    add_executable(${test}_test ${test}_test.cpp)
-    target_link_libraries(${test}_test PRIVATE event_test_support)
-    dyg_set_warnings(${test}_test)
-
-    # Estos tests usan assert(), que no hace nada si NDEBUG está definido, y
-    # Release lo define. Se quita solo para estos targets para que comprueben
-    # de verdad en cualquier configuración (Debug, Release, RelWithDebInfo...).
-    if(MSVC)
-        target_compile_options(${test}_test PRIVATE /UNDEBUG)
-    else()
-        target_compile_options(${test}_test PRIVATE -UNDEBUG)
-    endif()
-
     add_test(NAME ${test} COMMAND ${test}_test)
 endforeach()
