@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: draw_your_guns\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 18:27+0100\n"
+"POT-Creation-Date: 2026-12-30 18:36+0100\n"
 "PO-Revision-Date: 2026-12-30 13:32+0100\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -141,3 +141,34 @@ msgstr "Confirm: S     Cancel: N / Esc"
 #: src/core/PauseState.cpp:152
 msgid "Esc  Continue"
 msgstr "Esc:  Continue"
+
+#: src/core/EventSelectionState.cpp:111
+#, c-format
+msgid "[%s] Crazy UFO (round %d)"
+msgstr "[%s] Crazy UFO (round %d)"
+
+#: src/core/EventSelectionState.cpp:112
+#, c-format
+msgid "[%s] Rising sea (round %d+)"
+msgstr "[%s] Rising sea (round %d+)"
+
+#: src/core/EventSelectionState.cpp:113
+#, c-format
+msgid "[%s] Airstrike (round %d+, every %d)"
+msgstr "[%s] Airstrike (round %d+, every %d)"
+
+#: src/core/EventSelectionState.cpp:115
+msgid "Select player accessories"
+msgstr "Select player accessories"
+
+#: src/core/EventSelectionState.cpp:134
+msgid "Map events"
+msgstr "MAP EVENTS"
+
+#: src/core/EventSelectionState.cpp:139
+msgid "Arrows: select | ENTER: confirm | ESC: back"
+msgstr "Arrows: select | ENTER: confirm | ESC: back"
+
+#: src/core/EventSelectionState.cpp:141
+msgid "Left/right: round | Airstrike: Q/E interval"
+msgstr "Left/right: round | Airstrike: Q/E interval"

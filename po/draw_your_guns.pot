@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 18:27+0100\n"
+"POT-Creation-Date: 2026-12-30 18:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -140,4 +140,35 @@ msgstr ""
 
 #: src/core/PauseState.cpp:152
 msgid "Esc  Continue"
+msgstr ""
+
+#: src/core/EventSelectionState.cpp:111
+#, c-format
+msgid "[%s] Crazy UFO (round %d)"
+msgstr ""
+
+#: src/core/EventSelectionState.cpp:112
+#, c-format
+msgid "[%s] Rising sea (round %d+)"
+msgstr ""
+
+#: src/core/EventSelectionState.cpp:113
+#, c-format
+msgid "[%s] Airstrike (round %d+, every %d)"
+msgstr ""
+
+#: src/core/EventSelectionState.cpp:115
+msgid "Select player accessories"
+msgstr ""
+
+#: src/core/EventSelectionState.cpp:134
+msgid "Map events"
+msgstr ""
+
+#: src/core/EventSelectionState.cpp:139
+msgid "Arrows: select | ENTER: confirm | ESC: back"
+msgstr ""
+
+#: src/core/EventSelectionState.cpp:141
+msgid "Left/right: round | Airstrike: Q/E interval"
 msgstr ""
