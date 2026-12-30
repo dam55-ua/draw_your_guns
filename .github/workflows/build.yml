@@ -14,8 +14,6 @@ on:
       - '**.md'           # cambios solo de documentación: no hace falta compilar
   pull_request:
     branches: [main, develop]
-    paths-ignore:
-      - '**.md'
   workflow_dispatch:
 
 # Si se hace otro push a la misma rama, se cancela la ejecución anterior.
