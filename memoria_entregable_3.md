@@ -111,10 +111,10 @@ Usar `cmake --install build --prefix /otra/ruta` copia los ficheros, pero el jue
 
 ### 5.1. Linux
 
-CMake descarga y compila raylib, pero no puede instalar paquetes del sistema. Hacen falta las herramientas (`cmake`, `g++`, `git` para la descarga) y las cabeceras de X11 y OpenGL, porque raylib se compila desde su código fuente y las incluye:
+CMake descarga y compila raylib, pero no puede instalar paquetes del sistema. Hacen falta las herramientas (`cmake`, `g++`, `git` para la descarga) y las cabeceras de X11 y OpenGL, porque raylib se compila desde su código fuente y las incluye. `libboost-test-dev` es para las pruebas (apartado 7.3):
 
 ```bash
-sudo apt install cmake g++ git libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl1-mesa-dev
+sudo apt install cmake g++ git libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl1-mesa-dev libboost-test-dev
 cmake -S . -B build
 cmake --build build -j
 ./build/draw_your_guns
@@ -125,15 +125,17 @@ cmake --build build -j
 Desde la *Developer PowerShell for VS 2022*, o abriendo la carpeta en Visual Studio (detecta el `CMakeLists.txt` y muestra los ficheros ordenados por carpetas gracias a `source_group`):
 
 ```powershell
-cmake -S . -B build
+cmake -S . -B build -DBUILD_TESTING=OFF
 cmake --build build --config Release
 .\build\Release\draw_your_guns.exe
 ```
 
+`-DBUILD_TESTING=OFF` compila solo el juego. Para compilar también las pruebas en Windows hace falta Boost.Test, que se instala con vcpkg (pasos en `DOCUMENTACION.md`, sección 5.5).
+
 ### 5.3. Windows con MinGW (MSYS2)
 
 ```powershell
-cmake -S . -B build -G Ninja
+cmake -S . -B build -G Ninja -DBUILD_TESTING=OFF
 cmake --build build
 .\build\draw_your_guns.exe
 ```
@@ -171,25 +173,32 @@ GitHub Actions configura el proyecto con CMake, compila en Release y ejecuta CTe
 
 Las pruebas de eventos, colisiones del jugador y destrucción del mapa abren una ventana oculta con `InitWindow()`. Aunque la ventana no sea visible, raylib necesita crear un contexto OpenGL.
 
-* **Linux (`ubuntu-latest`).** Se instalan `xvfb` y `xauth` junto con las dependencias de X11 y OpenGL. El comando `xvfb-run -a ctest --test-dir build -C Release --output-on-failure` ejecuta la suite en una pantalla virtual libre.
-* **Windows (`windows-latest`, MSVC).** Se descarga Mesa3D 26.3.2 para x64, se verifica su SHA-256 y se extraen `opengl32.dll` y `libgallium_wgl.dll` junto a los ejecutables en `build/Release`. El paso de pruebas define `GALLIUM_DRIVER=llvmpipe` para renderizar por CPU y ejecuta `ctest --test-dir build -C Release --output-on-failure`.
+* **Linux (`ubuntu-latest`).** Se instalan `libboost-test-dev`, `xvfb` y `xauth` junto con las dependencias de X11 y OpenGL. El comando `xvfb-run -a ctest --test-dir build -C Release --output-on-failure` ejecuta la suite en una pantalla virtual libre.
+* **Windows (`windows-latest`, MSVC).** vcpkg instala `boost-test:x64-windows-static`, compatible con el runtime estático (`/MT`). Se descarga Mesa3D 26.3.2 para x64, se verifica su SHA-256 y se extraen `opengl32.dll` y `libgallium_wgl.dll` junto a los ejecutables en `build/Release`. El paso de pruebas define `GALLIUM_DRIVER=llvmpipe` para renderizar por CPU y ejecuta `ctest --test-dir build -C Release --output-on-failure`.
 
 ### 7.3. Pruebas registradas en CTest
 
-Con `BUILD_TESTING=ON` (valor predeterminado), `ctest --test-dir build -C Release -N` enumera las diez pruebas sin ejecutarlas. [CMakeLists.txt](CMakeLists.txt) mantiene los `assert` activos en Release mediante `/UNDEBUG` en MSVC y `-UNDEBUG` en GCC y Clang.
+Las pruebas están escritas con **Boost.Test**; CTest solo las registra y las lanza. Con `BUILD_TESTING=ON` (valor predeterminado), el `CMakeLists.txt` raíz llama a `enable_testing()` y añade [tests/CMakeLists.txt](tests/CMakeLists.txt), que define las diez pruebas. `ctest --test-dir build -C Release -N` las enumera sin ejecutarlas.
 
-| Prueba | Qué comprueba |
-| :--- | :--- |
-| `round_events` | Avance de turnos y rondas, jugadores eliminados y activación de eventos. |
-| `death_sequence` | Orden y duración de las fases de muerte por ahogamiento o explosión. |
-| `credit_wallet` | Saldos por equipo, gastos, coste de potencia y créditos por daño. |
-| `airstrike_event` | Rondas de activación, aviso, fin del ataque aéreo y detección del agua. |
-| `ufo_event` | Activación del ovni en la ronda prevista y finalización tras actualizar y dibujar el evento. |
-| `water_rise_event` | Inicio, subida progresiva del agua y límites del nivel. |
-| `player_terrain_collision` | Movimiento, aterrizaje y colisiones con bordes y techos al caer, saltar o usar el jetpack. |
-| `inventory` | Consumo y reposición de munición, independencia de equipos y límites de combustible. |
-| `projectile` | Trayectoria con gravedad, rebotes, reposo, mecha, desactivación y relanzamiento. |
-| `map_destruction` | Destrucción circular del terreno, impactos solapados y detección de suelo y colisiones tras la explosión. |
+* **Librería enlazada.** `find_package(Boost 1.71 REQUIRED CONFIG COMPONENTS unit_test_framework)` y `Boost::unit_test_framework`, en lugar de la versión header-only.
+* **Casos independientes.** Cada comportamiento es un `BOOST_AUTO_TEST_CASE` con su propia fixture, así que un fallo no impide ejecutar el resto. Los `float` se comparan con tolerancia (`BOOST_CHECK_CLOSE` y `BOOST_CHECK_SMALL`).
+* **Ventana oculta.** [HiddenWindow.hpp](tests/HiddenWindow.hpp) la abre una vez por ejecutable y [GameFixture.hpp](tests/GameFixture.hpp) crea una partida nueva para cada caso.
+* **Etiquetas y límite de tiempo.** `ctest -L unit` y `ctest -L integration` ejecutan cada grupo por separado. El `TIMEOUT` es de 60 s para las unitarias y de 120 s para las de integración.
+
+Antes eran programas con `main()` y `assert`, que obligaban a compilar con `-UNDEBUG` para que comprobaran algo en Release. Con Boost.Test ya no hace falta.
+
+| Prueba | Etiqueta | Qué comprueba |
+| :--- | :--- | :--- |
+| `round_events` | `unit` | Avance de turnos y rondas, jugadores eliminados y activación de eventos. |
+| `death_sequence` | `unit` | Orden y duración de las fases de muerte por ahogamiento o explosión. |
+| `credit_wallet` | `unit` | Saldos por equipo, gastos, coste de potencia y créditos por daño. |
+| `inventory` | `unit` | Consumo y reposición de munición, independencia de equipos y límites de combustible. |
+| `projectile` | `unit` | Trayectoria con gravedad, rebotes, reposo, mecha, desactivación y relanzamiento. |
+| `map_destruction` | `integration` | Destrucción circular del terreno, impactos solapados y detección de suelo y colisiones tras la explosión. |
+| `player_terrain_collision` | `integration` | Movimiento, aterrizaje y colisiones con bordes y techos al caer, saltar o usar el jetpack. |
+| `airstrike_event` | `integration` | Rondas de activación, aviso, fin del ataque aéreo y detección del agua. |
+| `ufo_event` | `integration` | Activación del ovni en la ronda prevista, destrucción del terreno con el rayo y finalización tras actualizar y dibujar el evento. |
+| `water_rise_event` | `integration` | Inicio, subida progresiva del agua y límites del nivel. |
 
 ---
 

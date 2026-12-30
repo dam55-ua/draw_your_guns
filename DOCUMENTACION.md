@@ -117,10 +117,10 @@ El proyecto se puede compilar con **CMake** (Linux y Windows) o con el **Makefil
 
 ### 5.1. Linux
 
-CMake se encarga de raylib, pero no de los paquetes del sistema. Antes de compilar hay que instalar las herramientas y las cabeceras de X11/OpenGL que necesita raylib para compilarse (Ubuntu/Debian):
+CMake se encarga de raylib, pero no de los paquetes del sistema. Antes de compilar hay que instalar las herramientas y las cabeceras de X11/OpenGL que necesita raylib para compilarse, y Boost.Test para los tests (Ubuntu/Debian):
 
 ```bash
-sudo apt install cmake g++ git libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl1-mesa-dev
+sudo apt install cmake g++ git libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl1-mesa-dev libboost-test-dev
 ```
 
 ```bash
@@ -134,15 +134,17 @@ cmake --build build -j
 Desde la *Developer PowerShell for VS 2022* (o abriendo la carpeta del proyecto en Visual Studio, que detecta el `CMakeLists.txt`):
 
 ```powershell
-cmake -S . -B build
+cmake -S . -B build -DBUILD_TESTING=OFF
 cmake --build build --config Release
 .\build\Release\draw_your_guns.exe
 ```
 
+> `-DBUILD_TESTING=OFF` compila solo el juego. Para compilar también los tests hace falta Boost.Test (sección 5.5).
+
 ### 5.3. Windows con MinGW (MSYS2)
 
 ```powershell
-cmake -S . -B build -G Ninja
+cmake -S . -B build -G Ninja -DBUILD_TESTING=OFF
 cmake --build build
 .\build\draw_your_guns.exe
 ```
@@ -194,7 +196,7 @@ sudo apt remove draw-your-guns
 Con CMake y Visual Studio 2022 se generan un instalador NSIS y un ZIP portable. El instalador necesita [NSIS](https://nsis.sourceforge.io) (`winget install NSIS.NSIS`); el ZIP no.
 
 ```powershell
-cmake -S . -B build
+cmake -S . -B build -DBUILD_TESTING=OFF
 cmake --build build --config Release
 cd build
 cpack -C Release          # o solo uno: cpack -C Release -G ZIP
@@ -208,17 +210,55 @@ Al publicar una release, el workflow `release.yml` genera en paralelo el Flatpak
 
 ### 5.5. Tests
 
-Los tests de `tests/` se compilan junto al juego con CMake y se ejecutan con **CTest**. Entre ellos, `round_events_test` prueba `RoundTracker` y `MapEventManager`, y `credit_wallet_test` prueba `CreditWallet` (créditos por equipo, saldo nunca negativo, créditos por daño y coste de los niveles de potencia). Ninguno de los dos necesita raylib ni abre ventana.
+Los tests de `tests/` están escritos con **Boost.Test** y se registran y lanzan con **CTest**. Hay 10, uno por fichero, y cada uno agrupa sus casos (`BOOST_AUTO_TEST_CASE`) en suites. Se definen en `tests/CMakeLists.txt`, con una etiqueta y un `TIMEOUT` cada uno:
 
-Después de compilar (sección 5.1, 5.2 o 5.3):
+| Etiqueta | Tests | Ventana |
+| --- | --- | --- |
+| `unit` | `round_events`, `credit_wallet`, `death_sequence`, `inventory`, `projectile` | No |
+| `integration` | `map_destruction`, `player_terrain_collision`, `airstrike_event`, `ufo_event`, `water_rise_event` | Oculta |
+
+#### Instalar Boost.Test
+
+Hace falta Boost 1.71 o superior. Si no está, CMake falla al configurar, salvo con `-DBUILD_TESTING=OFF`.
+
+* **Linux (Ubuntu/Debian):** `sudo apt install libboost-test-dev` (ya incluido en la sección 5.1).
+* **Windows con Visual Studio:** con [vcpkg](https://github.com/microsoft/vcpkg), una sola vez. El triplet `x64-windows-static` usa el runtime estático (`/MT`), igual que el juego.
+
+```powershell
+git clone https://github.com/microsoft/vcpkg C:\vcpkg
+C:\vcpkg\bootstrap-vcpkg.bat -disableMetrics
+C:\vcpkg\vcpkg.exe install boost-test:x64-windows-static
+```
+
+Después se configura indicando vcpkg. `--fresh` (CMake 3.24 o superior) descarta la configuración anterior: el toolchain solo se aplica la primera vez que se configura una carpeta.
+
+```powershell
+cmake --fresh -S . -B build -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-windows-static
+cmake --build build --config Release --parallel
+```
+
+#### Ejecutar los tests
+
+`ctest` no compila: después de cambiar algo hay que volver a compilar.
 
 ```bash
-ctest --test-dir build -C Release --output-on-failure
+ctest --test-dir build -C Release --output-on-failure                  # todos
+ctest --test-dir build -C Release -L unit --output-on-failure          # solo los unitarios
+ctest --test-dir build -C Release -L integration --output-on-failure   # solo los de integración
+ctest --test-dir build -C Release -N                                   # listarlos sin ejecutarlos
 ```
 
 * `-C Release` solo lo necesita Visual Studio, que puede tener varias configuraciones en la misma carpeta (`Release`, `Debug`...). En Linux y con Ninja no afecta.
-* `--output-on-failure` muestra la salida del test (el `assert` que ha fallado) solo si falla.
-* Los tests usan `assert`, que normalmente se desactiva en Release (`NDEBUG`). El `CMakeLists.txt` lo vuelve a activar solo para los tests, así que comprueban de verdad en cualquier configuración.
-* Para no compilar los tests: `cmake -S . -B build -DBUILD_TESTING=OFF`. El Flatpak lo hace así, porque los tests no van en el paquete.
+* `--output-on-failure` muestra la salida del test (la comprobación que ha fallado y sus valores) solo si falla.
+* Cada ejecutable admite las opciones de Boost.Test. Por ejemplo, `--run_test=Gasto` ejecuta solo esa suite de `credit_wallet_test` y `--list_content` enumera los casos.
+* Los tests `integration` necesitan una pantalla. En un Linux sin ella se lanzan con `xvfb-run -a ctest ...`.
+* Para no compilar los tests: `cmake -S . -B build -DBUILD_TESTING=OFF`. Así se generan el Flatpak y los paquetes de Windows, porque los tests no van en ellos.
 * La CI (`.github/workflows/build.yml`) ejecuta `ctest` en Linux y en Windows en cada PR a `main` o `develop`. Si un test falla, la CI falla.
 * El Makefile no compila los tests.
+
+#### Añadir un test
+
+* Un caso por comportamiento, con estructura preparar / actuar / comprobar, e independiente de los demás: lo común va en una fixture.
+* `BOOST_TEST` en general; `BOOST_REQUIRE` solo si no tiene sentido seguir tras el fallo. Los `float` se comparan con `BOOST_CHECK_CLOSE`, o con `BOOST_CHECK_SMALL` si el valor esperado es 0.
+* Si necesita ventana, `tests/HiddenWindow.hpp` la abre oculta una vez por ejecutable, y `tests/GameFixture.hpp` crea una partida nueva en cada caso.
+* Hay que añadirlo a `tests/CMakeLists.txt` y ponerle etiqueta y `TIMEOUT`.

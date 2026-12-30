@@ -2,6 +2,7 @@
 #
 # Cómo compilar (Linux y Windows):
 #   1) Tener CMake (>= 3.15) y un build system (make, ninja, Visual Studio...).
+#      Los tests necesitan Boost.Test (sin él: -DBUILD_TESTING=OFF en el paso 2).
 #   2) Configurar:   cmake -S . -B build
 #   3) Compilar:     cmake --build build -j
 #   4) Tests:        ctest --test-dir build -C Release --output-on-failure
