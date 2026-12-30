@@ -6,6 +6,10 @@
 # y la CI de Windows copia ahí las DLL de Mesa.
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 
+# Boost.Test como librería enlazada (no la versión header-only). CONFIG usa el
+# BoostConfig.cmake que trae Boost.
+find_package(Boost 1.71 REQUIRED CONFIG COMPONENTS unit_test_framework)
+
 # Prueba RoundTracker y MapEventManager. Son header-only y solo usan la
 # STL, así que el test no enlaza con libCore ni con raylib.
 add_executable(round_events_test round_events_test.cpp)
@@ -52,13 +56,8 @@ add_executable(credit_wallet_test credit_wallet_test.cpp)
 target_include_directories(credit_wallet_test PRIVATE
     ${PROJECT_SOURCE_DIR}/src/core
 )
+target_link_libraries(credit_wallet_test PRIVATE Boost::unit_test_framework)
 dyg_set_warnings(credit_wallet_test)
-
-if(MSVC)
-    target_compile_options(credit_wallet_test PRIVATE /UNDEBUG)
-else()
-    target_compile_options(credit_wallet_test PRIVATE -UNDEBUG)
-endif()
 
 add_test(NAME credit_wallet COMMAND credit_wallet_test)
 

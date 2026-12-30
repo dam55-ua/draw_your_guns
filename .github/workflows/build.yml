@@ -45,12 +45,28 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libx11-dev libxrandr-dev libxinerama-dev \
-            libxcursor-dev libxi-dev libgl1-mesa-dev xvfb xauth
+            libxcursor-dev libxi-dev libgl1-mesa-dev xvfb xauth \
+            libboost-test-dev
+
+      # x64-windows-static: Boost con el runtime estático (/MT), igual que el
+      # resto del proyecto. vcpkg ya viene instalado en los runners de Windows.
+      - name: Instalar Boost.Test (Windows)
+        if: runner.os == 'Windows'
+        run: vcpkg install boost-test:x64-windows-static
 
       # Los mismos comandos que se documentan para compilar a mano.
       # --config Release solo lo usa Visual Studio (en Linux ya es Release por defecto).
-      - name: Configurar
+      - name: Configurar (Linux)
+        if: runner.os == 'Linux'
         run: cmake -S . -B build
+
+      # El toolchain de vcpkg permite que find_package encuentre Boost.
+      - name: Configurar (Windows)
+        if: runner.os == 'Windows'
+        run: >
+          cmake -S . -B build
+          -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
+          -DVCPKG_TARGET_TRIPLET=x64-windows-static
 
       - name: Compilar
         run: cmake --build build --config Release --parallel
