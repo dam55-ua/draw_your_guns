@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 22:00+0100\n"
+"POT-Creation-Date: 2026-12-30 22:47+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -59,6 +59,50 @@ msgstr ""
 
 #: src/entities/Accessory.hpp:32
 msgid "None"
+msgstr ""
+
+#: src/entities/Inventory.cpp:29
+msgid "Bazooka"
+msgstr ""
+
+#: src/entities/Inventory.cpp:30
+msgid "Pistol"
+msgstr ""
+
+#: src/entities/Inventory.cpp:31
+msgid "Shotgun"
+msgstr ""
+
+#: src/entities/Inventory.cpp:32
+msgid "Sniper"
+msgstr ""
+
+#: src/entities/Inventory.cpp:33
+msgid "Grenade"
+msgstr ""
+
+#: src/entities/Inventory.cpp:34
+msgid "Jetpack"
+msgstr ""
+
+#: src/entities/Inventory.cpp:414
+#, c-format
+msgid "%d cr"
+msgstr ""
+
+#: src/entities/Inventory.cpp:436
+#, c-format
+msgid "Refill %s (%d cr)"
+msgstr ""
+
+#: src/entities/Inventory.cpp:437
+#, c-format
+msgid "Buy %s (%d cr)"
+msgstr ""
+
+#: src/entities/Inventory.cpp:441
+#, c-format
+msgid "%s: no credits"
 msgstr ""
 
 #: src/ui/StructureMenu.cpp:87

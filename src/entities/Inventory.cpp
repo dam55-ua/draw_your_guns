@@ -3,28 +3,37 @@
 #include <Player.hpp>
 #include <ResourceManager.hpp>
 #include <cmath>
+#include <I18N.hpp>
 
 // La tabla sigue el mismo orden que el enum Item.
 struct ItemInfo
 {
-    const char* name;
     const char* texture;
     bool infinite;
 };
 
 static const ItemInfo ITEM_INFO[ITEM_COUNT] =
 {
-    { "Bazooka", "assets/sprites/weapons/bazoca.png", false },
-    { "Pistola", "assets/sprites/weapons/pistola.png", true },
-    { "Escopeta", "assets/sprites/weapons/escopeta.png", true },
-    { "Franco", "assets/sprites/weapons/francotirador.png", true },
-    { "Granada", "assets/sprites/weapons/granada.png", false },
-    { "Jetpack", "assets/sprites/ui/icono_jetpack.png", false },
+    { "assets/sprites/weapons/bazoca.png", false },
+    { "assets/sprites/weapons/pistola.png", true },
+    { "assets/sprites/weapons/escopeta.png", true },
+    { "assets/sprites/weapons/francotirador.png", true },
+    { "assets/sprites/weapons/granada.png", false },
+    { "assets/sprites/ui/icono_jetpack.png", false },
 };
 
 const char* ItemName(Item item)
 {
-    return ITEM_INFO[static_cast<int>(item)].name;
+    switch (item)
+    {
+        case Item::Bazooka: return _("Bazooka");
+        case Item::Pistol:  return _("Pistol");
+        case Item::Shotgun: return _("Shotgun");
+        case Item::Sniper:  return _("Sniper");
+        case Item::Grenade: return _("Grenade");
+        case Item::Jetpack: return _("Jetpack");
+        default:            return "";
+    }
 }
 
 const char* ItemTexturePath(Item item)
@@ -402,7 +411,7 @@ void Inventory::Render(const Player& player, const CreditWallet& wallet) const
             if (price > 0)
             {
                 const int priceSize = static_cast<int>(static_cast<float>(amountSize) * 0.8f);
-                const char* priceText = TextFormat("%d cr", price);
+                const char* priceText = TextFormat(_("%d cr"), price);
                 const int px = static_cast<int>(pos.x - MeasureText(priceText, priceSize) * 0.5f);
                 const int py = y + amountSize + 2;
                 const Color priceColor = wallet.CanAfford(team, price) ? GOLD : GRAY;
@@ -421,10 +430,16 @@ void Inventory::Render(const Player& player, const CreditWallet& wallet) const
     const char* name = ItemName(shown);
     if (hovered >= 0 && ItemPrice(shown) > 0 && !IsAvailable(shown, team))
     {
-        name = CanBuy(shown, team, wallet)
-            ? TextFormat("%s %s (%d cr)", shown == Item::Jetpack ? "Recargar" : "Comprar",
-                         ItemName(shown), ItemPrice(shown))
-            : TextFormat("%s: sin créditos", ItemName(shown));
+        if (CanBuy(shown, team, wallet))
+        {
+            name = shown == Item::Jetpack
+                ? TextFormat(_("Refill %s (%d cr)"), ItemName(shown), ItemPrice(shown))
+                : TextFormat(_("Buy %s (%d cr)"), ItemName(shown), ItemPrice(shown));
+        }
+        else
+        {
+            name = TextFormat(_("%s: no credits"), ItemName(shown));
+        }
     }
     DrawText(
         name,
