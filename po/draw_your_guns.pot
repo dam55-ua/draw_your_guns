@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 18:55+0100\n"
+"POT-Creation-Date: 2026-12-30 21:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -47,6 +47,35 @@ msgstr ""
 
 #: src/entities/Accessory.hpp:32
 msgid "None"
+msgstr ""
+
+#: src/core/GameOverState.cpp:56
+msgid "GAME OVER"
+msgstr ""
+
+#: src/core/GameOverState.cpp:63
+msgid "Draw"
+msgstr ""
+
+#: src/core/GameOverState.cpp:70
+msgid "Right"
+msgstr ""
+
+#: src/core/GameOverState.cpp:75
+msgid "Left"
+msgstr ""
+
+#: src/core/GameOverState.cpp:79
+#, c-format
+msgid "The %s team has won"
+msgstr ""
+
+#: src/core/GameOverState.cpp:85
+msgid "Press ENTER or SPACE to play again"
+msgstr ""
+
+#: src/core/GameOverState.cpp:90
+msgid "ESC: main menu"
 msgstr ""
 
 #: src/core/MainMenuState.cpp:16

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: draw_your_guns\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 18:55+0100\n"
+"POT-Creation-Date: 2026-12-30 21:30+0100\n"
 "PO-Revision-Date: 2026-12-30 13:32+0100\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -48,6 +48,35 @@ msgstr "Cowboy hat"
 #: src/entities/Accessory.hpp:32
 msgid "None"
 msgstr "None"
+
+#: src/core/GameOverState.cpp:56
+msgid "GAME OVER"
+msgstr "GAME OVER"
+
+#: src/core/GameOverState.cpp:63
+msgid "Draw"
+msgstr "DRAW"
+
+#: src/core/GameOverState.cpp:70
+msgid "Right"
+msgstr "RIGHT"
+
+#: src/core/GameOverState.cpp:75
+msgid "Left"
+msgstr "LEFT"
+
+#: src/core/GameOverState.cpp:79
+#, c-format
+msgid "The %s team has won"
+msgstr "The %s team has won"
+
+#: src/core/GameOverState.cpp:85
+msgid "Press ENTER or SPACE to play again"
+msgstr "Press ENTER or SPACE to play again"
+
+#: src/core/GameOverState.cpp:90
+msgid "ESC: main menu"
+msgstr "ESC: main menu"
 
 #: src/core/MainMenuState.cpp:16
 msgid "Play"
