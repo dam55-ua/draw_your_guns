@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 13:32+0100\n"
+"POT-Creation-Date: 2026-12-30 17:04+0100\n"
 "PO-Revision-Date: 2026-12-30 13:32+0100\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -20,3 +20,15 @@ msgstr ""
 #: src/core/MainMenuState.cpp:16
 msgid "Play"
 msgstr "JUGAR"
+
+#: src/core/MainMenuState.cpp:17
+msgid "How to play"
+msgstr "CÓMO JUGAR"
+
+#: src/core/MainMenuState.cpp:18
+msgid "Settings"
+msgstr "CONFIGURACIÓN"
+
+#: src/core/MainMenuState.cpp:19
+msgid "Exit"
+msgstr "SALIR"

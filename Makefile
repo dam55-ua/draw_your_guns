@@ -49,6 +49,7 @@ PROJECT_CXXFLAGS := -Wall -Wextra -MMD -MP
 DEFINES := -DDATA_DIR=\"$(DATADIR)/\"
 
 SRCS := $(shell find $(SRC_DIR) -type f -name '*.cpp')
+I18N_SRCS := $(shell find $(SRC_DIR) -type f \( -name '*.cpp' -o -name '*.hpp' \))
 OBJS := $(patsubst $(SRC_DIR)/%.cpp,$(BUILD)/%.o,$(SRCS))
 DEPS := $(OBJS:.o=.d)
 INC_DIRS := $(shell find $(SRC_DIR) -type d)
@@ -56,11 +57,11 @@ INC_FLAGS := $(addprefix -I,$(INC_DIRS)) -I vendor/include
 LIB_FLAGS := -L vendor/lib
 LDLIBS := -lraylib -lGL -lm -lpthread -lrt -lX11
 
-.PHONY: all build install uninstall dist deb clean FORCE
+.PHONY: all build install uninstall dist deb clean FORCE translations update-pot update-po
 
 all: build
 
-build: $(TARGET)
+build: translations $(TARGET)
 
 $(TARGET): $(OBJS)
 	$(CXX) $(LDFLAGS) -o $@ $^ $(LIB_FLAGS) $(LDLIBS)
@@ -120,3 +121,23 @@ clean:
 	$(RM) -r $(FLATPAK_BUILD) $(FLATPAK_REPO) .flatpak-builder
 	$(RM) $(BUNDLE)
 	$(RM) $(DEB_PACKAGE)_*.deb
+
+# Traducciones: compila cada .po a su .mo
+translations: locale/es_ES/LC_MESSAGES/draw_your_guns.mo \
+              locale/en_US/LC_MESSAGES/draw_your_guns.mo
+
+locale/es_ES/LC_MESSAGES/draw_your_guns.mo: po/es_ES.po
+	@mkdir -p locale/es_ES/LC_MESSAGES
+	msgfmt --check -o locale/es_ES/LC_MESSAGES/draw_your_guns.mo po/es_ES.po
+
+locale/en_US/LC_MESSAGES/draw_your_guns.mo: po/en_US.po
+	@mkdir -p locale/en_US/LC_MESSAGES
+	msgfmt --check -o locale/en_US/LC_MESSAGES/draw_your_guns.mo po/en_US.po
+
+update-pot:
+	xgettext --from-code=UTF-8 --keyword=_ \
+	  --output=po/draw_your_guns.pot $(I18N_SRCS)
+
+update-po: update-pot
+	msgmerge --update --backup=none po/es_ES.po po/draw_your_guns.pot
+	msgmerge --update --backup=none po/en_US.po po/draw_your_guns.pot

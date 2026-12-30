@@ -13,10 +13,10 @@
 
 MainMenuState::MainMenuState()
     : buttons{
-        MenuButton(_("Play"),       { 760.0f, 130.0f, 450.0f, 86.0f }),
-        MenuButton("COMO JUGAR",    { 760.0f, 236.0f, 450.0f, 86.0f }),
-        MenuButton("CONFIGURACIÓN", { 760.0f, 342.0f, 450.0f, 86.0f }),
-        MenuButton("SALIR",         { 760.0f, 448.0f, 450.0f, 86.0f })
+        MenuButton(_("Play"),        { 760.0f, 130.0f, 450.0f, 86.0f }),
+        MenuButton(_("How to play"), { 760.0f, 236.0f, 450.0f, 86.0f }),
+        MenuButton(_("Settings"),    { 760.0f, 342.0f, 450.0f, 86.0f }),
+        MenuButton(_("Exit"),        { 760.0f, 448.0f, 450.0f, 86.0f })
       }
 {
 }
