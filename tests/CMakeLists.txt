@@ -16,16 +16,8 @@ add_executable(round_events_test round_events_test.cpp)
 target_include_directories(round_events_test PRIVATE
     ${PROJECT_SOURCE_DIR}/src/core
 )
+target_link_libraries(round_events_test PRIVATE Boost::unit_test_framework)
 dyg_set_warnings(round_events_test)
-
-# El test usa assert(), que no hace nada si NDEBUG está definido, y
-# Release lo define. Se quita solo para este target para que compruebe
-# de verdad en cualquier configuración (Debug, Release, RelWithDebInfo...).
-if(MSVC)
-    target_compile_options(round_events_test PRIVATE /UNDEBUG)
-else()
-    target_compile_options(round_events_test PRIVATE -UNDEBUG)
-endif()
 
 add_test(NAME round_events COMMAND round_events_test)
 
@@ -42,6 +34,9 @@ target_include_directories(death_sequence_test PRIVATE
 target_link_libraries(death_sequence_test PRIVATE libCore)
 dyg_set_warnings(death_sequence_test)
 
+# El test usa assert(), que no hace nada si NDEBUG está definido, y
+# Release lo define. Se quita solo para este target para que compruebe
+# de verdad en cualquier configuración (Debug, Release, RelWithDebInfo...).
 if(MSVC)
     target_compile_options(death_sequence_test PRIVATE /UNDEBUG)
 else()
