@@ -1,5 +1,6 @@
 #include "StructureMenu.hpp"
 #include <ResourceManager.hpp>
+#include <I18N.hpp>
 
 namespace
 {
@@ -83,7 +84,7 @@ void StructureMenu::Render() const
     const Rectangle panel = GetPanelBounds();
     DrawRectangleRounded(panel, 0.12f, 8, Fade(BORDER, 0.9f));
 
-    const char* title = "Elige estructura";
+    const char* title = _("Choose structure");
     const int titleSize = 24;
     DrawText(title,
              static_cast<int>(panel.x + (panel.width - MeasureText(title, titleSize)) * 0.5f),

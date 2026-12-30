@@ -3,12 +3,12 @@
 #include <GameTypes.hpp>
 #include <ResourceManager.hpp>
 #include <cmath>
+#include <I18N.hpp>
 
 namespace
 {
     struct StructureInfo
     {
-        const char* name;
         const char* file;
         Vector2 size;        // tamaño en el juego (unidades de pantalla)
         Rectangle source;    // parte visible del PNG (sin el margen transparente)
@@ -16,11 +16,11 @@ namespace
 
     // Proporciones sacadas de la parte visible de cada PNG de assets/sprites/structures/.
     const StructureInfo INFOS[] = {
-        { "Suelo",    "assets/sprites/structures/suelo_largo.png", { 120.0f, 35.0f },
+        { "assets/sprites/structures/suelo_largo.png", { 120.0f, 35.0f },
           { 42.0f, 40.0f, 717.0f, 208.0f } },
-        { "Pared",    "assets/sprites/structures/pared.png",       {  36.0f, 60.0f },
+        { "assets/sprites/structures/pared.png",       {  36.0f, 60.0f },
           { 39.0f, 38.0f, 433.0f, 724.0f } },
-        { "Escalera", "assets/sprites/structures/escalera.png",    {  90.0f, 63.0f },
+        { "assets/sprites/structures/escalera.png",    {  90.0f, 63.0f },
           { 42.0f, 41.0f, 684.0f, 478.0f } },
     };
 
@@ -50,7 +50,13 @@ const char* Structure::GetTexturePath(StructureType type)
 
 const char* Structure::GetName(StructureType type)
 {
-    return Info(type).name;
+    switch (type)
+    {
+        case StructureType::Floor:  return _("Ground");
+        case StructureType::Wall:   return _("Wall");
+        case StructureType::Stairs: return _("Stairs");
+    }
+    return "";
 }
 
 Rectangle Structure::GetBoundsAt(StructureType type, Vector2 center)

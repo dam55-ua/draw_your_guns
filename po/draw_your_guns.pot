@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 21:30+0100\n"
+"POT-Creation-Date: 2026-12-30 22:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,6 +16,18 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
+
+#: src/entities/Structure.cpp:55
+msgid "Ground"
+msgstr ""
+
+#: src/entities/Structure.cpp:56
+msgid "Wall"
+msgstr ""
+
+#: src/entities/Structure.cpp:57
+msgid "Stairs"
+msgstr ""
 
 #: src/entities/Accessory.hpp:25
 msgid "Military helmet"
@@ -47,6 +59,10 @@ msgstr ""
 
 #: src/entities/Accessory.hpp:32
 msgid "None"
+msgstr ""
+
+#: src/ui/StructureMenu.cpp:87
+msgid "Choose structure"
 msgstr ""
 
 #: src/core/GameOverState.cpp:56
