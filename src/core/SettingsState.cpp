@@ -7,6 +7,7 @@
 #include <raylib.h>
 #include <algorithm>
 #include <cmath>
+#include <I18N.hpp>
 
 namespace
 {
@@ -23,7 +24,7 @@ namespace
 
     const Color TEXT_DARK = { 46, 19, 5, 255 };
 
-    const char* YesNo(bool value) { return value ? "SI" : "NO"; }
+    const char* YesNo(bool value) { return value ? _("Yes") : _("No"); }
 
     int Percent(float volume) { return static_cast<int>(std::lround(volume * 100.0f)); }
 }
@@ -115,11 +116,11 @@ void SettingsState::RefreshLabels()
 {
     const AudioManager& audio = AudioManager::Get();
 
-    buttons[MASTER_VOLUME].SetLabel(TextFormat("<   Volumen general: %d %%   >", Percent(audio.GetMasterVolume())));
-    buttons[MUSIC_VOLUME].SetLabel(TextFormat("<   Volumen de la música: %d %%   >", Percent(audio.GetMusicVolume())));
-    buttons[SFX_VOLUME].SetLabel(TextFormat("<   Volumen de los efectos: %d %%   >", Percent(audio.GetSfxVolume())));
-    buttons[MUTED].SetLabel(TextFormat("Silenciar todo: %s", YesNo(audio.IsMuted())));
-    buttons[FULLSCREEN].SetLabel(TextFormat("Pantalla completa: %s", YesNo(IsWindowFullscreen())));
+    buttons[MASTER_VOLUME].SetLabel(TextFormat(_("<   Master volume: %d %%   >"), Percent(audio.GetMasterVolume())));
+    buttons[MUSIC_VOLUME].SetLabel(TextFormat(_("<   Music volume: %d %%   >"), Percent(audio.GetMusicVolume())));
+    buttons[SFX_VOLUME].SetLabel(TextFormat(_("<   Effects volume: %d %%   >"), Percent(audio.GetSfxVolume())));
+    buttons[MUTED].SetLabel(TextFormat(_("Mute all: %s"), YesNo(audio.IsMuted())));
+    buttons[FULLSCREEN].SetLabel(TextFormat(_("Fullscreen: %s"), YesNo(IsWindowFullscreen())));
 }
 
 void SettingsState::DrawCenteredText(const char* text, float y, float size) const
@@ -138,12 +139,12 @@ void SettingsState::render()
     BeginDrawing();
 
         DrawMenuBackground();
-        DrawCenteredText("CONFIGURACIÓN", TITLE_Y, 60.0f);
+        DrawCenteredText(_("Settings"), TITLE_Y, 60.0f);
 
         for (const MenuButton& button : buttons)
             button.Draw(layout, font);
 
-        DrawCenteredText("Arriba/abajo: elegir | Izquierda/derecha: cambiar | ESC: volver", HINT_Y, 22.0f);
+        DrawCenteredText(_("Up/down: select | Left/right: change | ESC: back"), HINT_Y, 22.0f);
 
     EndDrawing();
 }

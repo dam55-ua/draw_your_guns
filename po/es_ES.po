@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 17:04+0100\n"
+"POT-Creation-Date: 2026-12-30 17:39+0100\n"
 "PO-Revision-Date: 2026-12-30 13:32+0100\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -25,10 +25,47 @@ msgstr "JUGAR"
 msgid "How to play"
 msgstr "CÓMO JUGAR"
 
-#: src/core/MainMenuState.cpp:18
+#: src/core/MainMenuState.cpp:18 src/core/SettingsState.cpp:142
 msgid "Settings"
 msgstr "CONFIGURACIÓN"
 
 #: src/core/MainMenuState.cpp:19
 msgid "Exit"
 msgstr "SALIR"
+
+#: src/core/SettingsState.cpp:27
+msgid "Yes"
+msgstr "Sí"
+
+#: src/core/SettingsState.cpp:27
+msgid "No"
+msgstr "No"
+
+#: src/core/SettingsState.cpp:119
+#, c-format
+msgid "<   Master volume: %d %%   >"
+msgstr "<   Volumen general: %d %%   >"
+
+#: src/core/SettingsState.cpp:120
+#, c-format
+msgid "<   Music volume: %d %%   >"
+msgstr "<   Volumen de la música: %d %%   >"
+
+#: src/core/SettingsState.cpp:121
+#, c-format
+msgid "<   Effects volume: %d %%   >"
+msgstr "<   Volumen de los efectos: %d %%   >"
+
+#: src/core/SettingsState.cpp:122
+#, c-format
+msgid "Mute all: %s"
+msgstr "Silenciar todo: %s"
+
+#: src/core/SettingsState.cpp:123
+#, c-format
+msgid "Fullscreen: %s"
+msgstr "Pantalla completa: %s"
+
+#: src/core/SettingsState.cpp:147
+msgid "Up/down: select | Left/right: change | ESC: back"
+msgstr "Arriba/abajo: elegir | Izquierda/derecha: cambiar | ESC: volver"

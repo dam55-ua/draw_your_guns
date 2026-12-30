@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 17:04+0100\n"
+"POT-Creation-Date: 2026-12-30 17:39+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -25,10 +25,47 @@ msgstr ""
 msgid "How to play"
 msgstr ""
 
-#: src/core/MainMenuState.cpp:18
+#: src/core/MainMenuState.cpp:18 src/core/SettingsState.cpp:142
 msgid "Settings"
 msgstr ""
 
 #: src/core/MainMenuState.cpp:19
 msgid "Exit"
+msgstr ""
+
+#: src/core/SettingsState.cpp:27
+msgid "Yes"
+msgstr ""
+
+#: src/core/SettingsState.cpp:27
+msgid "No"
+msgstr ""
+
+#: src/core/SettingsState.cpp:119
+#, c-format
+msgid "<   Master volume: %d %%   >"
+msgstr ""
+
+#: src/core/SettingsState.cpp:120
+#, c-format
+msgid "<   Music volume: %d %%   >"
+msgstr ""
+
+#: src/core/SettingsState.cpp:121
+#, c-format
+msgid "<   Effects volume: %d %%   >"
+msgstr ""
+
+#: src/core/SettingsState.cpp:122
+#, c-format
+msgid "Mute all: %s"
+msgstr ""
+
+#: src/core/SettingsState.cpp:123
+#, c-format
+msgid "Fullscreen: %s"
+msgstr ""
+
+#: src/core/SettingsState.cpp:147
+msgid "Up/down: select | Left/right: change | ESC: back"
 msgstr ""
