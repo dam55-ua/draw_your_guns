@@ -65,7 +65,7 @@ target_include_directories(event_test_support PUBLIC
 target_link_libraries(event_test_support PUBLIC libCore)
 dyg_set_warnings(event_test_support)
 
-foreach(test IN ITEMS inventory projectile)
+foreach(test IN ITEMS inventory projectile map_destruction player_terrain_collision)
     add_executable(${test}_test ${test}_test.cpp)
     target_link_libraries(${test}_test PRIVATE
         event_test_support
@@ -76,8 +76,7 @@ foreach(test IN ITEMS inventory projectile)
 endforeach()
 
 # Tests pendientes de migrar a Boost.Test.
-foreach(test IN ITEMS airstrike_event ufo_event water_rise_event player_terrain_collision
-                      map_destruction)
+foreach(test IN ITEMS airstrike_event ufo_event water_rise_event)
     add_executable(${test}_test ${test}_test.cpp)
     target_link_libraries(${test}_test PRIVATE event_test_support)
     dyg_set_warnings(${test}_test)
