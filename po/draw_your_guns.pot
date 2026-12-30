@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 22:47+0100\n"
+"POT-Creation-Date: 2026-12-30 23:01+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -85,7 +85,7 @@ msgstr ""
 msgid "Jetpack"
 msgstr ""
 
-#: src/entities/Inventory.cpp:414
+#: src/entities/Inventory.cpp:414 src/core/MainGameState.cpp:1273
 #, c-format
 msgid "%d cr"
 msgstr ""
@@ -136,6 +136,96 @@ msgstr ""
 
 #: src/core/GameOverState.cpp:90
 msgid "ESC: main menu"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1245
+msgid "Left team"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1245
+msgid "Right team"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1246
+#, c-format
+msgid "Player %d"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1249
+#, c-format
+msgid "ROUND %d"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1250
+#, c-format
+msgid "Turn %d"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1252
+msgid "Movement"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1267
+#, c-format
+msgid "Fuel %d%%"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1268
+msgid "Unlimited ammo"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1269
+#, c-format
+msgid "Ammo x%d"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1278
+msgid "W / Up   Thrust"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1282
+msgid "Power"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1289
+#, c-format
+msgid "Cost: %d cr"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1291
+msgid "Insufficient funds"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1291
+msgid "Not enough credits to upgrade"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1296
+msgid "W: thrust"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1297
+msgid "W: jump    Mouse: aim    Click/Space: shoot    Wheel: power"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1298
+msgid "E: structures"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1298
+msgid "Structure already placed"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1299
+#, c-format
+msgid ""
+"A/D or arrows: move    %s    %s    Tab/I: inventory    Enter: end turn    "
+"Esc: pause"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1302
+#, c-format
+msgid "%s    Click: place    R: flip    Right click / Esc: cancel"
 msgstr ""
 
 #: src/core/MainMenuState.cpp:16

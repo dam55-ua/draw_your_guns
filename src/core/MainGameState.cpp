@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <cmath>
 #include <vector>
+#include <I18N.hpp>
 
 namespace
 {
@@ -1241,14 +1242,14 @@ void MainGameState::RenderHud() const
     const float y = current.GetBounds().y < layout.Point(0, top + 160).y ? bottom - 166 : top;
 
     DrawRectangleRounded(layout.Rect(left, y, 350, 108), 0.26f, 8, panel);
-    label(team == 0 ? "EQUIPO IZQUIERDO" : "EQUIPO DERECHO", left + 16, y + 10, 22, accent, 190);
-    label(TextFormat("Jugador %d", currentPlayerIndex / 2 + 1), left + 16, y + 36, 28, WHITE, 133);
+    label(team == 0 ? _("Left team") : _("Right team"), left + 16, y + 10, 22, accent, 190);
+    label(TextFormat(_("Player %d"), currentPlayerIndex / 2 + 1), left + 16, y + 36, 28, WHITE, 133);
     icon("assets/sprites/ui/icono_vida.png", left + 153, y + 38, 27, 24);
     label(TextFormat("%.0f", current.GetHp()), left + 185, y + 37, 24, WHITE, 46);
-    label(TextFormat("RONDA %d", rounds.GetRound()), left + 239, y + 12, 19, gold, 98);
-    label(TextFormat("Turno %d", turnNumber), left + 239, y + 40, 20, WHITE, 98);
+    label(TextFormat(_("ROUND %d"), rounds.GetRound()), left + 239, y + 12, 19, gold, 98);
+    label(TextFormat(_("Turn %d"), turnNumber), left + 239, y + 40, 20, WHITE, 98);
 
-    label("Movimiento", left + 16, y + 76, 18, muted, 104);
+    label(_("Movement"), left + 16, y + 76, 18, muted, 104);
     const float move = current.GetRemainingMove() / GameConfig::TURN_MOVE_BUDGET;
     DrawRectangleRounded(layout.Rect(left + 128, y + 81, 206, 10), 1, 8, Fade(WHITE, 0.24f));
     if (move > 0)
@@ -1262,38 +1263,43 @@ void MainGameState::RenderHud() const
     icon("assets/sprites/ui/panel_menu_armas.png", right + 5, y + 4, 104, 67);
     icon(ItemTexturePath(item), right + 21, y + 16, 72, 42);
     label(ItemName(item), right + 115, y + 10, 26, WHITE, 141);
-    const char* ammo = jetpack ? TextFormat("Combustible %d%%", inventory.GetAmount(item, team))
-                     : ItemIsInfinite(item) ? "Mun. ilimitada" : TextFormat("Mun. x%d", inventory.GetAmount(item, team));
+    const char* ammo = jetpack
+        ? TextFormat(_("Fuel %d%%"), inventory.GetAmount(item, team))
+        : ItemIsInfinite(item) ? _("Unlimited ammo")
+                               : TextFormat(_("Ammo x%d"), inventory.GetAmount(item, team));
     label(ammo, right + 115, y + 40, 18, muted, 146);
     icon("assets/sprites/ui/icono_credito1.png", right + 270, y + 13, 35, 35);
-    label(TextFormat("%d cr", credits.Get(team)), right + 311, y + 14, 28, gold, 90);
+    label(TextFormat(_("%d cr"), credits.Get(team)), right + 311, y + 14, 28, gold, 90);
 
     if (jetpack)
     {
         RenderJetpackFuelBar();
-        label("W / Arriba   Impulsar", right + 16, y + 74, 19, gold, 380);
+        label(_("W / Up   Thrust"), right + 16, y + 74, 19, gold, 380);
     }
     else
     {
-        label("Potencia", right + 16, y + 75, 18, muted, 78);
+        label(_("Power"), right + 16, y + 75, 18, muted, 78);
         const float segment = 112.0f / GameConfig::POWER_LEVEL_MAX;
         for (int i = 0; i < GameConfig::POWER_LEVEL_MAX; ++i)
             DrawRectangleRounded(layout.Rect(right + 100 + i * segment, y + 79, segment - 4, 12),
                                  0.45f, 6, i < powerLevel ? gold : Fade(WHITE, 0.24f));
 
         icon("assets/sprites/ui/icono_credito2.png", right + 260, y + 72, 24, 24);
-        label(TextFormat("Coste: %d cr", cost), right + 290, y + 74, 19, insufficient ? RED : WHITE, 112);
+        label(TextFormat(_("Cost: %d cr"), cost), right + 290, y + 74, 19, insufficient ? RED : WHITE, 112);
         if (insufficient || limit)
-            label(insufficient ? "Saldo insuficiente" : "Falta saldo para subir", right + 263, y + 46,
-                  15, Color{255, 159, 126, 255}, 140);
+            label(insufficient ? _("Insufficient funds") : _("Not enough credits to upgrade"),
+                  right + 263, y + 46, 15, Color{255, 159, 126, 255}, 140);
     }
 
-    const char* action = jetpack ? "W: impulsar" : "W: saltar    Raton: apuntar    Clic/Espacio: disparar    Rueda: potencia";
-    const char* building = CanBuildThisTurn() ? "E: estructuras" : "Estructura ya colocada";
-    const char* help = TextFormat("A/D o flechas: mover    %s    %s    Tab/I: inventario    Enter: pasar turno    Esc: pausa",
+    const char* action = jetpack
+        ? _("W: thrust")
+        : _("W: jump    Mouse: aim    Click/Space: shoot    Wheel: power");
+    const char* building = CanBuildThisTurn() ? _("E: structures") : _("Structure already placed");
+    const char* help = TextFormat(_("A/D or arrows: move    %s    %s    Tab/I: inventory    Enter: end turn    Esc: pause"),
                                   action, building);
     if (buildType)
-        help = TextFormat("%s    Clic: colocar    R: voltear    Clic derecho / Esc: cancelar", Structure::GetName(*buildType));
+        help = TextFormat(_("%s    Click: place    R: flip    Right click / Esc: cancel"),
+                          Structure::GetName(*buildType));
     const float size = layout.ScaleValue(18);
     const float width = std::min(1216.0f, MeasureTextEx(font, help, size, 0).x / layout.GetScale());
     const float helpY = current.GetPosition().y > layout.Point(0, bottom - 40).y ? top + 120 : bottom - 34;
