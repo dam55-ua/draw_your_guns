@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: draw_your_guns\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 18:36+0100\n"
+"POT-Creation-Date: 2026-12-30 18:55+0100\n"
 "PO-Revision-Date: 2026-12-30 13:32+0100\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -16,6 +16,38 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/entities/Accessory.hpp:25
+msgid "Military helmet"
+msgstr "Casco de militar"
+
+#: src/entities/Accessory.hpp:26
+msgid "Viking helmet"
+msgstr "Casco vikingo"
+
+#: src/entities/Accessory.hpp:27
+msgid "Top hat"
+msgstr "Chistera"
+
+#: src/entities/Accessory.hpp:28
+msgid "Crown"
+msgstr "Corona"
+
+#: src/entities/Accessory.hpp:29
+msgid "Cap"
+msgstr "Gorra"
+
+#: src/entities/Accessory.hpp:30
+msgid "Wool beanie"
+msgstr "Gorro"
+
+#: src/entities/Accessory.hpp:31
+msgid "Cowboy hat"
+msgstr "Sombrero de vaquero"
+
+#: src/entities/Accessory.hpp:32
+msgid "None"
+msgstr "Nada"
 
 #: src/core/MainMenuState.cpp:16
 msgid "Play"
@@ -69,6 +101,47 @@ msgstr "Pantalla completa: %s"
 #: src/core/SettingsState.cpp:147
 msgid "Up/down: select | Left/right: change | ESC: back"
 msgstr "Arriba/abajo: elegir | Izquierda/derecha: cambiar | ESC: volver"
+
+#: src/core/AccessorySelectionState.cpp:100
+msgid "Ready"
+msgstr "LISTO"
+
+#: src/core/AccessorySelectionState.cpp:100
+msgid "Confirm"
+msgstr "CONFIRMAR"
+
+#: src/core/AccessorySelectionState.cpp:196
+msgid "Blue team"
+msgstr "EQUIPO AZUL"
+
+#: src/core/AccessorySelectionState.cpp:196
+msgid "Red team"
+msgstr "EQUIPO ROJO"
+
+#: src/core/AccessorySelectionState.cpp:208
+#, c-format
+msgid "Accessory: %s"
+msgstr "Accesorio: %s"
+
+#: src/core/AccessorySelectionState.cpp:219
+msgid "A / D: change   SPACE: confirm"
+msgstr "A / D: cambiar   ESPACIO: confirmar"
+
+#: src/core/AccessorySelectionState.cpp:220
+msgid "Arrows: change   ENTER: confirm"
+msgstr "Flechas: cambiar   ENTER: confirmar"
+
+#: src/core/AccessorySelectionState.cpp:229
+msgid "Choose your accessory"
+msgstr "ELIGE TU ACCESORIO"
+
+#: src/core/AccessorySelectionState.cpp:235
+msgid "Starting the game..."
+msgstr "EMPIEZA LA PARTIDA..."
+
+#: src/core/AccessorySelectionState.cpp:237
+msgid "ESC: back"
+msgstr "ESC: volver"
 
 #: src/core/HowToPlayState.cpp:36
 msgid "A / D or arrows: move"

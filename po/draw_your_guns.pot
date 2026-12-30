@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 18:36+0100\n"
+"POT-Creation-Date: 2026-12-30 18:55+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,6 +16,38 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
+
+#: src/entities/Accessory.hpp:25
+msgid "Military helmet"
+msgstr ""
+
+#: src/entities/Accessory.hpp:26
+msgid "Viking helmet"
+msgstr ""
+
+#: src/entities/Accessory.hpp:27
+msgid "Top hat"
+msgstr ""
+
+#: src/entities/Accessory.hpp:28
+msgid "Crown"
+msgstr ""
+
+#: src/entities/Accessory.hpp:29
+msgid "Cap"
+msgstr ""
+
+#: src/entities/Accessory.hpp:30
+msgid "Wool beanie"
+msgstr ""
+
+#: src/entities/Accessory.hpp:31
+msgid "Cowboy hat"
+msgstr ""
+
+#: src/entities/Accessory.hpp:32
+msgid "None"
+msgstr ""
 
 #: src/core/MainMenuState.cpp:16
 msgid "Play"
@@ -68,6 +100,47 @@ msgstr ""
 
 #: src/core/SettingsState.cpp:147
 msgid "Up/down: select | Left/right: change | ESC: back"
+msgstr ""
+
+#: src/core/AccessorySelectionState.cpp:100
+msgid "Ready"
+msgstr ""
+
+#: src/core/AccessorySelectionState.cpp:100
+msgid "Confirm"
+msgstr ""
+
+#: src/core/AccessorySelectionState.cpp:196
+msgid "Blue team"
+msgstr ""
+
+#: src/core/AccessorySelectionState.cpp:196
+msgid "Red team"
+msgstr ""
+
+#: src/core/AccessorySelectionState.cpp:208
+#, c-format
+msgid "Accessory: %s"
+msgstr ""
+
+#: src/core/AccessorySelectionState.cpp:219
+msgid "A / D: change   SPACE: confirm"
+msgstr ""
+
+#: src/core/AccessorySelectionState.cpp:220
+msgid "Arrows: change   ENTER: confirm"
+msgstr ""
+
+#: src/core/AccessorySelectionState.cpp:229
+msgid "Choose your accessory"
+msgstr ""
+
+#: src/core/AccessorySelectionState.cpp:235
+msgid "Starting the game..."
+msgstr ""
+
+#: src/core/AccessorySelectionState.cpp:237
+msgid "ESC: back"
 msgstr ""
 
 #: src/core/HowToPlayState.cpp:36
