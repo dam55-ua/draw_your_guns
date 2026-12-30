@@ -54,7 +54,7 @@ AccessorySelectionState::TeamPicker AccessorySelectionState::MakePicker(Player::
         false,
         MenuButton("<", { panelX + 10.0f, PANEL_Y + BOX_Y, ARROW_SIZE, ARROW_SIZE }),
         MenuButton(">", { boxX + boxWidth + 10.0f, PANEL_Y + BOX_Y, ARROW_SIZE, ARROW_SIZE }),
-        MenuButton("CONFIRMAR", { panelX + (PANEL_WIDTH - CONFIRM_WIDTH) * 0.5f, PANEL_Y + CONFIRM_Y,
+        MenuButton(_("Confirm"), { panelX + (PANEL_WIDTH - CONFIRM_WIDTH) * 0.5f, PANEL_Y + CONFIRM_Y,
                                   CONFIRM_WIDTH, CONFIRM_HEIGHT }),
         { panelX, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT }
     };
