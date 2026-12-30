@@ -31,17 +31,11 @@ target_include_directories(death_sequence_test PRIVATE
     ${PROJECT_SOURCE_DIR}/src/core
     ${PROJECT_SOURCE_DIR}/src/entities
 )
-target_link_libraries(death_sequence_test PRIVATE libCore)
+target_link_libraries(death_sequence_test PRIVATE
+    libCore
+    Boost::unit_test_framework
+)
 dyg_set_warnings(death_sequence_test)
-
-# El test usa assert(), que no hace nada si NDEBUG está definido, y
-# Release lo define. Se quita solo para este target para que compruebe
-# de verdad en cualquier configuración (Debug, Release, RelWithDebInfo...).
-if(MSVC)
-    target_compile_options(death_sequence_test PRIVATE /UNDEBUG)
-else()
-    target_compile_options(death_sequence_test PRIVATE -UNDEBUG)
-endif()
 
 add_test(NAME death_sequence COMMAND death_sequence_test)
 
@@ -77,6 +71,9 @@ foreach(test IN ITEMS airstrike_event ufo_event water_rise_event player_terrain_
     target_link_libraries(${test}_test PRIVATE event_test_support)
     dyg_set_warnings(${test}_test)
 
+    # Estos tests usan assert(), que no hace nada si NDEBUG está definido, y
+    # Release lo define. Se quita solo para estos targets para que comprueben
+    # de verdad en cualquier configuración (Debug, Release, RelWithDebInfo...).
     if(MSVC)
         target_compile_options(${test}_test PRIVATE /UNDEBUG)
     else()
