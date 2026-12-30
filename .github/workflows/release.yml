@@ -122,9 +122,10 @@ jobs:
             choco install nsis -y --no-progress
           }
 
+      # Sin tests: no van en el paquete (ya los pasa la CI) y así no hace falta Boost.
       - name: Configurar y compilar
         run: |
-          cmake -S . -B build
+          cmake -S . -B build -DBUILD_TESTING=OFF
           cmake --build build --config Release --parallel
 
       # cpack genera en build/ el instalador NSIS y el ZIP (ver CMakeLists.txt).
