@@ -75,3 +75,16 @@ foreach(test IN ITEMS inventory projectile map_destruction player_terrain_collis
     dyg_set_warnings(${test}_test)
     add_test(NAME ${test} COMMAND ${test}_test)
 endforeach()
+
+# Etiquetas para ejecutar cada grupo por separado:
+#   ctest --test-dir build -C Release -L unit          (una clase, sin ventana)
+#   ctest --test-dir build -C Release -L integration   (varias clases, con ventana)
+# TIMEOUT (segundos) corta un test que se quede colgado. Es amplio a propósito:
+# en Windows, la primera ejecución de cada .exe puede tardar bastante más.
+set_tests_properties(round_events credit_wallet death_sequence inventory projectile
+    PROPERTIES LABELS unit TIMEOUT 60
+)
+set_tests_properties(map_destruction player_terrain_collision
+                     airstrike_event ufo_event water_rise_event
+    PROPERTIES LABELS integration TIMEOUT 120
+)
