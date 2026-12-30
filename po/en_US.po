@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: draw_your_guns\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 23:01+0100\n"
+"POT-Creation-Date: 2026-12-30 23:16+0100\n"
 "PO-Revision-Date: 2026-12-30 13:32+0100\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -85,7 +85,7 @@ msgstr "Grenade"
 msgid "Jetpack"
 msgstr "Jetpack"
 
-#: src/entities/Inventory.cpp:414 src/core/MainGameState.cpp:1273
+#: src/entities/Inventory.cpp:414 src/core/MainGameState.cpp:1272
 #, c-format
 msgid "%d cr"
 msgstr "%d cr"
@@ -108,6 +108,14 @@ msgstr "%s: no credits"
 #: src/ui/StructureMenu.cpp:87
 msgid "Choose structure"
 msgstr "Choose structure"
+
+#: src/core/DeathSequence.cpp:107
+msgid "Red player eliminated"
+msgstr "Red player eliminated"
+
+#: src/core/DeathSequence.cpp:112
+msgid "Blue player eliminated"
+msgstr "Blue player eliminated"
 
 #: src/core/GameOverState.cpp:56
 msgid "GAME OVER"
@@ -179,52 +187,53 @@ msgstr "Unlimited ammo"
 msgid "Ammo x%d"
 msgstr "Ammo x%d"
 
-#: src/core/MainGameState.cpp:1278
+#: src/core/MainGameState.cpp:1277
 msgid "W / Up   Thrust"
 msgstr "W / Up   Thrust"
 
-#: src/core/MainGameState.cpp:1282
+#: src/core/MainGameState.cpp:1281
 msgid "Power"
 msgstr "Power"
 
-#: src/core/MainGameState.cpp:1289
+#: src/core/MainGameState.cpp:1288
 #, c-format
 msgid "Cost: %d cr"
 msgstr "Cost: %d cr"
 
-#: src/core/MainGameState.cpp:1291
+#: src/core/MainGameState.cpp:1290
 msgid "Insufficient funds"
 msgstr "Insufficient funds"
 
-#: src/core/MainGameState.cpp:1291
+#: src/core/MainGameState.cpp:1290
 msgid "Not enough credits to upgrade"
 msgstr "Not enough credits to upgrade"
 
-#: src/core/MainGameState.cpp:1296
+#: src/core/MainGameState.cpp:1295
 msgid "W: thrust"
 msgstr "W: thrust"
 
-#: src/core/MainGameState.cpp:1297
+#: src/core/MainGameState.cpp:1296
 msgid "W: jump    Mouse: aim    Click/Space: shoot    Wheel: power"
 msgstr "W: jump    Mouse: aim    Click/Space: shoot    Wheel: power"
 
-#: src/core/MainGameState.cpp:1298
+#: src/core/MainGameState.cpp:1297
 msgid "E: structures"
 msgstr "E: structures"
 
-#: src/core/MainGameState.cpp:1298
+#: src/core/MainGameState.cpp:1297
 msgid "Structure already placed"
 msgstr "Structure already placed"
 
-#: src/core/MainGameState.cpp:1299
+#: src/core/MainGameState.cpp:1298
 #, c-format
 msgid ""
 "A/D or arrows: move    %s    %s    Tab/I: inventory    Enter: end turn    "
 "Esc: pause"
-msgstr "A/D or arrows: move    %s    %s    Tab/I: inventory    Enter: end turn    "
+msgstr ""
+"A/D or arrows: move    %s    %s    Tab/I: inventory    Enter: end turn    "
 "Esc: pause"
 
-#: src/core/MainGameState.cpp:1302
+#: src/core/MainGameState.cpp:1301
 #, c-format
 msgid "%s    Click: place    R: flip    Right click / Esc: cancel"
 msgstr "%s    Click: place    R: flip    Right click / Esc: cancel"
@@ -282,13 +291,14 @@ msgstr "Fullscreen: %s"
 msgid "Up/down: select | Left/right: change | ESC: back"
 msgstr "Up/down: select | Left/right: change | ESC: back"
 
-#: src/core/AccessorySelectionState.cpp:100
-msgid "Ready"
-msgstr "READY"
-
+#: src/core/AccessorySelectionState.cpp:57
 #: src/core/AccessorySelectionState.cpp:100
 msgid "Confirm"
 msgstr "CONFIRM"
+
+#: src/core/AccessorySelectionState.cpp:100
+msgid "Ready"
+msgstr "READY"
 
 #: src/core/AccessorySelectionState.cpp:196
 msgid "Blue team"
@@ -425,3 +435,15 @@ msgstr "Arrows: select | ENTER: confirm | ESC: back"
 #: src/core/EventSelectionState.cpp:141
 msgid "Left/right: round | Airstrike: Q/E interval"
 msgstr "Left/right: round | Airstrike: Q/E interval"
+
+#: src/core/AirstrikeEvent.cpp:63
+msgid "AIRSTRIKE!"
+msgstr "AIRSTRIKE!"
+
+#: src/core/AirstrikeEvent.cpp:67
+msgid "SAFE ZONE"
+msgstr "SAFE ZONE"
+
+#: src/core/UfoEvent.cpp:52
+msgid "CRAZY UFO!"
+msgstr "CRAZY UFO!"

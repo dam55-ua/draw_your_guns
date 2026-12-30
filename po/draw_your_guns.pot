@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 23:01+0100\n"
+"POT-Creation-Date: 2026-12-30 23:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -85,7 +85,7 @@ msgstr ""
 msgid "Jetpack"
 msgstr ""
 
-#: src/entities/Inventory.cpp:414 src/core/MainGameState.cpp:1273
+#: src/entities/Inventory.cpp:414 src/core/MainGameState.cpp:1272
 #, c-format
 msgid "%d cr"
 msgstr ""
@@ -107,6 +107,14 @@ msgstr ""
 
 #: src/ui/StructureMenu.cpp:87
 msgid "Choose structure"
+msgstr ""
+
+#: src/core/DeathSequence.cpp:107
+msgid "Red player eliminated"
+msgstr ""
+
+#: src/core/DeathSequence.cpp:112
+msgid "Blue player eliminated"
 msgstr ""
 
 #: src/core/GameOverState.cpp:56
@@ -179,51 +187,51 @@ msgstr ""
 msgid "Ammo x%d"
 msgstr ""
 
-#: src/core/MainGameState.cpp:1278
+#: src/core/MainGameState.cpp:1277
 msgid "W / Up   Thrust"
 msgstr ""
 
-#: src/core/MainGameState.cpp:1282
+#: src/core/MainGameState.cpp:1281
 msgid "Power"
 msgstr ""
 
-#: src/core/MainGameState.cpp:1289
+#: src/core/MainGameState.cpp:1288
 #, c-format
 msgid "Cost: %d cr"
 msgstr ""
 
-#: src/core/MainGameState.cpp:1291
+#: src/core/MainGameState.cpp:1290
 msgid "Insufficient funds"
 msgstr ""
 
-#: src/core/MainGameState.cpp:1291
+#: src/core/MainGameState.cpp:1290
 msgid "Not enough credits to upgrade"
 msgstr ""
 
-#: src/core/MainGameState.cpp:1296
+#: src/core/MainGameState.cpp:1295
 msgid "W: thrust"
 msgstr ""
 
-#: src/core/MainGameState.cpp:1297
+#: src/core/MainGameState.cpp:1296
 msgid "W: jump    Mouse: aim    Click/Space: shoot    Wheel: power"
 msgstr ""
 
-#: src/core/MainGameState.cpp:1298
+#: src/core/MainGameState.cpp:1297
 msgid "E: structures"
 msgstr ""
 
-#: src/core/MainGameState.cpp:1298
+#: src/core/MainGameState.cpp:1297
 msgid "Structure already placed"
 msgstr ""
 
-#: src/core/MainGameState.cpp:1299
+#: src/core/MainGameState.cpp:1298
 #, c-format
 msgid ""
 "A/D or arrows: move    %s    %s    Tab/I: inventory    Enter: end turn    "
 "Esc: pause"
 msgstr ""
 
-#: src/core/MainGameState.cpp:1302
+#: src/core/MainGameState.cpp:1301
 #, c-format
 msgid "%s    Click: place    R: flip    Right click / Esc: cancel"
 msgstr ""
@@ -281,12 +289,13 @@ msgstr ""
 msgid "Up/down: select | Left/right: change | ESC: back"
 msgstr ""
 
+#: src/core/AccessorySelectionState.cpp:57
 #: src/core/AccessorySelectionState.cpp:100
-msgid "Ready"
+msgid "Confirm"
 msgstr ""
 
 #: src/core/AccessorySelectionState.cpp:100
-msgid "Confirm"
+msgid "Ready"
 msgstr ""
 
 #: src/core/AccessorySelectionState.cpp:196
@@ -423,4 +432,16 @@ msgstr ""
 
 #: src/core/EventSelectionState.cpp:141
 msgid "Left/right: round | Airstrike: Q/E interval"
+msgstr ""
+
+#: src/core/AirstrikeEvent.cpp:63
+msgid "AIRSTRIKE!"
+msgstr ""
+
+#: src/core/AirstrikeEvent.cpp:67
+msgid "SAFE ZONE"
+msgstr ""
+
+#: src/core/UfoEvent.cpp:52
+msgid "CRAZY UFO!"
 msgstr ""

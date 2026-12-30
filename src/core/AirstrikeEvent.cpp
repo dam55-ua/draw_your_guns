@@ -4,6 +4,7 @@
 #include <ResourceManager.hpp>
 #include <algorithm>
 #include <cmath>
+#include <I18N.hpp>
 
 void AirstrikeEvent::Start(MainGameState&, int round) {
     if (!ShouldStart(round)) return;
@@ -58,11 +59,11 @@ void AirstrikeEvent::Render() const {
     if (!active) return;
     const float strip = GetScreenWidth() / 5.0f;
     if (elapsed <= 1.5f) {
-        DrawText("ATAQUE AEREO!", GetScreenWidth()/2-100, 25, 24, MAROON);
+        DrawText(_("AIRSTRIKE!"), GetScreenWidth()/2-100, 25, 24, MAROON);
         const Rectangle zone{safeStrip * strip, 0, strip, (float)GetScreenHeight()};
         DrawRectangleRec(zone, Fade(GREEN, 0.35f));
         DrawRectangleLinesEx(zone, 3, Fade(DARKGREEN, 0.9f));
-        const char* label = "ZONA SEGURA";
+        const char* label = _("SAFE ZONE");
         const int fontSize = 20;
         const int labelX = (int)(zone.x + (zone.width - MeasureText(label, fontSize)) / 2);
         const int labelY = (int)(zone.height / 2 - fontSize / 2);

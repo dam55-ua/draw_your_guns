@@ -1,5 +1,6 @@
 #include "DeathSequence.hpp"
 #include <GameTypes.hpp>
+#include <I18N.hpp>
 
 void DeathSequence::Start(const std::vector<DeathEvent>& newEvents)
 {
@@ -103,12 +104,12 @@ void DeathSequence::RenderMessage() const
 
     const DeathEvent& event = events[currentIndex];
 
-    const char* text = "Jugador rojo eliminado";
+    const char* text = _("Red player eliminated");
     Color color = RED;
 
     if (event.team == Player::Team::Left)
     {
-        text = "Jugador azul eliminado";
+        text = _("Blue player eliminated");
         color = BLUE;
     }
 

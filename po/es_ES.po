@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: draw_your_guns\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 23:01+0100\n"
+"POT-Creation-Date: 2026-12-30 23:16+0100\n"
 "PO-Revision-Date: 2026-12-30 13:32+0100\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -85,7 +85,7 @@ msgstr "Granada"
 msgid "Jetpack"
 msgstr "Jetpack"
 
-#: src/entities/Inventory.cpp:414 src/core/MainGameState.cpp:1273
+#: src/entities/Inventory.cpp:414 src/core/MainGameState.cpp:1272
 #, c-format
 msgid "%d cr"
 msgstr "%d cr"
@@ -108,6 +108,14 @@ msgstr "%s: sin créditos"
 #: src/ui/StructureMenu.cpp:87
 msgid "Choose structure"
 msgstr "Elige estructura"
+
+#: src/core/DeathSequence.cpp:107
+msgid "Red player eliminated"
+msgstr "Jugador rojo eliminado"
+
+#: src/core/DeathSequence.cpp:112
+msgid "Blue player eliminated"
+msgstr "Jugador azul eliminado"
 
 #: src/core/GameOverState.cpp:56
 msgid "GAME OVER"
@@ -142,6 +150,7 @@ msgstr "ESC: menú principal"
 msgid "Left team"
 msgstr "EQUIPO IZQUIERDO"
 
+#: src/core/MainGameState.cpp:1245
 msgid "Right team"
 msgstr "EQUIPO DERECHO"
 
@@ -178,51 +187,54 @@ msgstr "Mun. ilimitada"
 msgid "Ammo x%d"
 msgstr "Mun. x%d"
 
-#: src/core/MainGameState.cpp:1278
+#: src/core/MainGameState.cpp:1277
 msgid "W / Up   Thrust"
 msgstr "W / Arriba   Impulsar"
 
-#: src/core/MainGameState.cpp:1282
+#: src/core/MainGameState.cpp:1281
 msgid "Power"
 msgstr "Potencia"
 
-#: src/core/MainGameState.cpp:1289
+#: src/core/MainGameState.cpp:1288
 #, c-format
 msgid "Cost: %d cr"
 msgstr "Coste: %d cr"
 
-#: src/core/MainGameState.cpp:1291
+#: src/core/MainGameState.cpp:1290
 msgid "Insufficient funds"
 msgstr "Saldo insuficiente"
 
-#: src/core/MainGameState.cpp:1291
+#: src/core/MainGameState.cpp:1290
 msgid "Not enough credits to upgrade"
 msgstr "Falta saldo para subir"
 
-#: src/core/MainGameState.cpp:1296
+#: src/core/MainGameState.cpp:1295
 msgid "W: thrust"
 msgstr "W: impulsar"
 
-#: src/core/MainGameState.cpp:1297
+#: src/core/MainGameState.cpp:1296
 msgid "W: jump    Mouse: aim    Click/Space: shoot    Wheel: power"
-msgstr "W: saltar    Ratón: apuntar    Clic/Espacio: disparar    Rueda: potencia"
+msgstr ""
+"W: saltar    Ratón: apuntar    Clic/Espacio: disparar    Rueda: potencia"
 
-#: src/core/MainGameState.cpp:1298
+#: src/core/MainGameState.cpp:1297
 msgid "E: structures"
 msgstr "E: estructuras"
 
-#: src/core/MainGameState.cpp:1298
+#: src/core/MainGameState.cpp:1297
 msgid "Structure already placed"
 msgstr "Estructura ya colocada"
 
-#: src/core/MainGameState.cpp:1299
+#: src/core/MainGameState.cpp:1298
 #, c-format
 msgid ""
 "A/D or arrows: move    %s    %s    Tab/I: inventory    Enter: end turn    "
 "Esc: pause"
-msgstr "A/D o flechas: mover    %s    %s    Tab/I: inventario    Enter: pasar turno    Esc: pausa"
+msgstr ""
+"A/D o flechas: mover    %s    %s    Tab/I: inventario    Enter: pasar "
+"turno    Esc: pausa"
 
-#: src/core/MainGameState.cpp:1302
+#: src/core/MainGameState.cpp:1301
 #, c-format
 msgid "%s    Click: place    R: flip    Right click / Esc: cancel"
 msgstr "%s    Clic: colocar    R: voltear    Clic derecho / Esc: cancelar"
@@ -280,13 +292,14 @@ msgstr "Pantalla completa: %s"
 msgid "Up/down: select | Left/right: change | ESC: back"
 msgstr "Arriba/abajo: elegir | Izquierda/derecha: cambiar | ESC: volver"
 
-#: src/core/AccessorySelectionState.cpp:100
-msgid "Ready"
-msgstr "LISTO"
-
+#: src/core/AccessorySelectionState.cpp:57
 #: src/core/AccessorySelectionState.cpp:100
 msgid "Confirm"
 msgstr "CONFIRMAR"
+
+#: src/core/AccessorySelectionState.cpp:100
+msgid "Ready"
+msgstr "LISTO"
 
 #: src/core/AccessorySelectionState.cpp:196
 msgid "Blue team"
@@ -423,3 +436,15 @@ msgstr "Flechas: seleccionar | ENTER: confirmar | ESC: volver"
 #: src/core/EventSelectionState.cpp:141
 msgid "Left/right: round | Airstrike: Q/E interval"
 msgstr "Izquierda/derecha: ronda | Ataque aéreo: Q/E intervalo"
+
+#: src/core/AirstrikeEvent.cpp:63
+msgid "AIRSTRIKE!"
+msgstr "¡ATAQUE AÉREO!"
+
+#: src/core/AirstrikeEvent.cpp:67
+msgid "SAFE ZONE"
+msgstr "ZONA SEGURA"
+
+#: src/core/UfoEvent.cpp:52
+msgid "CRAZY UFO!"
+msgstr "¡UFO LOCO!"
