@@ -165,7 +165,7 @@ El workflow [build.yml](.github/workflows/build.yml) define tres formas de inici
 * **Push.** Cada actualización de `develop` o `main`, tanto por un push directo como al fusionar una PR, vuelve a comprobar el estado de la rama actualizada.
 * **Ejecución manual.** Desde la pestaña Actions se puede elegir una rama y lanzar el workflow con `workflow_dispatch` incluso sin una PR abierta.
 
-Los dos eventos automáticos excluyen los cambios que solo afectan a ficheros Markdown (`paths-ignore: '**.md'`). Si se modifica también código, se ejecutan las pruebas. Una ejecución nueva para la misma referencia cancela la anterior si sigue en curso.
+Los push que solo afectan a ficheros Markdown no lanzan el workflow (`paths-ignore: '**.md'`). Las pull requests lo lanzan siempre: así se pueden exigir sus checks para fusionar en `main` sin que una PR solo de documentación se quede bloqueada. Una ejecución nueva para la misma referencia cancela la anterior si sigue en curso.
 
 ### 7.2. Ejecución en Linux y Windows
 

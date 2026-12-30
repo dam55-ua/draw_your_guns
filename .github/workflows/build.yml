@@ -12,10 +12,10 @@ on:
     branches: [main, develop]
     paths-ignore:
       - '**.md'           # cambios solo de documentación: no hace falta compilar
+  # Sin paths-ignore: si main exige estos checks, una PR solo de documentación
+  # que no lanzara el workflow se quedaría bloqueada esperándolos.
   pull_request:
     branches: [main, develop]
-    paths-ignore:
-      - '**.md'
   workflow_dispatch:
 
 # Si se hace otro push a la misma rama, se cancela la ejecución anterior.
