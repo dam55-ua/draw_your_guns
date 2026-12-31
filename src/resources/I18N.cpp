@@ -1,22 +1,30 @@
 #include <I18N.hpp>
+#include <ResourceManager.hpp>
 #include <raylib.h>
 #include <clocale>
 #include <string>
 
 namespace
 {
-    // De momento buscamos los .mo en <carpeta del ejecutable>/locale.
-    // Cuando empaquetemos añadiremos la ruta instalada (/usr/share/locale, etc.).
+    std::string WithTrailingSlash(std::string dir)
+    {
+        if (!dir.empty() && dir.back() != '/' && dir.back() != '\\')
+            dir += '/';
+        return dir;
+    }
+
     std::string GetLocaleDir()
     {
-        std::string dir = GetApplicationDirectory();
-        if (!dir.empty() && dir.back() != '/')
-            dir += '/';
-        return dir + "locale";
+        const std::string assetsLocales = ResourceManager::Get().GetBasePath() + "assets/locales";
+        if (DirectoryExists(assetsLocales.c_str()))
+            return assetsLocales;
+
+        // Para qeu funcione con make o CMake
+        return WithTrailingSlash(GetApplicationDirectory()) + "locale";
     }
 }
 
-void I18N::Init()
+void I18N_Init()
 {
     std::setlocale(LC_ALL, "");
 

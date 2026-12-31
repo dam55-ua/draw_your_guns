@@ -17,7 +17,7 @@ int main()
     SetExitKey(KEY_NULL);
     SetTargetFPS(60);
     InitAudioDevice();
-    I18N::Init();
+    I18N_Init();
     Settings::Load();
     AudioManager::Get().Preload();
 

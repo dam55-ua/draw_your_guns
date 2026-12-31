@@ -2,11 +2,6 @@
 
 #include <libintl.h>
 
-#ifndef _
-#define _(String) gettext(String)
-#endif
+#define _(text) gettext(text)
 
-namespace I18N
-{
-    void Init();
-}
+void I18N_Init();
