@@ -246,6 +246,12 @@ endforeach()
 
 add_custom_target(translations ALL DEPENDS ${MO_FILES})
 add_dependencies(${APP_NAME} translations)
+if(CMAKE_CONFIGURATION_TYPES)
+    add_custom_command(TARGET ${APP_NAME} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:${APP_NAME}>/locale
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${MO_ROOT} $<TARGET_FILE_DIR:${APP_NAME}>/locale
+    )
+endif()
 
 # ---------------------------------------------------------------------------
 # Instalación (equivale a 'make install'):
@@ -266,6 +272,18 @@ else()
     install(DIRECTORY ${ASSETS_DIR}
             DESTINATION ${CMAKE_INSTALL_DATADIR}/${APP_NAME})
 endif()
+
+#TRADUCCIÓN
+
+foreach(lang IN ITEMS es_ES en_US)
+    if(WIN32)
+        install(FILES ${MO_ROOT}/${lang}/LC_MESSAGES/${APP_NAME}.mo
+                DESTINATION ${CMAKE_INSTALL_BINDIR}/assets/locales/${lang}/LC_MESSAGES)
+    else()
+        install(FILES ${MO_ROOT}/${lang}/LC_MESSAGES/${APP_NAME}.mo
+                DESTINATION ${CMAKE_INSTALL_DATADIR}/${APP_NAME}/assets/locales/${lang}/LC_MESSAGES)
+    endif()
+endforeach()
 
 # Integración con el escritorio: solo tiene sentido en Linux (freedesktop)
 if(UNIX AND NOT APPLE)

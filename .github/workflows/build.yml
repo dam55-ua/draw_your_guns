@@ -46,7 +46,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libx11-dev libxrandr-dev libxinerama-dev \
             libxcursor-dev libxi-dev libgl1-mesa-dev xvfb xauth \
-            libboost-test-dev
+            libboost-test-dev gettext locales
+          sudo locale-gen es_ES.UTF-8 en_US.UTF-8
 
       # x64-windows-static: Boost con el runtime estático (/MT), igual que el
       # resto del proyecto. vcpkg ya viene instalado en los runners de Windows.

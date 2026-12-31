@@ -89,6 +89,12 @@ install: build
 	install -Dm644 $(FLATPAK_DIR)/$(APP_ID).desktop '$(DESTDIR)$(APPSDIR)/$(APP_ID).desktop'
 	install -Dm644 $(FLATPAK_DIR)/$(APP_ID).metainfo.xml '$(DESTDIR)$(METAINFODIR)/$(APP_ID).metainfo.xml'
 	install -Dm644 $(FLATPAK_DIR)/$(APP_ID).png '$(DESTDIR)$(ICONDIR)/$(APP_ID).png'
+	install -d '$(DESTDIR)$(DATADIR)/assets/locales/es_ES/LC_MESSAGES'
+	install -m644 locale/es_ES/LC_MESSAGES/draw_your_guns.mo \
+		'$(DESTDIR)$(DATADIR)/assets/locales/es_ES/LC_MESSAGES/draw_your_guns.mo'
+	install -d '$(DESTDIR)$(DATADIR)/assets/locales/en_US/LC_MESSAGES'
+	install -m644 locale/en_US/LC_MESSAGES/draw_your_guns.mo \
+		'$(DESTDIR)$(DATADIR)/assets/locales/en_US/LC_MESSAGES/draw_your_guns.mo'
 
 uninstall:
 	$(RM) '$(DESTDIR)$(BINDIR)/$(APP_NAME)'
@@ -121,6 +127,7 @@ clean:
 	$(RM) -r $(FLATPAK_BUILD) $(FLATPAK_REPO) .flatpak-builder
 	$(RM) $(BUNDLE)
 	$(RM) $(DEB_PACKAGE)_*.deb
+	$(RM) -r locale
 
 # Traducciones: compila cada .po a su .mo
 translations: locale/es_ES/LC_MESSAGES/draw_your_guns.mo \
