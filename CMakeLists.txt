@@ -86,6 +86,8 @@ set(CORE_SOURCES
     src/ui/MenuButton.hpp
     src/ui/UILayout.cpp
     src/ui/UILayout.hpp
+    src/resources/I18N.cpp
+    src/resources/I18N.hpp
 )
 
 add_library(libCore STATIC ${CORE_SOURCES})
@@ -96,12 +98,22 @@ target_include_directories(libCore PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core
     ${CMAKE_CURRENT_SOURCE_DIR}/src/resources
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ui
+    ${Intl_INCLUDE_DIRS}
 )
 
 # PUBLIC: las cabeceras de libCore incluyen <raylib.h>, así que quien use
 # libCore también necesita raylib (y sus librerías del sistema: GL, X11,
 # winmm, gdi32...). El target raylib las arrastra solo.
 target_link_libraries(libCore PUBLIC raylib)
+
+if(Intl_LIBRARIES)
+    target_link_libraries(libCore PUBLIC ${Intl_LIBRARIES})
+endif()
+
+# En Windows libintl se enlaza de forma estática (vcpkg, runtime /MT).
+if(WIN32)
+    target_compile_definitions(libCore PUBLIC LIBINTL_STATIC)
+endif()
 
 # PRIVATE: solo ResourceManager.cpp usa DATA_DIR (ruta de los assets instalados).
 target_compile_definitions(libCore PRIVATE DATA_DIR="${DYG_DATA_DIR}")
@@ -214,6 +226,39 @@ add_custom_command(TARGET ${APP_NAME} POST_BUILD
 )
 
 # ---------------------------------------------------------------------------
+# Traducciones: compila po/<locale>.po a
+# build/locale/<locale>/LC_MESSAGES/draw_your_guns.mo
+# (CMake crea las carpetas y llama a msgfmt --check por ti)
+# ---------------------------------------------------------------------------
+set(PO_DIR ${CMAKE_CURRENT_SOURCE_DIR}/po)
+set(MO_ROOT ${CMAKE_CURRENT_BINARY_DIR}/locale)
+set(MO_FILES "")
+
+foreach(lang IN ITEMS es_ES en_US)
+    set(po_file ${PO_DIR}/${lang}.po)
+    set(mo_file ${MO_ROOT}/${lang}/LC_MESSAGES/${APP_NAME}.mo)
+
+    add_custom_command(
+        OUTPUT ${mo_file}
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${MO_ROOT}/${lang}/LC_MESSAGES
+        COMMAND ${GETTEXT_MSGFMT_EXECUTABLE} --check -o ${mo_file} ${po_file}
+        DEPENDS ${po_file}
+        COMMENT "Compilando traducción ${lang}"
+        VERBATIM
+    )
+    list(APPEND MO_FILES ${mo_file})
+endforeach()
+
+add_custom_target(translations ALL DEPENDS ${MO_FILES})
+add_dependencies(${APP_NAME} translations)
+if(CMAKE_CONFIGURATION_TYPES)
+    add_custom_command(TARGET ${APP_NAME} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:${APP_NAME}>/locale
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${MO_ROOT} $<TARGET_FILE_DIR:${APP_NAME}>/locale
+    )
+endif()
+
+# ---------------------------------------------------------------------------
 # Instalación (equivale a 'make install'):
 #   cmake --install build --prefix /usr/local
 # Estructura resultante (igual que la del Makefile):
@@ -232,6 +277,18 @@ else()
     install(DIRECTORY ${ASSETS_DIR}
             DESTINATION ${CMAKE_INSTALL_DATADIR}/${APP_NAME})
 endif()
+
+#TRADUCCIÓN
+
+foreach(lang IN ITEMS es_ES en_US)
+    if(WIN32)
+        install(FILES ${MO_ROOT}/${lang}/LC_MESSAGES/${APP_NAME}.mo
+                DESTINATION ${CMAKE_INSTALL_BINDIR}/assets/locales/${lang}/LC_MESSAGES)
+    else()
+        install(FILES ${MO_ROOT}/${lang}/LC_MESSAGES/${APP_NAME}.mo
+                DESTINATION ${CMAKE_INSTALL_DATADIR}/${APP_NAME}/assets/locales/${lang}/LC_MESSAGES)
+    endif()
+endforeach()
 
 # Integración con el escritorio: solo tiene sentido en Linux (freedesktop)
 if(UNIX AND NOT APPLE)

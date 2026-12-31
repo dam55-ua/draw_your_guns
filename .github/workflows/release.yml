@@ -122,10 +122,17 @@ jobs:
             choco install nsis -y --no-progress
           }
 
+      # libintl y herramientas de gettext (vcpkg, runtime estático /MT).
+      - name: Instalar gettext (vcpkg)
+        run: |
+          vcpkg install "gettext-libintl:x64-windows-static"
+          vcpkg install "gettext[tools]:x64-windows-static"
+          echo "$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows-static\tools\gettext\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+
       # Sin tests: no van en el paquete (ya los pasa la CI) y así no hace falta Boost.
       - name: Configurar y compilar
         run: |
-          cmake -S . -B build -DBUILD_TESTING=OFF
+          cmake -S . -B build -DBUILD_TESTING=OFF -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-static
           cmake --build build --config Release --parallel
 
       # cpack genera en build/ el instalador NSIS y el ZIP (ver CMakeLists.txt).

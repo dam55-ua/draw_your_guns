@@ -7,6 +7,7 @@
 #include <AudioManager.hpp>
 #include <raylib.h>
 #include <memory>
+#include <I18N.hpp>
 
 namespace
 {
@@ -53,7 +54,7 @@ AccessorySelectionState::TeamPicker AccessorySelectionState::MakePicker(Player::
         false,
         MenuButton("<", { panelX + 10.0f, PANEL_Y + BOX_Y, ARROW_SIZE, ARROW_SIZE }),
         MenuButton(">", { boxX + boxWidth + 10.0f, PANEL_Y + BOX_Y, ARROW_SIZE, ARROW_SIZE }),
-        MenuButton("CONFIRMAR", { panelX + (PANEL_WIDTH - CONFIRM_WIDTH) * 0.5f, PANEL_Y + CONFIRM_Y,
+        MenuButton(_("Confirm"), { panelX + (PANEL_WIDTH - CONFIRM_WIDTH) * 0.5f, PANEL_Y + CONFIRM_Y,
                                   CONFIRM_WIDTH, CONFIRM_HEIGHT }),
         { panelX, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT }
     };
@@ -96,7 +97,7 @@ void AccessorySelectionState::ToggleConfirm(TeamPicker& picker)
     if (AllConfirmed()) return;
 
     picker.confirmed = !picker.confirmed;
-    picker.confirmButton.SetLabel(picker.confirmed ? "LISTO" : "CONFIRMAR");
+    picker.confirmButton.SetLabel(picker.confirmed ? _("Ready") : _("Confirm"));
 
     if (AllConfirmed())        AudioManager::Get().PlaySfx("ui/start_match.wav");
     else if (picker.confirmed) AudioManager::Get().PlaySfx("ui/confirm.wav");
@@ -192,8 +193,8 @@ void AccessorySelectionState::DrawPanel(const TeamPicker& picker) const
     DrawRectangleRounded(panel, 0.08f, 8, Fade(WHITE, 0.35f));
     DrawRectangleRoundedLinesEx(panel, 0.08f, 8, layout.ScaleValue(6.0f), borderColor);
 
-    DrawCenteredText(picker.team == Player::Team::Left ? "EQUIPO AZUL" : "EQUIPO ROJO",
-                     centerX, picker.panel.y + 18.0f, 44.0f, teamColor);
+    DrawCenteredText(picker.team == Player::Team::Left ? _("Blue team") : _("Red team"),
+                 centerX, picker.panel.y + 18.0f, 44.0f, teamColor);
 
     DrawPreview(picker);
 
@@ -204,7 +205,7 @@ void AccessorySelectionState::DrawPanel(const TeamPicker& picker) const
     DrawRectangleRounded(box, 0.3f, 8, BOX_FILL);
     DrawRectangleRoundedLinesEx(box, 0.3f, 8, layout.ScaleValue(4.0f), TEXT_DARK);
 
-    const char* label = TextFormat("Accesorio: %s", GetAccessoryName(static_cast<Accessory>(picker.index)));
+    const char* label = TextFormat(_("Accessory: %s"), GetAccessoryName(static_cast<Accessory>(picker.index)));
     DrawCenteredText(label, centerX, picker.panel.y + BOX_Y + 14.0f, 30.0f, TEXT_DARK);
 
     if (!picker.confirmed)
@@ -214,8 +215,9 @@ void AccessorySelectionState::DrawPanel(const TeamPicker& picker) const
     }
     picker.confirmButton.Draw(layout, font);
 
-    const char* hint = (picker.team == Player::Team::Left) ? "A / D: cambiar   ESPACIO: confirmar"
-                                                           : "Flechas: cambiar   ENTER: confirmar";
+    const char* hint = (picker.team == Player::Team::Left)
+        ? _("A / D: change   SPACE: confirm")
+        : _("Arrows: change   ENTER: confirm");
     DrawCenteredText(hint, centerX, picker.panel.y + HINT_Y, 20.0f, TEXT_DARK);
 }
 
@@ -224,15 +226,15 @@ void AccessorySelectionState::render()
     BeginDrawing();
 
         DrawMenuBackground();
-        DrawCenteredText("ELIGE TU ACCESORIO", 640.0f, 22.0f, 60.0f, TEXT_DARK);
+        DrawCenteredText(_("Choose your accessory"), 640.0f, 22.0f, 60.0f, TEXT_DARK);
 
         for (const TeamPicker& picker : pickers)
             DrawPanel(picker);
 
         if (AllConfirmed())
-            DrawCenteredText("EMPIEZA LA PARTIDA...", 640.0f, 686.0f, 26.0f, READY_COLOR);
+            DrawCenteredText(_("Starting the game..."), 640.0f, 686.0f, 26.0f, READY_COLOR);
         else
-            DrawCenteredText("ESC: volver", 640.0f, 690.0f, 20.0f, TEXT_DARK);
+            DrawCenteredText(_("ESC: back"), 640.0f, 690.0f, 20.0f, TEXT_DARK);
 
     EndDrawing();
 }

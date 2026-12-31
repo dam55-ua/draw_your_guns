@@ -1,0 +1,447 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-30 23:16+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/entities/Structure.cpp:55
+msgid "Ground"
+msgstr ""
+
+#: src/entities/Structure.cpp:56
+msgid "Wall"
+msgstr ""
+
+#: src/entities/Structure.cpp:57
+msgid "Stairs"
+msgstr ""
+
+#: src/entities/Accessory.hpp:25
+msgid "Military helmet"
+msgstr ""
+
+#: src/entities/Accessory.hpp:26
+msgid "Viking helmet"
+msgstr ""
+
+#: src/entities/Accessory.hpp:27
+msgid "Top hat"
+msgstr ""
+
+#: src/entities/Accessory.hpp:28
+msgid "Crown"
+msgstr ""
+
+#: src/entities/Accessory.hpp:29
+msgid "Cap"
+msgstr ""
+
+#: src/entities/Accessory.hpp:30
+msgid "Wool beanie"
+msgstr ""
+
+#: src/entities/Accessory.hpp:31
+msgid "Cowboy hat"
+msgstr ""
+
+#: src/entities/Accessory.hpp:32
+msgid "None"
+msgstr ""
+
+#: src/entities/Inventory.cpp:29
+msgid "Bazooka"
+msgstr ""
+
+#: src/entities/Inventory.cpp:30
+msgid "Pistol"
+msgstr ""
+
+#: src/entities/Inventory.cpp:31
+msgid "Shotgun"
+msgstr ""
+
+#: src/entities/Inventory.cpp:32
+msgid "Sniper"
+msgstr ""
+
+#: src/entities/Inventory.cpp:33
+msgid "Grenade"
+msgstr ""
+
+#: src/entities/Inventory.cpp:34
+msgid "Jetpack"
+msgstr ""
+
+#: src/entities/Inventory.cpp:414 src/core/MainGameState.cpp:1272
+#, c-format
+msgid "%d cr"
+msgstr ""
+
+#: src/entities/Inventory.cpp:436
+#, c-format
+msgid "Refill %s (%d cr)"
+msgstr ""
+
+#: src/entities/Inventory.cpp:437
+#, c-format
+msgid "Buy %s (%d cr)"
+msgstr ""
+
+#: src/entities/Inventory.cpp:441
+#, c-format
+msgid "%s: no credits"
+msgstr ""
+
+#: src/ui/StructureMenu.cpp:87
+msgid "Choose structure"
+msgstr ""
+
+#: src/core/DeathSequence.cpp:107
+msgid "Red player eliminated"
+msgstr ""
+
+#: src/core/DeathSequence.cpp:112
+msgid "Blue player eliminated"
+msgstr ""
+
+#: src/core/GameOverState.cpp:56
+msgid "GAME OVER"
+msgstr ""
+
+#: src/core/GameOverState.cpp:63
+msgid "Draw"
+msgstr ""
+
+#: src/core/GameOverState.cpp:70
+msgid "Right"
+msgstr ""
+
+#: src/core/GameOverState.cpp:75
+msgid "Left"
+msgstr ""
+
+#: src/core/GameOverState.cpp:79
+#, c-format
+msgid "The %s team has won"
+msgstr ""
+
+#: src/core/GameOverState.cpp:85
+msgid "Press ENTER or SPACE to play again"
+msgstr ""
+
+#: src/core/GameOverState.cpp:90
+msgid "ESC: main menu"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1245
+msgid "Left team"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1245
+msgid "Right team"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1246
+#, c-format
+msgid "Player %d"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1249
+#, c-format
+msgid "ROUND %d"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1250
+#, c-format
+msgid "Turn %d"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1252
+msgid "Movement"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1267
+#, c-format
+msgid "Fuel %d%%"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1268
+msgid "Unlimited ammo"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1269
+#, c-format
+msgid "Ammo x%d"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1277
+msgid "W / Up   Thrust"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1281
+msgid "Power"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1288
+#, c-format
+msgid "Cost: %d cr"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1290
+msgid "Insufficient funds"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1290
+msgid "Not enough credits to upgrade"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1295
+msgid "W: thrust"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1296
+msgid "W: jump    Mouse: aim    Click/Space: shoot    Wheel: power"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1297
+msgid "E: structures"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1297
+msgid "Structure already placed"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1298
+#, c-format
+msgid ""
+"A/D or arrows: move    %s    %s    Tab/I: inventory    Enter: end turn    "
+"Esc: pause"
+msgstr ""
+
+#: src/core/MainGameState.cpp:1301
+#, c-format
+msgid "%s    Click: place    R: flip    Right click / Esc: cancel"
+msgstr ""
+
+#: src/core/MainMenuState.cpp:16
+msgid "Play"
+msgstr ""
+
+#: src/core/MainMenuState.cpp:17 src/core/HowToPlayState.cpp:31
+msgid "How to play"
+msgstr ""
+
+#: src/core/MainMenuState.cpp:18 src/core/SettingsState.cpp:142
+msgid "Settings"
+msgstr ""
+
+#: src/core/MainMenuState.cpp:19
+msgid "Exit"
+msgstr ""
+
+#: src/core/SettingsState.cpp:27
+msgid "Yes"
+msgstr ""
+
+#: src/core/SettingsState.cpp:27
+msgid "No"
+msgstr ""
+
+#: src/core/SettingsState.cpp:119
+#, c-format
+msgid "<   Master volume: %d %%   >"
+msgstr ""
+
+#: src/core/SettingsState.cpp:120
+#, c-format
+msgid "<   Music volume: %d %%   >"
+msgstr ""
+
+#: src/core/SettingsState.cpp:121
+#, c-format
+msgid "<   Effects volume: %d %%   >"
+msgstr ""
+
+#: src/core/SettingsState.cpp:122
+#, c-format
+msgid "Mute all: %s"
+msgstr ""
+
+#: src/core/SettingsState.cpp:123
+#, c-format
+msgid "Fullscreen: %s"
+msgstr ""
+
+#: src/core/SettingsState.cpp:147
+msgid "Up/down: select | Left/right: change | ESC: back"
+msgstr ""
+
+#: src/core/AccessorySelectionState.cpp:57
+#: src/core/AccessorySelectionState.cpp:100
+msgid "Confirm"
+msgstr ""
+
+#: src/core/AccessorySelectionState.cpp:100
+msgid "Ready"
+msgstr ""
+
+#: src/core/AccessorySelectionState.cpp:196
+msgid "Blue team"
+msgstr ""
+
+#: src/core/AccessorySelectionState.cpp:196
+msgid "Red team"
+msgstr ""
+
+#: src/core/AccessorySelectionState.cpp:208
+#, c-format
+msgid "Accessory: %s"
+msgstr ""
+
+#: src/core/AccessorySelectionState.cpp:219
+msgid "A / D: change   SPACE: confirm"
+msgstr ""
+
+#: src/core/AccessorySelectionState.cpp:220
+msgid "Arrows: change   ENTER: confirm"
+msgstr ""
+
+#: src/core/AccessorySelectionState.cpp:229
+msgid "Choose your accessory"
+msgstr ""
+
+#: src/core/AccessorySelectionState.cpp:235
+msgid "Starting the game..."
+msgstr ""
+
+#: src/core/AccessorySelectionState.cpp:237
+msgid "ESC: back"
+msgstr ""
+
+#: src/core/HowToPlayState.cpp:36
+msgid "A / D or arrows: move"
+msgstr ""
+
+#: src/core/HowToPlayState.cpp:37
+msgid "W or up arrow: jump"
+msgstr ""
+
+#: src/core/HowToPlayState.cpp:38
+msgid "Mouse: aim"
+msgstr ""
+
+#: src/core/HowToPlayState.cpp:39
+msgid "Left click: shoot"
+msgstr ""
+
+#: src/core/HowToPlayState.cpp:40
+msgid "ENTER: end turn"
+msgstr ""
+
+#: src/core/HowToPlayState.cpp:41
+msgid "E: structures menu (1/2/3 or click to choose)"
+msgstr ""
+
+#: src/core/HowToPlayState.cpp:42
+msgid "Building: click to place | R flip | right click cancel"
+msgstr ""
+
+#: src/core/HowToPlayState.cpp:43
+msgid "ESC in game: back to menu"
+msgstr ""
+
+#: src/core/HowToPlayState.cpp:54
+msgid "ESC or ENTER: back"
+msgstr ""
+
+#: src/core/PauseState.cpp:16
+msgid "Continue"
+msgstr ""
+
+#: src/core/PauseState.cpp:17
+msgid "Restart game"
+msgstr ""
+
+#: src/core/PauseState.cpp:18
+msgid "Leave game"
+msgstr ""
+
+#: src/core/PauseState.cpp:19
+msgid "Quit game"
+msgstr ""
+
+#: src/core/PauseState.cpp:137
+msgid "PAUSE"
+msgstr ""
+
+#: src/core/PauseState.cpp:142
+msgid "The rival team will win the match."
+msgstr ""
+
+#: src/core/PauseState.cpp:144
+msgid "Quit the game?"
+msgstr ""
+
+#: src/core/PauseState.cpp:146
+msgid "Confirm: S     Cancel: N / Esc"
+msgstr ""
+
+#: src/core/PauseState.cpp:152
+msgid "Esc  Continue"
+msgstr ""
+
+#: src/core/EventSelectionState.cpp:111
+#, c-format
+msgid "[%s] Crazy UFO (round %d)"
+msgstr ""
+
+#: src/core/EventSelectionState.cpp:112
+#, c-format
+msgid "[%s] Rising sea (round %d+)"
+msgstr ""
+
+#: src/core/EventSelectionState.cpp:113
+#, c-format
+msgid "[%s] Airstrike (round %d+, every %d)"
+msgstr ""
+
+#: src/core/EventSelectionState.cpp:115
+msgid "Select player accessories"
+msgstr ""
+
+#: src/core/EventSelectionState.cpp:134
+msgid "Map events"
+msgstr ""
+
+#: src/core/EventSelectionState.cpp:139
+msgid "Arrows: select | ENTER: confirm | ESC: back"
+msgstr ""
+
+#: src/core/EventSelectionState.cpp:141
+msgid "Left/right: round | Airstrike: Q/E interval"
+msgstr ""
+
+#: src/core/AirstrikeEvent.cpp:63
+msgid "AIRSTRIKE!"
+msgstr ""
+
+#: src/core/AirstrikeEvent.cpp:67
+msgid "SAFE ZONE"
+msgstr ""
+
+#: src/core/UfoEvent.cpp:52
+msgid "CRAZY UFO!"
+msgstr ""

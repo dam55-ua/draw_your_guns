@@ -3,6 +3,7 @@
 #include <MainGameState.hpp>
 #include <ResourceManager.hpp>
 #include <algorithm>
+#include <I18N.hpp>
 
 void UfoEvent::Start(MainGameState& game, int round) {
     if (!ShouldStart(round)) return;
@@ -48,5 +49,5 @@ void UfoEvent::Render() const {
     }
     if (texture.id) DrawTexturePro(texture, {0,0,(float)texture.width,(float)texture.height}, {x,y,width,height}, {width/2,height/2}, 0, WHITE);
     else DrawEllipse((int)x,(int)y,width/2,height/2,GRAY);
-    DrawText("UFO LOCO!", GetScreenWidth()/2-75, 20, 24, MAROON);
+    DrawText(_("CRAZY UFO!"), GetScreenWidth()/2-75, 20, 24, MAROON);
 }

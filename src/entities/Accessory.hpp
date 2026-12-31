@@ -1,5 +1,7 @@
 #pragma once
 
+#include <I18N.hpp>
+
 // Accesorios de cabeza del jugador (assets/sprites/accessories/).
 enum class Accessory
 {
@@ -15,18 +17,19 @@ enum class Accessory
 };
 
 // Nombre que se muestra en la pantalla de selección.
+// Nombre que se muestra en la pantalla de selección.
 inline const char* GetAccessoryName(Accessory accessory)
 {
     switch (accessory)
     {
-        case Accessory::CascoMilitar:    return "Casco militar";
-        case Accessory::CascoVikingo:    return "Casco vikingo";
-        case Accessory::Chistera:        return "Chistera";
-        case Accessory::Corona:          return "Corona";
-        case Accessory::Gorra:           return "Gorra";
-        case Accessory::GorroLana:       return "Gorro de lana";
-        case Accessory::SombreroVaquero: return "Sombrero vaquero";
-        default:                         return "Ninguno";
+        case Accessory::CascoMilitar:    return _("Military helmet");
+        case Accessory::CascoVikingo:    return _("Viking helmet");
+        case Accessory::Chistera:        return _("Top hat");
+        case Accessory::Corona:          return _("Crown");
+        case Accessory::Gorra:           return _("Cap");
+        case Accessory::GorroLana:       return _("Wool beanie");
+        case Accessory::SombreroVaquero: return _("Cowboy hat");
+        default:                         return _("None");
     }
 }
 

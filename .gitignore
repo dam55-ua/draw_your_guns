@@ -67,3 +67,6 @@ CMakeUserPresets.json
 /repo/
 /.flatpak-builder/
 *.flatpak
+
+# Traducciones compiladas en local
+/locale/

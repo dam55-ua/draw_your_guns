@@ -7,6 +7,7 @@
 #include <AudioManager.hpp>
 #include <raylib.h>
 #include <memory>
+#include <I18N.hpp>
 
 namespace
 {
@@ -107,11 +108,11 @@ void EventSelectionState::update(float)
 
 void EventSelectionState::RefreshLabels()
 {
-    buttons[0].SetLabel(TextFormat("[%s] UFO Loco (ronda %d)", Check(config.ufo), config.ufoStartRound));
-    buttons[1].SetLabel(TextFormat("[%s] Subida del mar (ronda %d+)", Check(config.water), config.waterStartRound));
-    buttons[2].SetLabel(TextFormat("[%s] Ataque aereo (ronda %d+, cada %d)", Check(config.airstrike),
+    buttons[0].SetLabel(TextFormat(_("[%s] Crazy UFO (round %d)"), Check(config.ufo), config.ufoStartRound));
+    buttons[1].SetLabel(TextFormat(_("[%s] Rising sea (round %d+)"), Check(config.water), config.waterStartRound));
+    buttons[2].SetLabel(TextFormat(_("[%s] Airstrike (round %d+, every %d)"), Check(config.airstrike),
                                    config.airstrikeStartRound, config.airstrikeInterval));
-    buttons[3].SetLabel("Seleccionar accesorios de jugadores");
+    buttons[3].SetLabel(_("Select player accessories"));
 }
 
 void EventSelectionState::DrawCenteredText(const char* text, float centerX, float y, float size, Color color) const
@@ -130,14 +131,14 @@ void EventSelectionState::render()
     BeginDrawing();
 
         DrawMenuBackground();
-        DrawCenteredText("EVENTOS DEL MAPA", CENTER_X, TITLE_Y, 60.0f, TEXT_DARK);
+        DrawCenteredText(_("Map events"), CENTER_X, TITLE_Y, 60.0f, TEXT_DARK);
 
         for (const MenuButton& button : buttons)
             button.Draw(layout, font);
 
-        DrawCenteredText("Flechas: seleccionar | ENTER: confirmar | ESC: volver",
+        DrawCenteredText(_("Arrows: select | ENTER: confirm | ESC: back"),
                          CENTER_X, HINT_Y, 22.0f, TEXT_DARK);
-        DrawCenteredText("Izquierda/derecha: ronda | Ataque aereo: Q/E intervalo",
+        DrawCenteredText(_("Left/right: round | Airstrike: Q/E interval"),
                          CENTER_X, HINT_Y + HINT_STEP, 22.0f, TEXT_DARK);
 
     EndDrawing();
