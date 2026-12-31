@@ -110,6 +110,11 @@ if(Intl_LIBRARIES)
     target_link_libraries(libCore PUBLIC ${Intl_LIBRARIES})
 endif()
 
+# En Windows libintl se enlaza de forma estática (vcpkg, runtime /MT).
+if(WIN32)
+    target_compile_definitions(libCore PUBLIC LIBINTL_STATIC)
+endif()
+
 # PRIVATE: solo ResourceManager.cpp usa DATA_DIR (ruta de los assets instalados).
 target_compile_definitions(libCore PRIVATE DATA_DIR="${DYG_DATA_DIR}")
 

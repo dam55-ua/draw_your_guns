@@ -49,11 +49,14 @@ jobs:
             libboost-test-dev gettext locales
           sudo locale-gen es_ES.UTF-8 en_US.UTF-8
 
-      # x64-windows-static: Boost con el runtime estático (/MT), igual que el
-      # resto del proyecto. vcpkg ya viene instalado en los runners de Windows.
-      - name: Instalar Boost.Test (Windows)
+      # x64-windows-static: Boost y gettext con el runtime estático (/MT)
+      - name: Instalar dependencias (Windows)
         if: runner.os == 'Windows'
-        run: vcpkg install boost-test:x64-windows-static
+        run: |
+          vcpkg install boost-test:x64-windows-static
+          vcpkg install "gettext-libintl:x64-windows-static"
+          vcpkg install "gettext[tools]:x64-windows-static"
+          echo "$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows-static\tools\gettext\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
 
       # Los mismos comandos que se documentan para compilar a mano.
       # --config Release solo lo usa Visual Studio (en Linux ya es Release por defecto).
@@ -112,3 +115,4 @@ jobs:
           path: |
             build/Release/draw_your_guns.exe
             build/Release/assets/
+            build/Release/locale/
