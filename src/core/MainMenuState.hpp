@@ -16,10 +16,11 @@ class MainMenuState : public GameState
         void render() override;
 
         void pause() override {}
-        void resume() override {}
+        void resume() override;
 
     private:
         void LoadResources();
+        void RefreshLabels();
         void DrawLogo() const;
 
         Texture2D logo = {};

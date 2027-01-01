@@ -15,9 +15,9 @@ namespace
     const float CENTER_X = 640.0f;
     const float TITLE_Y = 40.0f;
     const float BUTTON_WIDTH = 640.0f;
-    const float BUTTON_HEIGHT = 76.0f;
-    const float FIRST_BUTTON_Y = 140.0f;
-    const float BUTTON_STEP = 92.0f;
+    const float BUTTON_HEIGHT = 68.0f;
+    const float FIRST_BUTTON_Y = 125.0f;
+    const float BUTTON_STEP = 78.0f;
     const float HINT_Y = 630.0f;
 
     const int VOLUME_STEP = 10;   // en %
@@ -45,6 +45,15 @@ void SettingsState::init()
 void SettingsState::ChangeOption(int option, int step)
 {
     AudioManager& audio = AudioManager::Get();
+
+    if (option == LANGUAGE)
+    {
+        int index = static_cast<int>(I18N_GetLanguagePreference());
+        index = (index + step + 2) % 2;
+        I18N_SetLanguagePreference(static_cast<LanguagePreference>(index));
+        audio.PlaySfx("ui/value_tick.wav");
+        return;
+    }
 
     if (option == MUTED || option == FULLSCREEN)
     {
@@ -90,7 +99,7 @@ void SettingsState::handleInput()
     if (IsKeyPressed(KEY_LEFT))  ChangeOption(focus, -1);
     if (IsKeyPressed(KEY_RIGHT)) ChangeOption(focus, +1);
 
-    const bool isToggle = (focus == MUTED || focus == FULLSCREEN);
+    const bool isToggle = (focus == MUTED || focus == FULLSCREEN || focus == LANGUAGE);
     if (isToggle && (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE)))
         ChangeOption(focus, +1);
 }
@@ -116,6 +125,9 @@ void SettingsState::RefreshLabels()
 {
     const AudioManager& audio = AudioManager::Get();
 
+    const char* languageName = (I18N_GetLanguagePreference() == LanguagePreference::Spanish)
+        ? _("Spanish") : _("English");
+    buttons[LANGUAGE].SetLabel(TextFormat(_("<   Language: %s   >"), languageName));
     buttons[MASTER_VOLUME].SetLabel(TextFormat(_("<   Master volume: %d %%   >"), Percent(audio.GetMasterVolume())));
     buttons[MUSIC_VOLUME].SetLabel(TextFormat(_("<   Music volume: %d %%   >"), Percent(audio.GetMusicVolume())));
     buttons[SFX_VOLUME].SetLabel(TextFormat(_("<   Effects volume: %d %%   >"), Percent(audio.GetSfxVolume())));

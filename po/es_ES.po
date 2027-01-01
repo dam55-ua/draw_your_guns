@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: draw_your_guns\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 23:16+0100\n"
+"POT-Creation-Date: 2027-01-01 17:40+0100\n"
 "PO-Revision-Date: 2026-12-30 13:32+0100\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -239,19 +239,19 @@ msgstr ""
 msgid "%s    Click: place    R: flip    Right click / Esc: cancel"
 msgstr "%s    Clic: colocar    R: voltear    Clic derecho / Esc: cancelar"
 
-#: src/core/MainMenuState.cpp:16
+#: src/core/MainMenuState.cpp:44
 msgid "Play"
 msgstr "JUGAR"
 
-#: src/core/MainMenuState.cpp:17 src/core/HowToPlayState.cpp:31
+#: src/core/MainMenuState.cpp:45 src/core/HowToPlayState.cpp:31
 msgid "How to play"
 msgstr "CÓMO JUGAR"
 
-#: src/core/MainMenuState.cpp:18 src/core/SettingsState.cpp:142
+#: src/core/MainMenuState.cpp:46 src/core/SettingsState.cpp:154
 msgid "Settings"
 msgstr "CONFIGURACIÓN"
 
-#: src/core/MainMenuState.cpp:19
+#: src/core/MainMenuState.cpp:47
 msgid "Exit"
 msgstr "SALIR"
 
@@ -263,32 +263,45 @@ msgstr "Sí"
 msgid "No"
 msgstr "No"
 
-#: src/core/SettingsState.cpp:119
+#: src/core/SettingsState.cpp:129
+msgid "Spanish"
+msgstr "Español"
+
+#: src/core/SettingsState.cpp:129
+msgid "English"
+msgstr "English"
+
+#: src/core/SettingsState.cpp:130
+#, c-format
+msgid "<   Language: %s   >"
+msgstr "<   Idioma: %s   >"
+
+#: src/core/SettingsState.cpp:131
 #, c-format
 msgid "<   Master volume: %d %%   >"
 msgstr "<   Volumen general: %d %%   >"
 
-#: src/core/SettingsState.cpp:120
+#: src/core/SettingsState.cpp:132
 #, c-format
 msgid "<   Music volume: %d %%   >"
 msgstr "<   Volumen de la música: %d %%   >"
 
-#: src/core/SettingsState.cpp:121
+#: src/core/SettingsState.cpp:133
 #, c-format
 msgid "<   Effects volume: %d %%   >"
 msgstr "<   Volumen de los efectos: %d %%   >"
 
-#: src/core/SettingsState.cpp:122
+#: src/core/SettingsState.cpp:134
 #, c-format
 msgid "Mute all: %s"
 msgstr "Silenciar todo: %s"
 
-#: src/core/SettingsState.cpp:123
+#: src/core/SettingsState.cpp:135
 #, c-format
 msgid "Fullscreen: %s"
 msgstr "Pantalla completa: %s"
 
-#: src/core/SettingsState.cpp:147
+#: src/core/SettingsState.cpp:159
 msgid "Up/down: select | Left/right: change | ESC: back"
 msgstr "Arriba/abajo: elegir | Izquierda/derecha: cambiar | ESC: volver"
 
@@ -437,11 +450,11 @@ msgstr "Flechas: seleccionar | ENTER: confirmar | ESC: volver"
 msgid "Left/right: round | Airstrike: Q/E interval"
 msgstr "Izquierda/derecha: ronda | Ataque aéreo: Q/E intervalo"
 
-#: src/core/AirstrikeEvent.cpp:63
+#: src/core/AirstrikeEvent.cpp:62
 msgid "AIRSTRIKE!"
 msgstr "¡ATAQUE AÉREO!"
 
-#: src/core/AirstrikeEvent.cpp:67
+#: src/core/AirstrikeEvent.cpp:66
 msgid "SAFE ZONE"
 msgstr "ZONA SEGURA"
 
