@@ -19,9 +19,9 @@ class SettingsState : public GameState
         void resume() override {}
 
     private:
-        enum Option { MASTER_VOLUME, MUSIC_VOLUME, SFX_VOLUME, MUTED, FULLSCREEN, OPTION_COUNT };
+        enum Option { LANGUAGE, MASTER_VOLUME, MUSIC_VOLUME, SFX_VOLUME, MUTED, FULLSCREEN, OPTION_COUNT };
 
-        // step (-1 o +1) solo se usa en los volúmenes; los SI/NO se alternan.
+        // step (-1 o +1) se usa en volúmenes e idioma; los SI/NO se alternan.
         void ChangeOption(int option, int step);
         void RefreshLabels();
         void DrawCenteredText(const char* text, float y, float size) const;

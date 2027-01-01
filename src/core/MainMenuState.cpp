@@ -13,10 +13,10 @@
 
 MainMenuState::MainMenuState()
     : buttons{
-        MenuButton(_("Play"),        { 760.0f, 130.0f, 450.0f, 86.0f }),
-        MenuButton(_("How to play"), { 760.0f, 236.0f, 450.0f, 86.0f }),
-        MenuButton(_("Settings"),    { 760.0f, 342.0f, 450.0f, 86.0f }),
-        MenuButton(_("Exit"),        { 760.0f, 448.0f, 450.0f, 86.0f })
+        MenuButton("", { 760.0f, 130.0f, 450.0f, 86.0f }),
+        MenuButton("", { 760.0f, 236.0f, 450.0f, 86.0f }),
+        MenuButton("", { 760.0f, 342.0f, 450.0f, 86.0f }),
+        MenuButton("", { 760.0f, 448.0f, 450.0f, 86.0f })
       }
 {
 }
@@ -25,12 +25,26 @@ void MainMenuState::init()
 {
     LoadResources();
     layout.Update();
+    RefreshLabels();
 
     focusIndex = 0;
     activateFocused = false;
 
     // Los submenús no piden otra pista, así que esta sigue sonando en ellos.
     AudioManager::Get().PlayMusic("music/menu.ogg");
+}
+
+void MainMenuState::resume()
+{
+    RefreshLabels();
+}
+
+void MainMenuState::RefreshLabels()
+{
+    buttons[0].SetLabel(_("Play"));
+    buttons[1].SetLabel(_("How to play"));
+    buttons[2].SetLabel(_("Settings"));
+    buttons[3].SetLabel(_("Exit"));
 }
 
 void MainMenuState::LoadResources()
